@@ -4975,6 +4975,7 @@ public class Movement : Singleton<Movement>
         ResetDarkenBlocks();
 
         isMovingOnLadder_Up = true;
+        Anims.SetLadderAnimation(true);
         ladderClimbPos_Start = transform.position;
 
         movementStates = MovementStates.Moving;
@@ -5000,6 +5001,7 @@ public class Movement : Singleton<Movement>
         UpdateAvailableMovementBlocks();
 
         isMovingOnLadder_Up = false;
+        Anims.SetLadderAnimation(false);
         movementStates = MovementStates.Still;
         PM.pauseGame = Cam.isRotating || Anims.IsPickupAnimationPending;
 
@@ -5037,6 +5039,7 @@ public class Movement : Singleton<Movement>
         ResetDarkenBlocks();
 
         isMovingOnLadder_Down = true;
+        Anims.SetLadderAnimation(true);
         ladderClimbPos_Start = transform.position;
 
         movementStates = MovementStates.Moving;
@@ -5065,6 +5068,7 @@ public class Movement : Singleton<Movement>
         }
 
         isMovingOnLadder_Down = false;
+        Anims.SetLadderAnimation(false);
         PM.pauseGame = Cam.isRotating || Anims.IsPickupAnimationPending;
 
         if (fallFromLadderEnd)
@@ -5773,6 +5777,8 @@ public class Movement : Singleton<Movement>
         teleportRoutine = null;
         IsTeleporting = false;
         isMoving = false;
+        if (IsClimbingLadder)
+            Anims.SetLadderAnimation(false);
         isMovingOnLadder_Up = false;
         isMovingOnLadder_Down = false;
         activeMoveFreeSlopeLanding = false;
