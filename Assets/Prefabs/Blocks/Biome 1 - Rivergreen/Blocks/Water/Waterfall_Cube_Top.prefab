@@ -99,6 +99,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 311336313132267938, guid: b339b487e0ee80d47bb17a612825e999, type: 3}
+      propertyPath: m_Name
+      value: Waterfall_Top_LOD2
+      objectReference: {fileID: 0}
+    - target: {fileID: 311336313132267938, guid: b339b487e0ee80d47bb17a612825e999, type: 3}
       propertyPath: m_Layer
       value: 15
       objectReference: {fileID: 0}
@@ -107,12 +111,20 @@ PrefabInstance:
       value: 2147483647
       objectReference: {fileID: 0}
     - target: {fileID: 1696375758216579925, guid: b339b487e0ee80d47bb17a612825e999, type: 3}
+      propertyPath: m_Name
+      value: Waterfall_Top_LOD0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1696375758216579925, guid: b339b487e0ee80d47bb17a612825e999, type: 3}
       propertyPath: m_Layer
       value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 1696375758216579925, guid: b339b487e0ee80d47bb17a612825e999, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 2147483647
+      objectReference: {fileID: 0}
+    - target: {fileID: 3188221702035720146, guid: b339b487e0ee80d47bb17a612825e999, type: 3}
+      propertyPath: m_Name
+      value: Waterfall_Top_LOD1
       objectReference: {fileID: 0}
     - target: {fileID: 3188221702035720146, guid: b339b487e0ee80d47bb17a612825e999, type: 3}
       propertyPath: m_Layer
@@ -324,7 +336,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c389548175a41b6488f82975eaccefc9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hasRoots: 0
 --- !u!114 &-60602282170713967
 MonoBehaviour:
   m_ObjectHideFlags: 0

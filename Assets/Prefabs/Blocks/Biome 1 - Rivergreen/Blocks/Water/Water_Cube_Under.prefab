@@ -134,6 +134,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -8256798723595674526, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 19b5bf9d9218d6546a1924ee12c35856, type: 2}
     - target: {fileID: -7803530692509958003, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.975
@@ -162,6 +166,18 @@ PrefabInstance:
       propertyPath: m_StaticEditorFlags
       value: 2147483647
       objectReference: {fileID: 0}
+    - target: {fileID: 980263480009881739, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 19b5bf9d9218d6546a1924ee12c35856, type: 2}
+    - target: {fileID: 2223312736533314695, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 19b5bf9d9218d6546a1924ee12c35856, type: 2}
+    - target: {fileID: 5544681808510435642, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
+      propertyPath: m_Name
+      value: Water_Under_LOD1
+      objectReference: {fileID: 0}
     - target: {fileID: 5544681808510435642, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
       propertyPath: m_Layer
       value: 15
@@ -187,12 +203,20 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7250349816641732426, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
+      propertyPath: m_Name
+      value: Water_Under_LOD2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7250349816641732426, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
       propertyPath: m_Layer
       value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 7250349816641732426, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 2147483647
+      objectReference: {fileID: 0}
+    - target: {fileID: 8594768899844033981, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
+      propertyPath: m_Name
+      value: Water_Under_LOD0
       objectReference: {fileID: 0}
     - target: {fileID: 8594768899844033981, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
       propertyPath: m_Layer
@@ -333,7 +357,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c389548175a41b6488f82975eaccefc9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hasRoots: 0
 --- !u!114 &6873554885972096646
 MonoBehaviour:
   m_ObjectHideFlags: 0
