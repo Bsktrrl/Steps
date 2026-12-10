@@ -107,9 +107,10 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
         introSequence = false;
         introSequence_Finished = false;
 
-        SpawnPlayerObject(playerMovement.heightOverBlock);
+        // Invert the configured exclusions without including the Ignore Raycast layer.
+        pickup_LayerMask = ~pickup_LayerMask & Physics.DefaultRaycastLayers;
 
-        pickup_LayerMask = ~pickup_LayerMask; //Corrects the error that resulted in all raycasts to only focus on the pickups instead of the other way around
+        SpawnPlayerObject(playerMovement.heightOverBlock);
     }
     private void Start()
     {
