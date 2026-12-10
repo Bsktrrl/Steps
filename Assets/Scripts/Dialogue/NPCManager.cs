@@ -15,11 +15,29 @@ public class NPCManager : Singleton<NPCManager>
 
     public void LoadData()
     {
-        charatersData = new CharatersData();
-        charatersData = DataManager.Instance.charatersData_Store;
+        charatersData = DataManager.Instance.charatersData_Store ??= new CharatersData();
+        charatersData.floriel_Data = EnsureNpcData(charatersData.floriel_Data);
+        charatersData.granith_Data = EnsureNpcData(charatersData.granith_Data);
+        charatersData.archie_Data = EnsureNpcData(charatersData.archie_Data);
+        charatersData.aisa_Data = EnsureNpcData(charatersData.aisa_Data);
+        charatersData.mossy_Data = EnsureNpcData(charatersData.mossy_Data);
+        charatersData.larry_Data = EnsureNpcData(charatersData.larry_Data);
+        charatersData.stepellier_Data = EnsureNpcData(charatersData.stepellier_Data);
     }
+
+    private static NPCData EnsureNpcData(NPCData data)
+    {
+        data ??= new NPCData();
+        data.dialogueStatList ??= new List<DialogueStat>();
+        data.dialogueStatList.RemoveAll(stat => stat == null);
+        return data;
+    }
+
     public void SaveData()
     {
+        if (charatersData == null)
+            LoadData();
+
         DataManager.Instance.charatersData_Store = charatersData;
 
         DataPersistanceManager.instance.SaveGame();
@@ -31,6 +49,9 @@ public class NPCManager : Singleton<NPCManager>
 
     public void SetDialogueFinished(NPCs npc, int dialogueNumber)
     {
+        if (charatersData == null)
+            LoadData();
+
         switch (npc)
         {
             case NPCs.None:
@@ -246,123 +267,38 @@ public class NPCManager : Singleton<NPCManager>
 
     public void UpdateStatsGathered(int index, DialogueInfo dialogueInfo)
     {
-        if (dialogueInfo.dialogueSegments.Count <= index) { return; }
+        var segments = dialogueInfo?.dialogueSegments;
+        if (segments == null || index < 0 || index >= segments.Count)
+            return;
 
-        if (dialogueInfo.dialogueSegments[index].statToGet == null) { return; }
+        var rewards = segments[index]?.statToGet;
+        if (rewards == null || rewards.Count == 0)
+            return;
 
-        for (int i = 0; i < dialogueInfo.dialogueSegments[index].statToGet.Count; i++)
+        LoadData();
+
+        foreach (DialogueStat reward in rewards)
         {
-            DialogueStat tempDialogueStat = new DialogueStat();
+            if (reward == null || reward.value <= 0)
+                continue;
 
-            if (dialogueInfo.dialogueSegments[index].statToGet[i].character.ToString() != ""
-                && dialogueInfo.dialogueSegments[index].statToGet[i].value > 0)
+            NPCData record = reward.character switch
             {
-                tempDialogueStat.character = dialogueInfo.dialogueSegments[index].statToGet[i].character;
-                tempDialogueStat.value = dialogueInfo.dialogueSegments[index].statToGet[i].value;
+                NPCs.Floriel => charatersData.floriel_Data,
+                NPCs.Granith => charatersData.granith_Data,
+                NPCs.Archie => charatersData.archie_Data,
+                NPCs.Aisa => charatersData.aisa_Data,
+                NPCs.Mossy => charatersData.mossy_Data,
+                NPCs.Larry => charatersData.larry_Data,
+                NPCs.Stepellier => charatersData.stepellier_Data,
+                _ => null
+            };
+            if (record == null)
+                continue;
 
-                int statsToGetCounter = 0;
-
-                switch (dialogueInfo.dialogueSegments[index].statToGet[i].character)
-                {
-                    case NPCs.None:
-                        break;
-
-                    case NPCs.Floriel:
-                        for (int j = 0; j < charatersData.floriel_Data.dialogueStatList.Count; j++)
-                        {
-                            if (tempDialogueStat.character == charatersData.floriel_Data.dialogueStatList[j].character
-                                && tempDialogueStat.value == charatersData.floriel_Data.dialogueStatList[j].value)
-                            {
-                                statsToGetCounter++;
-                            }
-                        }
-
-                        if (statsToGetCounter <= 0)
-                            charatersData.floriel_Data.dialogueStatList.Add(tempDialogueStat);
-                        break;
-                    case NPCs.Granith:
-                        for (int j = 0; j < charatersData.granith_Data.dialogueStatList.Count; j++)
-                        {
-                            if (tempDialogueStat.character == charatersData.granith_Data.dialogueStatList[j].character
-                                && tempDialogueStat.value == charatersData.granith_Data.dialogueStatList[j].value)
-                            {
-                                statsToGetCounter++;
-                            }
-                        }
-
-                        if (statsToGetCounter <= 0)
-                            charatersData.granith_Data.dialogueStatList.Add(tempDialogueStat);
-                        break;
-                    case NPCs.Archie:
-                        for (int j = 0; j < charatersData.archie_Data.dialogueStatList.Count; j++)
-                        {
-                            if (tempDialogueStat.character == charatersData.archie_Data.dialogueStatList[j].character
-                                && tempDialogueStat.value == charatersData.archie_Data.dialogueStatList[j].value)
-                            {
-                                statsToGetCounter++;
-                            }
-                        }
-
-                        if (statsToGetCounter <= 0)
-                            charatersData.archie_Data.dialogueStatList.Add(tempDialogueStat);
-                        break;
-                    case NPCs.Aisa:
-                        for (int j = 0; j < charatersData.aisa_Data.dialogueStatList.Count; j++)
-                        {
-                            if (tempDialogueStat.character == charatersData.aisa_Data.dialogueStatList[j].character
-                                && tempDialogueStat.value == charatersData.aisa_Data.dialogueStatList[j].value)
-                            {
-                                statsToGetCounter++;
-                            }
-                        }
-
-                        if (statsToGetCounter <= 0)
-                            charatersData.aisa_Data.dialogueStatList.Add(tempDialogueStat);
-                        break;
-                    case NPCs.Mossy:
-                        for (int j = 0; j < charatersData.mossy_Data.dialogueStatList.Count; j++)
-                        {
-                            if (tempDialogueStat.character == charatersData.mossy_Data.dialogueStatList[j].character
-                                && tempDialogueStat.value == charatersData.mossy_Data.dialogueStatList[j].value)
-                            {
-                                statsToGetCounter++;
-                            }
-                        }
-
-                        if (statsToGetCounter <= 0)
-                            charatersData.mossy_Data.dialogueStatList.Add(tempDialogueStat);
-                        break;
-                    case NPCs.Larry:
-                        for (int j = 0; j < charatersData.larry_Data.dialogueStatList.Count; j++)
-                        {
-                            if (tempDialogueStat.character == charatersData.larry_Data.dialogueStatList[j].character
-                                && tempDialogueStat.value == charatersData.larry_Data.dialogueStatList[j].value)
-                            {
-                                statsToGetCounter++;
-                            }
-                        }
-
-                        if (statsToGetCounter <= 0)
-                            charatersData.larry_Data.dialogueStatList.Add(tempDialogueStat);
-                        break;
-                    case NPCs.Stepellier:
-                        for (int j = 0; j < charatersData.stepellier_Data.dialogueStatList.Count; j++)
-                        {
-                            if (tempDialogueStat.character == charatersData.stepellier_Data.dialogueStatList[j].character
-                                && tempDialogueStat.value == charatersData.stepellier_Data.dialogueStatList[j].value)
-                            {
-                                statsToGetCounter++;
-                            }
-                        }
-
-                        if (statsToGetCounter <= 0)
-                            charatersData.stepellier_Data.dialogueStatList.Add(tempDialogueStat);
-                        break;
-
-                    default:
-                        break;
-                }
-            }
+            List<DialogueStat> savedStats = record.dialogueStatList ??= new List<DialogueStat>();
+            if (!savedStats.Exists(saved => saved?.character == reward.character && saved.value == reward.value))
+                savedStats.Add(new DialogueStat { character = reward.character, value = reward.value });
         }
     }
 

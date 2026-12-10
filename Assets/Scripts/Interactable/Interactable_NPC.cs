@@ -35,7 +35,7 @@ public class Interactable_NPC : MonoBehaviour
     public int lastSegment;
 
     [Header("Animations")]
-    [SerializeField] Animator anim;
+    public Animator anim;
     bool blink;
     int animationCount;
     Quaternion originalRotation;
@@ -234,7 +234,7 @@ public class Interactable_NPC : MonoBehaviour
     }
 
     // Helper method to get correct player's stats list
-    List<DialogueStat> GetPlayerStatsForNPC(NPCs npc)
+    internal List<DialogueStat> GetPlayerStatsForNPC(NPCs npc)
     {
         var store = DataManager.Instance.charatersData_Store;
         return npc switch
