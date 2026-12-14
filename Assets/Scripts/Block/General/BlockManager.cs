@@ -5,12 +5,33 @@ using UnityEngine;
 
 public class BlockManager : Singleton<BlockManager>
 {
+    private readonly Dictionary<(Material source, Color tint), Material> terrainTints =
+        new Dictionary<(Material source, Color tint), Material>();
+
     [Header("Material Darkening Value")]
     public float materialDarkeningValue = 0.25f;
 
     [Header("Darkening Text Colors")]
     public Color cheap_TextColor;
     public Color expensive_TextColor;
+
+    internal Material GetTerrainTint(Material source, int colorProperty, Color tint)
+    {
+        var key = (source, tint);
+        if (terrainTints.TryGetValue(key, out Material material))
+            return material;
+
+        material = new Material(source);
+        material.SetColor(colorProperty, tint);
+        terrainTints.Add(key, material);
+        return material;
+    }
+
+    private void OnDestroy()
+    {
+        foreach (Material material in terrainTints.Values)
+            Destroy(material);
+    }
 }
 
 public enum BlockType
