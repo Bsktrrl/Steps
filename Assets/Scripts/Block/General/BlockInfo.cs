@@ -41,7 +41,6 @@ public class BlockInfo : MonoBehaviour
     [HideInInspector] public Vector3 startPos;
 
     [Header("Material Rendering")]
-    [SerializeField] private bool useSharedTerrainTint;
     List<Renderer> objectRenderers = new List<Renderer>();
     [HideInInspector] public List<MaterialPropertyBlock> propertyBlocks = new List<MaterialPropertyBlock>();
 
@@ -188,11 +187,16 @@ public class BlockInfo : MonoBehaviour
     }
     void SetPropertyBlock()
     {
-        // Initialize property blocks and get original colors
+        BlockManager manager = BlockManager.ExistingInstance;
+        // Teleporter renderers can receive their own tint after this block starts.
+        if (manager && (manager.gameObject.scene != gameObject.scene || TryGetComponent<Block_Teleport>(out _)))
+            manager = null;
+
+        Color tint = ResetBlockColorTint();
         for (int i = 0; i < objectRenderers.Count; i++)
         {
             Renderer renderer = objectRenderers[i];
-            if (useSharedTerrainTint && TryApplySharedTerrainTint(renderer))
+            if (manager && TryApplySharedTerrainTint(renderer, manager, tint))
             {
                 // A null entry uses its shared tint when the highlight is cleared.
                 propertyBlocks.Add(null);
@@ -205,18 +209,35 @@ public class BlockInfo : MonoBehaviour
         }
     }
 
-    private bool TryApplySharedTerrainTint(Renderer renderer)
+    private static bool TryApplySharedTerrainTint(Renderer renderer, BlockManager manager, Color tint)
     {
         if (renderer.HasPropertyBlock())
             return false;
 
         renderer.GetSharedMaterials(materialSlots);
-        Material source = materialSlots.Count == 1 ? materialSlots[0] : null;
-        materialSlots.Clear();
-        if (!source || !source.HasProperty(BaseColorId))
+        if (materialSlots.Count == 0)
             return false;
 
-        renderer.sharedMaterial = BlockManager.Instance.GetTerrainTint(source, BaseColorId, ResetBlockColorTint());
+        // A renderer-wide tint applies to every slot, so validate them all before replacing any.
+        for (int i = 0; i < materialSlots.Count; i++)
+        {
+            Material material = materialSlots[i];
+            if (!material || !material.HasColor(BaseColorId))
+            {
+                materialSlots.Clear();
+                return false;
+            }
+        }
+
+        for (int i = 0; i < materialSlots.Count; i++)
+            materialSlots[i] = manager.GetTerrainTint(materialSlots[i], BaseColorId, tint);
+
+        if (materialSlots.Count == 1)
+            renderer.sharedMaterial = materialSlots[0];
+        else
+            renderer.SetSharedMaterials(materialSlots);
+
+        materialSlots.Clear();
         return true;
     }
 
