@@ -175,6 +175,10 @@ PrefabInstance:
       value: -0.035000026
       objectReference: {fileID: 0}
     - target: {fileID: 5544681808510435642, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
+      propertyPath: m_Name
+      value: Water_Top_LOD1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5544681808510435642, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
       propertyPath: m_Layer
       value: 15
       objectReference: {fileID: 0}
@@ -199,12 +203,20 @@ PrefabInstance:
       value: -0.085
       objectReference: {fileID: 0}
     - target: {fileID: 7250349816641732426, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
+      propertyPath: m_Name
+      value: Water_Top_LOD2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7250349816641732426, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
       propertyPath: m_Layer
       value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 7250349816641732426, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 2147483647
+      objectReference: {fileID: 0}
+    - target: {fileID: 8594768899844033981, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
+      propertyPath: m_Name
+      value: Water_Top_LOD0
       objectReference: {fileID: 0}
     - target: {fileID: 8594768899844033981, guid: 1482de2aeb7a9ac4d8496fe429254bd9, type: 3}
       propertyPath: m_Layer
@@ -345,7 +357,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c389548175a41b6488f82975eaccefc9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hasRoots: 0
 --- !u!114 &6873554885972096646
 MonoBehaviour:
   m_ObjectHideFlags: 0

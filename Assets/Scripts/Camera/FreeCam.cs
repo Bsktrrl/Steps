@@ -116,6 +116,7 @@ public class FreeCam : Singleton<FreeCam>
         Player_KeyInputs.Action_FreeCamIsPassive += EndFreeCam;
         Movement.Action_RespawnPlayerEarly += ResetForRespawn;
         SettingsManager.Action_SetNewFreeCamSettings += ApplyFlightSettings;
+        SettingsManager.Action_SetNewStepDisplay += ApplyStepsDisplaySetting;
         ControllerState.ActiveInputChanged += UpdateControlsText;
     }
 
@@ -125,6 +126,7 @@ public class FreeCam : Singleton<FreeCam>
         Player_KeyInputs.Action_FreeCamIsPassive -= EndFreeCam;
         Movement.Action_RespawnPlayerEarly -= ResetForRespawn;
         SettingsManager.Action_SetNewFreeCamSettings -= ApplyFlightSettings;
+        SettingsManager.Action_SetNewStepDisplay -= ApplyStepsDisplaySetting;
         ControllerState.ActiveInputChanged -= UpdateControlsText;
 
         StopAndRestoreFreeCam();
@@ -212,6 +214,23 @@ public class FreeCam : Singleton<FreeCam>
             freeCamUI.gameObject.SetActive(false);
     }
 
+    private void ApplyStepsDisplaySetting()
+    {
+        if (!freeCamUI)
+            return;
+
+        if (DataManager.Instance.settingData_StoreList?.currentStepDisplay == StepDisplay.None)
+        {
+            freeCamUI.alpha = 0f;
+            freeCamUI.gameObject.SetActive(false);
+        }
+        else if (_isActive)
+        {
+            UpdateControlsText(ControllerState.Instance.activeController);
+            freeCamUI.gameObject.SetActive(true);
+        }
+    }
+
     private void UpdateControlsText(InputType input)
     {
         if (keyboardControlsText) keyboardControlsText.SetActive(input == InputType.Keyboard);
@@ -271,11 +290,7 @@ public class FreeCam : Singleton<FreeCam>
         SetPriorityValue(CM_FreeCam, playerVal + freeCamPriorityBoost);
 
         _isActive = true;
-        if (freeCamUI)
-        {
-            UpdateControlsText(ControllerState.Instance.activeController);
-            freeCamUI.gameObject.SetActive(true);
-        }
+        ApplyStepsDisplaySetting();
         
         ResetFlight();
         if (!resuming || _entryCueTarget.HasValue || HasBlockingOverlap(CM_FreeCam.transform.position))

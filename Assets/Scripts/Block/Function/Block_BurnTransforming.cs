@@ -13,7 +13,10 @@ public class Block_BurnTransforming : MonoBehaviour
     [SerializeField] GameObject burningBlock_InScene;
     public bool isSteppedOn;
 
-    private bool isBurningBlock;
+    private bool originalBlockHidden;
+    private Coroutine pendingBurn;
+    private static int enabledBlockCount;
+    private static Block_BurnTransforming steppedBlock;
 
     private Renderer[] originalRenderers;
     private Collider[] originalColliders;
@@ -24,79 +27,92 @@ public class Block_BurnTransforming : MonoBehaviour
     //--------------------
 
 
-    private void Awake()
-    {
-        originalRenderers = GetComponentsInChildren<Renderer>(true);
-        originalColliders = GetComponentsInChildren<Collider>(true);
-    }
-
     private void OnEnable()
     {
-        Movement.Action_isSwitchingBlocks += CheckIfSteppenOn;
-        Movement.Action_StepTaken += BurnBlock;
-        Movement.Action_RespawnPlayerEarly += ResetBlock;
+        if (enabledBlockCount++ == 0)
+        {
+            Movement.Action_isSwitchingBlocks += UpdateSteppedBlock;
+            Movement.Action_StepTaken += BurnStandingBlock;
+            Player_Burning.Action_PlayerStartedBurning += BurnStandingBlock;
+        }
 
-        Player_Burning.Action_PlayerStartedBurning += BurnBlock;
+        if (burningBlock_InScene)
+            Movement.Action_RespawnPlayerEarly += ResetBlock;
     }
 
     private void OnDisable()
     {
-        Movement.Action_isSwitchingBlocks -= CheckIfSteppenOn;
-        Movement.Action_StepTaken -= BurnBlock;
-        Movement.Action_RespawnPlayerEarly -= ResetBlock;
+        if (--enabledBlockCount == 0)
+        {
+            Movement.Action_isSwitchingBlocks -= UpdateSteppedBlock;
+            Movement.Action_StepTaken -= BurnStandingBlock;
+            Player_Burning.Action_PlayerStartedBurning -= BurnStandingBlock;
+        }
 
-        Player_Burning.Action_PlayerStartedBurning -= BurnBlock;
+        if (steppedBlock == this)
+            steppedBlock = null;
+
+        isSteppedOn = false;
+        CancelPendingBurn();
+        if (burningBlock_InScene)
+            Movement.Action_RespawnPlayerEarly -= ResetBlock;
     }
 
-
-    //--------------------
-
-
-    void CheckIfSteppenOn()
+    private static Block_BurnTransforming GetStandingBlock()
     {
-        if (burningBlock_InScene != null) { return; }
+        Movement movement = Movement.ExistingInstance;
+        GameObject standingOn = movement ? movement.blockStandingOn : null;
+        return standingOn && standingOn.TryGetComponent(out Block_BurnTransforming block) && block.isActiveAndEnabled
+            ? block
+            : null;
+    }
 
-        if (Movement.Instance.blockStandingOn == gameObject)
-            isSteppedOn = true;
-        else
+    private static void UpdateSteppedBlock()
+    {
+        Block_BurnTransforming current = GetStandingBlock();
+        if (steppedBlock && steppedBlock != current)
         {
-            ResetBlock();
+            steppedBlock.isSteppedOn = false;
+            if (!steppedBlock.burningBlock_InScene)
+                steppedBlock.CancelPendingBurn();
         }
+
+        steppedBlock = current;
+        if (current && !current.burningBlock_InScene)
+            current.isSteppedOn = true;
+    }
+
+    private static void BurnStandingBlock()
+    {
+        Block_BurnTransforming block = GetStandingBlock();
+        if (block)
+            block.BurnBlock();
     }
 
     void BurnBlock()
     {
         if (!Player_Burning.Instance.isBurning || Player_CeilingGrab.Instance.isCeilingGrabbing) { return; }
+        if (burningBlock_InScene != null || burningBlock == null || pendingBurn != null) { return; }
 
-        if (burningBlock_InScene != null || burningBlock == null) { return; }
-
-        if (isBurningBlock) { return; }
-
-        if (!isSteppedOn && Movement.Instance.blockStandingOn != gameObject) { return; }
-
-        StartCoroutine(WaitBeforeBurningBlock(0.005f));
+        Movement.Action_RespawnPlayerEarly += ResetBlock;
+        pendingBurn = StartCoroutine(WaitBeforeBurningBlock(0.005f));
     }
 
     IEnumerator WaitBeforeBurningBlock(float waitTime)
     {
-        isBurningBlock = true;
-
         yield return new WaitForSeconds(waitTime);
 
-        if (burningBlock_InScene != null)
+        if (GetStandingBlock() != this)
         {
-            isBurningBlock = false;
+            pendingBurn = null;
+            Movement.Action_RespawnPlayerEarly -= ResetBlock;
             yield break;
         }
 
-        if (Movement.Instance.blockStandingOn != gameObject)
-        {
-            isBurningBlock = false;
-            yield break;
-        }
+        originalRenderers ??= GetComponentsInChildren<Renderer>(true);
+        originalColliders ??= GetComponentsInChildren<Collider>(true);
 
         GetComponent<AudioSource>().PlayOneShot(GetComponent<AudioSource>().clip);
-
         burningBlock_InScene = Instantiate(burningBlock, transform.position, transform.rotation);
         burningBlock_InScene.transform.SetParent(transform, true);
 
@@ -106,19 +122,17 @@ public class Block_BurnTransforming : MonoBehaviour
         AddEffectBlockToBurningBlock();
 
         Movement.Instance.blockStandingOn = burningBlock_InScene;
-
         HideOriginalBlock();
 
         isSteppedOn = false;
-        isBurningBlock = false;
-
+        pendingBurn = null;
         Movement.Instance.UpdateAvailableMovementBlocks();
     }
 
     public void ResetBlock()
     {
         isSteppedOn = false;
-        isBurningBlock = false;
+        CancelPendingBurn();
 
         if (effectBlock_InScene != null)
         {
@@ -127,26 +141,33 @@ public class Block_BurnTransforming : MonoBehaviour
         }
 
         GameObject blockToRemove = burningBlock_InScene;
-
         if (blockToRemove != null)
         {
+            Movement.Action_RespawnPlayerEarly -= ResetBlock;
             if (Movement.Instance.blockStandingOn == blockToRemove)
-            {
                 Movement.Instance.blockStandingOn = gameObject;
-            }
 
             Destroy(blockToRemove);
             burningBlock_InScene = null;
         }
 
-        ShowOriginalBlock();
+        if (originalBlockHidden)
+            ShowOriginalBlock();
+    }
 
-        // Do not call Movement.Instance.UpdateAvailableMovementBlocks() here.
-        // ResetBlock can be called from Movement.Action_isSwitchingBlocks.
+    private void CancelPendingBurn()
+    {
+        if (pendingBurn == null)
+            return;
+
+        StopCoroutine(pendingBurn);
+        pendingBurn = null;
+        Movement.Action_RespawnPlayerEarly -= ResetBlock;
     }
 
     void HideOriginalBlock()
     {
+        originalBlockHidden = true;
         for (int i = 0; i < originalRenderers.Length; i++)
         {
             if (originalRenderers[i] != null)
@@ -166,6 +187,7 @@ public class Block_BurnTransforming : MonoBehaviour
 
     void ShowOriginalBlock()
     {
+        originalBlockHidden = false;
         for (int i = 0; i < originalRenderers.Length; i++)
         {
             if (originalRenderers[i] != null)

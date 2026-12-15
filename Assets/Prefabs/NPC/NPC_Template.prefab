@@ -177,7 +177,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   parentScript: {fileID: 2866242272417912988}
-  isColliding: 0
 --- !u!54 &972995694000079918
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -375,7 +374,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   parentScript: {fileID: 2866242272417912988}
-  isColliding: 0
 --- !u!54 &622679140365368958
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -471,7 +469,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   parentScript: {fileID: 2866242272417912988}
-  isColliding: 0
 --- !u!54 &6882168396351220599
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -567,7 +564,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   parentScript: {fileID: 2866242272417912988}
-  isColliding: 0
 --- !u!54 &6999329800823957850
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -628,6 +624,7 @@ GameObject:
   - component: {fileID: 7340613549490788170}
   - component: {fileID: 3202800121260400720}
   - component: {fileID: 2866242272417912988}
+  - component: {fileID: 5441032732265675806}
   m_Layer: 14
   m_Name: NPC_Template
   m_TagString: Untagged
@@ -725,3 +722,18 @@ MonoBehaviour:
   anim: {fileID: 0}
   NPCVirtualCamera: {fileID: 5802183661862104376}
   NPCBody: {fileID: 0}
+--- !u!114 &5441032732265675806
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9057968316139322227}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8577dd473de78c47b87d76ae3c765aa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  interactable_NPC: {fileID: 2866242272417912988}
+  startingAnimationNumber: -1
+  WorldAnimationRequirement_List: []

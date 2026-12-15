@@ -1,4 +1,4 @@
-﻿using Unity.Cinemachine;
+using Unity.Cinemachine;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -18,7 +18,7 @@ public class Interactable_NPC : MonoBehaviour
     public int levelNumber;
 
     int startRow = 2;
-    int columns = 62; //Size + 1
+    int columns = 63;
     int totalLanguageElements = 6; //Count for an extra empty cell between languages (5 + 1)
 
     [Header("Dialogue Info")]
@@ -35,9 +35,13 @@ public class Interactable_NPC : MonoBehaviour
     public int lastSegment;
 
     [Header("Animations")]
-    [SerializeField] Animator anim;
+    public Animator anim;
+    private static readonly int TalkingParameter = Animator.StringToHash("Talking");
+    private const float FacialAnimationTimeout = 2f;
     bool blink;
-    int animationCount;
+    private bool talking;
+    private Coroutine facialAnimationSequence;
+    private int? pendingFacialTrigger;
     Quaternion originalRotation;
     private Quaternion npcBodyOriginalRotation;
 
@@ -90,6 +94,8 @@ public class Interactable_NPC : MonoBehaviour
     }
     private void OnDisable()
     {
+        StopDialogueFacialAnimations();
+
         Player_KeyInputs.Action_dialogueButton_isPressed -= StartNewDialogueSegment;
         Player_KeyInputs.Action_dialogueNextButton_isPressed -= StartNewDialogueSegment;
         Player_KeyInputs.Action_InteractButton_isPressed -= CanInteract;
@@ -234,7 +240,7 @@ public class Interactable_NPC : MonoBehaviour
     }
 
     // Helper method to get correct player's stats list
-    List<DialogueStat> GetPlayerStatsForNPC(NPCs npc)
+    internal List<DialogueStat> GetPlayerStatsForNPC(NPCs npc)
     {
         var store = DataManager.Instance.charatersData_Store;
         return npc switch
@@ -595,9 +601,15 @@ public class Interactable_NPC : MonoBehaviour
             else
                 dialogueInfo.dialogueSegments[i].animation_NPC = null;
 
-            //Cutscene
+            //NPC Animation 2 numbers
             if (excelData[columns * (i + startRow - 1) + 9] != "")
-                dialogueInfo.dialogueSegments[i].cutscene = ParseIntSafe(excelData, columns * (i + startRow - 1) + 9);
+                dialogueInfo.dialogueSegments[i].animation_NPC_2 = AnimationDataSplicer(excelData[columns * (i + startRow - 1) + 9].Trim());
+            else
+                dialogueInfo.dialogueSegments[i].animation_NPC_2 = null;
+
+            //Cutscene
+            if (excelData[columns * (i + startRow - 1) + 10] != "")
+                dialogueInfo.dialogueSegments[i].cutscene = ParseIntSafe(excelData, columns * (i + startRow - 1) + 10);
             else
                 dialogueInfo.dialogueSegments[i].cutscene = -1;
 
@@ -606,21 +618,21 @@ public class Interactable_NPC : MonoBehaviour
             #region Stats
 
             //Stats
-            if (excelData[columns * (i + startRow - 1) + 11] != "")
-                dialogueInfo.dialogueSegments[i].statRequired = StatsDataSplicer(excelData[columns * (i + startRow - 1) + 11].Trim());
+            if (excelData[columns * (i + startRow - 1) + 12] != "")
+                dialogueInfo.dialogueSegments[i].statRequired = StatsDataSplicer(excelData[columns * (i + startRow - 1) + 12].Trim());
             else
                 dialogueInfo.dialogueSegments[i].statRequired = null;
 
-            if (excelData[columns * (i + startRow - 1) + 12] != "")
-                dialogueInfo.dialogueSegments[i].statToGet = StatsDataSplicer(excelData[columns * (i + startRow - 1) + 12].Trim());
+            if (excelData[columns * (i + startRow - 1) + 13] != "")
+                dialogueInfo.dialogueSegments[i].statToGet = StatsDataSplicer(excelData[columns * (i + startRow - 1) + 13].Trim());
             else
                 dialogueInfo.dialogueSegments[i].statToGet = null;
 
             #endregion
 
             //MainLink
-            if (excelData[columns * (i + startRow - 1) + 15] != "")
-                dialogueInfo.dialogueSegments[i].mainLink = ParseIntSafe(excelData, columns * (i + startRow - 1) + 15) - 1;
+            if (excelData[columns * (i + startRow - 1) + 16] != "")
+                dialogueInfo.dialogueSegments[i].mainLink = ParseIntSafe(excelData, columns * (i + startRow - 1) + 16) - 1;
             else
                 dialogueInfo.dialogueSegments[i].mainLink = -1;
 
@@ -631,20 +643,20 @@ public class Interactable_NPC : MonoBehaviour
             #region Option 1
 
             //Option 1 - Link
-            if (excelData[columns * (i + startRow - 1) + 17] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option1_Linked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 17);
+            if (excelData[columns * (i + startRow - 1) + 18] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option1_Linked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 18);
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option1_Linked = -1;
 
             //Option 1 - AlternativeLink
-            if (excelData[columns * (i + startRow - 1) + 18] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option1_AlternativeLinked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 18);
+            if (excelData[columns * (i + startRow - 1) + 19] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option1_AlternativeLinked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 19);
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option1_AlternativeLinked = -1;
 
             //Option 1 - EndingValue
-            if (excelData[columns * (i + startRow - 1) + 19] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option1_StoryValue = ParseIntSafe(excelData, columns * (i + startRow - 1) + 19);
+            if (excelData[columns * (i + startRow - 1) + 20] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option1_StoryValue = ParseIntSafe(excelData, columns * (i + startRow - 1) + 20);
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option1_StoryValue = 0;
 
@@ -653,20 +665,20 @@ public class Interactable_NPC : MonoBehaviour
             #region Option 2
 
             //Option 2 - Link
-            if (excelData[columns * (i + startRow - 1) + 21] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option2_Linked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 21);
+            if (excelData[columns * (i + startRow - 1) + 22] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option2_Linked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 22);
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option2_Linked = -1;
 
             //Option 2 - AlternativeLink
-            if (excelData[columns * (i + startRow - 1) + 22] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option2_AlternativeLinked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 22);
+            if (excelData[columns * (i + startRow - 1) + 23] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option2_AlternativeLinked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 23);
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option2_AlternativeLinked = -1;
 
             //Option 2 - EndingValue
-            if (excelData[columns * (i + startRow - 1) + 23] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option2_StoryValue = ParseIntSafe(excelData, columns * (i + startRow - 1) + 23);
+            if (excelData[columns * (i + startRow - 1) + 24] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option2_StoryValue = ParseIntSafe(excelData, columns * (i + startRow - 1) + 24);
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option2_StoryValue = 0;
 
@@ -675,20 +687,20 @@ public class Interactable_NPC : MonoBehaviour
             #region Option 3
 
             //Option 3 - Link
-            if (excelData[columns * (i + startRow - 1) + 25] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option3_Linked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 25);
+            if (excelData[columns * (i + startRow - 1) + 26] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option3_Linked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 26);
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option3_Linked = -1;
 
             //Option 3 - AlternativeLink
-            if (excelData[columns * (i + startRow - 1) + 26] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option3_AlternativeLinked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 26);
+            if (excelData[columns * (i + startRow - 1) + 27] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option3_AlternativeLinked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 27);
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option3_AlternativeLinked = -1;
 
             //Option 3 - EndingValue
-            if (excelData[columns * (i + startRow - 1) + 27] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option3_StoryValue = ParseIntSafe(excelData, columns * (i + startRow - 1) + 27);
+            if (excelData[columns * (i + startRow - 1) + 28] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option3_StoryValue = ParseIntSafe(excelData, columns * (i + startRow - 1) + 28);
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option3_StoryValue = 0;
 
@@ -697,20 +709,20 @@ public class Interactable_NPC : MonoBehaviour
             #region Option 4
 
             //Option 4 - Link
-            if (excelData[columns * (i + startRow - 1) + 29] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option4_Linked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 29);
+            if (excelData[columns * (i + startRow - 1) + 30] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option4_Linked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 30);
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option4_Linked = -1;
 
             //Option 4 - AlternativeLink
-            if (excelData[columns * (i + startRow - 1) + 30] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option4_AlternativeLinked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 30);
+            if (excelData[columns * (i + startRow - 1) + 31] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option4_AlternativeLinked = ParseIntSafe(excelData, columns * (i + startRow - 1) + 31);
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option4_AlternativeLinked = -1;
 
             //Option 4 - EndingValue
-            if (excelData[columns * (i + startRow - 1) + 31] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option4_StoryValue = ParseIntSafe(excelData, columns * (i + startRow - 1) + 31);
+            if (excelData[columns * (i + startRow - 1) + 32] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option4_StoryValue = ParseIntSafe(excelData, columns * (i + startRow - 1) + 32);
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option4_StoryValue = 0;
 
@@ -750,32 +762,32 @@ public class Interactable_NPC : MonoBehaviour
             //Setup the Norwegian language
 
             //Message
-            if (excelData[columns * (i + startRow - 1) + 14] != "")
-                dialogueInfo.dialogueSegments[i].languageDialogueList[0] = excelData[columns * (i + startRow - 1) + 14].Trim();
+            if (excelData[columns * (i + startRow - 1) + 15] != "")
+                dialogueInfo.dialogueSegments[i].languageDialogueList[0] = excelData[columns * (i + startRow - 1) + 15].Trim();
             else
                 dialogueInfo.dialogueSegments[i].languageDialogueList[0] = "";
 
             //Option 1
-            if (excelData[columns * (i + startRow - 1) + 16] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option1_Text = excelData[columns * (i + startRow - 1) + 16].Trim();
+            if (excelData[columns * (i + startRow - 1) + 17] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option1_Text = excelData[columns * (i + startRow - 1) + 17].Trim();
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option1_Text = "";
 
             //Option 2
-            if (excelData[columns * (i + startRow - 1) + 20] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option2_Text = excelData[columns * (i + startRow - 1) + 20].Trim();
+            if (excelData[columns * (i + startRow - 1) + 21] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option2_Text = excelData[columns * (i + startRow - 1) + 21].Trim();
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option2_Text = "";
 
             //Option 3
-            if (excelData[columns * (i + startRow - 1) + 24] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option3_Text = excelData[columns * (i + startRow - 1) + 24].Trim();
+            if (excelData[columns * (i + startRow - 1) + 25] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option3_Text = excelData[columns * (i + startRow - 1) + 25].Trim();
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option3_Text = "";
 
             //Option 4
-            if (excelData[columns * (i + startRow - 1) + 28] != "")
-                dialogueInfo.dialogueSegments[i].languageOptionList[0].option4_Text = excelData[columns * (i + startRow - 1) + 28].Trim();
+            if (excelData[columns * (i + startRow - 1) + 29] != "")
+                dialogueInfo.dialogueSegments[i].languageOptionList[0].option4_Text = excelData[columns * (i + startRow - 1) + 29].Trim();
             else
                 dialogueInfo.dialogueSegments[i].languageOptionList[0].option4_Text = "";
 
@@ -787,32 +799,32 @@ public class Interactable_NPC : MonoBehaviour
             for (int j = 0; j < DialogueManager.Instance.languageAmount - 1; j++)
             {
                 //Message
-                if (excelData[columns * (i + startRow - 1) + 33 + (totalLanguageElements * j)] != "")
-                    dialogueInfo.dialogueSegments[i].languageDialogueList[j + 1] = excelData[columns * (i + startRow - 1) + 33 + (totalLanguageElements * j)].Trim();
+                if (excelData[columns * (i + startRow - 1) + 34 + (totalLanguageElements * j)] != "")
+                    dialogueInfo.dialogueSegments[i].languageDialogueList[j + 1] = excelData[columns * (i + startRow - 1) + 34 + (totalLanguageElements * j)].Trim();
                 else
                     dialogueInfo.dialogueSegments[i].languageDialogueList[j + 1] = "";
 
                 //Option 1
-                if (excelData[columns * (i + startRow - 1) + 34 + (totalLanguageElements * j)] != "")
-                    dialogueInfo.dialogueSegments[i].languageOptionList[j + 1].option1_Text = excelData[columns * (i + startRow - 1) + 34 + (totalLanguageElements * j)].Trim();
+                if (excelData[columns * (i + startRow - 1) + 35 + (totalLanguageElements * j)] != "")
+                    dialogueInfo.dialogueSegments[i].languageOptionList[j + 1].option1_Text = excelData[columns * (i + startRow - 1) + 35 + (totalLanguageElements * j)].Trim();
                 else
                     dialogueInfo.dialogueSegments[i].languageOptionList[j + 1].option1_Text = "";
 
                 //Option 2
-                if (excelData[columns * (i + startRow - 1) + 35 + (totalLanguageElements * j)] != "")
-                    dialogueInfo.dialogueSegments[i].languageOptionList[j + 1].option2_Text = excelData[columns * (i + startRow - 1) + 35 + (totalLanguageElements * j)].Trim();
+                if (excelData[columns * (i + startRow - 1) + 36 + (totalLanguageElements * j)] != "")
+                    dialogueInfo.dialogueSegments[i].languageOptionList[j + 1].option2_Text = excelData[columns * (i + startRow - 1) + 36 + (totalLanguageElements * j)].Trim();
                 else
                     dialogueInfo.dialogueSegments[i].languageOptionList[j + 1].option2_Text = "";
 
                 //Option 3
-                if (excelData[columns * (i + startRow - 1) + 36 + (totalLanguageElements * j)] != "")
-                    dialogueInfo.dialogueSegments[i].languageOptionList[j + 1].option3_Text = excelData[columns * (i + startRow - 1) + 36 + (totalLanguageElements * j)].Trim();
+                if (excelData[columns * (i + startRow - 1) + 37 + (totalLanguageElements * j)] != "")
+                    dialogueInfo.dialogueSegments[i].languageOptionList[j + 1].option3_Text = excelData[columns * (i + startRow - 1) + 37 + (totalLanguageElements * j)].Trim();
                 else
                     dialogueInfo.dialogueSegments[i].languageOptionList[j + 1].option3_Text = "";
 
                 //Option 4
-                if (excelData[columns * (i + startRow - 1) + 37 + (totalLanguageElements * j)] != "")
-                    dialogueInfo.dialogueSegments[i].languageOptionList[j + 1].option4_Text = excelData[columns * (i + startRow - 1) + 37 + (totalLanguageElements * j)].Trim();
+                if (excelData[columns * (i + startRow - 1) + 38 + (totalLanguageElements * j)] != "")
+                    dialogueInfo.dialogueSegments[i].languageOptionList[j + 1].option4_Text = excelData[columns * (i + startRow - 1) + 38 + (totalLanguageElements * j)].Trim();
                 else
                     dialogueInfo.dialogueSegments[i].languageOptionList[j + 1].option4_Text = "";
             }
@@ -1173,6 +1185,8 @@ public class Interactable_NPC : MonoBehaviour
 
     void SetupDialogueDisplay(int index, NPCs npc)
     {
+        CancelFacialAnimationSequence();
+
         if (index < 0)
         {
             Debug.LogError($"Invalid dialogue segment index {index} for NPC {characterName}. Ending dialogue safely.");
@@ -1217,12 +1231,13 @@ public class Interactable_NPC : MonoBehaviour
             return;
         }
 
-        //Animation
-        if (dialogueInfo.dialogueSegments[index] != null && dialogueInfo.dialogueSegments[index].animation_NPC != null && dialogueInfo.dialogueSegments[index].animation_NPC.Count > 0)
-        {
-            animationCount = 0;
-            StartCoroutine(RunAnimations(index));
-        }
+        List<int> bodyAnimations = dialogueInfo.dialogueSegments[index]?.animation_NPC_2;
+        if (bodyAnimations is { Count: > 0 } && TryGetComponent(out NPC_WorldAnimations worldAnimations))
+            worldAnimations.SetDialogueAnimation(bodyAnimations[0]);
+
+        List<int> facialAnimations = dialogueInfo.dialogueSegments[index]?.animation_NPC;
+        if (facialAnimations is { Count: > 0 })
+            facialAnimationSequence = StartCoroutine(RunFacialAnimations(facialAnimations));
     }
     void SetupDialogue(DialogueSegment dialogueSegment)
     {
@@ -1281,35 +1296,120 @@ public class Interactable_NPC : MonoBehaviour
     //--------------------
 
 
-    IEnumerator RunAnimations(int index)
+    private IEnumerator RunFacialAnimations(List<int> animations)
     {
-        int animationNumber = dialogueInfo.dialogueSegments[index].animation_NPC[animationCount];
+        // Let the caller store the coroutine handle even if every entry is skipped.
+        yield return null;
 
-        PerformAnimation(animationNumber);
-
-        // Wait until the animator enters the state
-        while (!anim.GetCurrentAnimatorStateInfo(0).IsName(AnimationManager.Instance.animationList[animationNumber]))
+        AnimationManager animationManager = AnimationManager.Instance;
+        if (CanPlayFacialAnimations() && animationManager.animationList != null)
         {
-            yield return null;
+            AnimatorControllerParameter[] parameters = anim.parameters;
+            int? blinkTrigger = null;
+            if (!string.IsNullOrEmpty(animationManager.blink))
+            {
+                int hash = Animator.StringToHash(animationManager.blink);
+                if (HasTrigger(parameters, hash))
+                    blinkTrigger = hash;
+            }
+            foreach (int number in animations)
+            {
+                if (!CanPlayFacialAnimations())
+                    break;
+                if (number < 0 || number >= animationManager.animationList.Count)
+                    continue;
+
+                string animation = animationManager.animationList[number];
+                if (string.IsNullOrEmpty(animation))
+                    continue;
+
+                int trigger = Animator.StringToHash(animation);
+                int state = Animator.StringToHash("Base Layer." + animation);
+                if (!anim.HasState(0, state) || !HasTrigger(parameters, trigger))
+                    continue;
+
+                yield return PlayFacialAnimation(trigger, state, blinkTrigger);
+            }
         }
 
-        // Wait until the animation finishes
-        while (anim.GetCurrentAnimatorStateInfo(0).normalizedTime < 1f)
+        facialAnimationSequence = null;
+    }
+
+    private static bool HasTrigger(AnimatorControllerParameter[] parameters, int hash) =>
+        Array.Exists(parameters, parameter => parameter.type == AnimatorControllerParameterType.Trigger && parameter.nameHash == hash);
+
+    private IEnumerator PlayFacialAnimation(int trigger, int state, int? blinkTrigger)
+    {
+        AnimatorStateInfo previous = anim.GetCurrentAnimatorStateInfo(0);
+        pendingFacialTrigger = trigger;
+        anim.SetTrigger(trigger);
+        if (blinkTrigger.HasValue)
+            anim.SetTrigger(blinkTrigger.Value);
+
+        float deadline = Time.time + FacialAnimationTimeout;
+        bool transitioningToState = false;
+        bool enteredState = false;
+        AnimatorStateInfo current = previous;
+        do
         {
             yield return null;
-        }
+            if (!CanPlayFacialAnimations())
+                break;
 
-        // Start the next coroutine
-        if (animationCount < dialogueInfo.dialogueSegments[index].animation_NPC.Count - 1)
+            current = anim.GetCurrentAnimatorStateInfo(0);
+            bool inTransition = anim.IsInTransition(0);
+            transitioningToState |= inTransition && anim.GetNextAnimatorStateInfo(0).fullPathHash == state;
+            // When the same expression is requested twice, wait for its new playback.
+            enteredState = current.fullPathHash == state && !inTransition &&
+                (transitioningToState || previous.fullPathHash != state || current.normalizedTime < previous.normalizedTime);
+        }
+        while (!enteredState && Time.time < deadline);
+        ResetPendingFacialTrigger();
+
+        if (!enteredState || !CanPlayFacialAnimations())
+            yield break;
+
+        deadline = Time.time + FacialAnimationTimeout;
+        while (current.fullPathHash == state && current.normalizedTime < 1f && Time.time < deadline)
         {
-            animationCount++;
-            StartCoroutine(RunAnimations(index));
+            yield return null;
+            if (!CanPlayFacialAnimations())
+                yield break;
+
+            float lastProgress = current.normalizedTime;
+            current = anim.GetCurrentAnimatorStateInfo(0);
+            if (current.normalizedTime > lastProgress)
+                deadline = Time.time + FacialAnimationTimeout;
         }
     }
-    void PerformAnimation(int animNumber)
+
+    private bool IsCurrentSpeaker()
     {
-        anim.SetTrigger(AnimationManager.Instance.animationList[animNumber]);
-        anim.SetTrigger(AnimationManager.Instance.blink);
+        DialogueManager dialogue = DialogueManager.ExistingInstance;
+        return dialogue && dialogue.IsSpeaking(this);
+    }
+
+    private bool CanPlayFacialAnimations() => IsCurrentSpeaker() && anim && anim.isActiveAndEnabled && anim.isInitialized;
+
+    private void ResetPendingFacialTrigger()
+    {
+        if (pendingFacialTrigger.HasValue && anim && anim.isInitialized)
+            anim.ResetTrigger(pendingFacialTrigger.Value);
+        pendingFacialTrigger = null;
+    }
+
+    private void CancelFacialAnimationSequence()
+    {
+        if (facialAnimationSequence != null)
+            StopCoroutine(facialAnimationSequence);
+        facialAnimationSequence = null;
+        ResetPendingFacialTrigger();
+    }
+
+    internal void StopDialogueFacialAnimations()
+    {
+        CancelFacialAnimationSequence();
+        SetTalking(false);
     }
     IEnumerator RandomBlink()
     {
@@ -1323,10 +1423,17 @@ public class Interactable_NPC : MonoBehaviour
     }
     void TalkAnimation()
     {
-        if (TypewriterEffect.Instance.isTyping)
-            anim.SetBool("Talking", true);
-        else
-            anim.SetBool("Talking", false);
+        TypewriterEffect typewriter = IsCurrentSpeaker() ? TypewriterEffect.ExistingInstance : null;
+        SetTalking(typewriter && typewriter.IsTypingFor(this));
+    }
+
+    private void SetTalking(bool value)
+    {
+        if (talking == value || !anim || !anim.isInitialized)
+            return;
+
+        anim.SetBool(TalkingParameter, value);
+        talking = value;
     }
 
 

@@ -22,6 +22,7 @@ public class TypewriterEffect : Singleton<TypewriterEffect>
 
     [SerializeField] string fullText;
     private Coroutine typingCoroutine;
+    private Interactable_NPC typingSpeaker;
     bool skipRequested;
 
     public bool isTyping;
@@ -48,6 +49,7 @@ public class TypewriterEffect : Singleton<TypewriterEffect>
         typingCoroutine = null;
         skipRequested = false;
         isTyping = false;
+        typingSpeaker = null;
     }
 
 
@@ -56,11 +58,19 @@ public class TypewriterEffect : Singleton<TypewriterEffect>
 
     public void ShowText(string text)
     {
+        ShowText(text, null);
+    }
+
+    internal bool IsTypingFor(Interactable_NPC npc) => isTyping && typingSpeaker == npc;
+
+    internal void ShowText(string text, Interactable_NPC speaker)
+    {
         if (typingCoroutine != null)
             StopCoroutine(typingCoroutine);
 
         typingCoroutine = null;
         skipRequested = false;
+        typingSpeaker = speaker;
         isTyping = true;
         fullText = text ?? string.Empty;
         charCounter = 0;
@@ -149,6 +159,7 @@ public class TypewriterEffect : Singleton<TypewriterEffect>
         skipRequested = false;
         typingCoroutine = null;
         isTyping = false;
+        typingSpeaker = null;
 
         fullText = string.Empty;
 

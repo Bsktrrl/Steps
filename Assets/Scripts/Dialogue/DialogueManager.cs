@@ -42,6 +42,8 @@ public class DialogueManager : Singleton<DialogueManager>
 
     NPCManager nPCManager;
 
+    internal bool IsSpeaking(Interactable_NPC npc) => !isEndingDialogue && npcObject == npc && npc.isInteracting;
+
 
     //--------------------
 
@@ -90,18 +92,19 @@ public class DialogueManager : Singleton<DialogueManager>
         if (!isFirstTimeDialogue)
         {
             isFirstTimeDialogue = true;
-            StartCoroutine(DialogueTextApperance_Delay(npc, dialogueText, languageSection));
+            StartCoroutine(DialogueTextApperance_Delay(npc, dialogueText, languageSection, npcObject));
         }
         else
         {
             ShowDialogueText(npc, dialogueText, languageSection);
         }
     }
-    IEnumerator DialogueTextApperance_Delay(NPCs npc, string dialogueText, LanguageOptions languageSection)
+    IEnumerator DialogueTextApperance_Delay(NPCs npc, string dialogueText, LanguageOptions languageSection, Interactable_NPC speaker)
     {
         yield return new WaitForSeconds(0.45f);
 
-        ShowDialogueText(npc, dialogueText, languageSection);
+        if (speaker && IsSpeaking(speaker))
+            ShowDialogueText(npc, dialogueText, languageSection);
     }
     void ShowDialogueText(NPCs npc, string dialogueText, LanguageOptions languageSection)
     {
@@ -115,7 +118,7 @@ public class DialogueManager : Singleton<DialogueManager>
     }
     void SetupDialogueText_toDisplay(string _text)
     {
-        TypewriterEffect.Instance.ShowText(_text);
+        TypewriterEffect.Instance.ShowText(_text, npcObject);
     }
 
     public void StartDialogue()
@@ -138,6 +141,8 @@ public class DialogueManager : Singleton<DialogueManager>
         if (isEndingDialogue) yield break; // Only one closing coroutine can run.
         isEndingDialogue = true;
         CanAdvanceDialogue = false;
+        if (npcObject)
+            npcObject.StopDialogueFacialAnimations();
 
         if (closingMenuAnimatorList.Count > 0)
         {
@@ -381,6 +386,7 @@ public class DialogueSegment
     [Header("Animations")]
     public List<int> animation_Player = new List<int>();
     public List<int> animation_NPC = new List<int>();
+    public List<int> animation_NPC_2 = new List<int>();
     public int cutscene;
 
     [Header("Dialogue")]

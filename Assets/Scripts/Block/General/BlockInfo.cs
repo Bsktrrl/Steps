@@ -6,6 +6,8 @@ using UnityEngine;
 public class BlockInfo : MonoBehaviour
 {
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private static readonly List<Material> materialSlots = new List<Material>(1);
+    private static MaterialPropertyBlock temporaryHighlight;
 
     [Header("Stats")]
     public BlockType blockType;
@@ -110,7 +112,6 @@ public class BlockInfo : MonoBehaviour
         movementCost_Temp = movementCost_Temp_Base;
 
         SetObjectRenderer();
-        SetPropertyBlock();
 
         //ResetDarkenColor();
         TintBlock_CheckerPattern();
@@ -186,13 +187,58 @@ public class BlockInfo : MonoBehaviour
     }
     void SetPropertyBlock()
     {
-        // Initialize property blocks and get original colors
+        BlockManager manager = BlockManager.ExistingInstance;
+        // Teleporter renderers can receive their own tint after this block starts.
+        if (manager && (manager.gameObject.scene != gameObject.scene || TryGetComponent<Block_Teleport>(out _)))
+            manager = null;
+
+        Color tint = ResetBlockColorTint();
         for (int i = 0; i < objectRenderers.Count; i++)
         {
+            Renderer renderer = objectRenderers[i];
+            if (manager && TryApplySharedTerrainTint(renderer, manager, tint))
+            {
+                // A null entry uses its shared tint when the highlight is cleared.
+                propertyBlocks.Add(null);
+                continue;
+            }
+
             MaterialPropertyBlock block = new MaterialPropertyBlock();
-            objectRenderers[i].GetPropertyBlock(block);
+            renderer.GetPropertyBlock(block);
             propertyBlocks.Add(block);
         }
+    }
+
+    private static bool TryApplySharedTerrainTint(Renderer renderer, BlockManager manager, Color tint)
+    {
+        if (renderer.HasPropertyBlock())
+            return false;
+
+        renderer.GetSharedMaterials(materialSlots);
+        if (materialSlots.Count == 0)
+            return false;
+
+        // A renderer-wide tint applies to every slot, so validate them all before replacing any.
+        for (int i = 0; i < materialSlots.Count; i++)
+        {
+            Material material = materialSlots[i];
+            if (!material || !material.HasColor(BaseColorId))
+            {
+                materialSlots.Clear();
+                return false;
+            }
+        }
+
+        for (int i = 0; i < materialSlots.Count; i++)
+            materialSlots[i] = manager.GetTerrainTint(materialSlots[i], BaseColorId, tint);
+
+        if (materialSlots.Count == 1)
+            renderer.sharedMaterial = materialSlots[0];
+        else
+            renderer.SetSharedMaterials(materialSlots);
+
+        materialSlots.Clear();
+        return true;
     }
 
     GameObject FindBlock(Vector3 dir1, Vector3 dir2, Vector3 dir3)
@@ -260,8 +306,9 @@ public class BlockInfo : MonoBehaviour
         Color restoredColor = ResetBlockColorTint();
         for (int i = 0; i < propertyBlocks.Count; i++)
         {
-            propertyBlocks[i].SetColor(BaseColorId, restoredColor);
-            objectRenderers[i].SetPropertyBlock(propertyBlocks[i]);
+            MaterialPropertyBlock properties = propertyBlocks[i];
+            properties?.SetColor(BaseColorId, restoredColor);
+            objectRenderers[i].SetPropertyBlock(properties);
         }
 
         if (numberDisplay)
@@ -292,17 +339,25 @@ public class BlockInfo : MonoBehaviour
             colorTint_isActive = false;
         }
 
+        SetPropertyBlock();
         UpdateBlock_Darken();
     }
     void UpdateBlock_Darken()
     {
         if (blockIsDark) return;
 
+        Color finalColor = GetBlockColorTint();
         for (int i = 0; i < propertyBlocks.Count; i++)
         {
-            Color finalColor = GetBlockColorTint();
-            propertyBlocks[i].SetColor(BaseColorId, finalColor);
-            objectRenderers[i].SetPropertyBlock(propertyBlocks[i]);
+            MaterialPropertyBlock properties = propertyBlocks[i];
+            if (properties == null)
+            {
+                if (!color_isAboutToBeDarkened)
+                    continue;
+                properties = temporaryHighlight ??= new MaterialPropertyBlock();
+            }
+            properties.SetColor(BaseColorId, finalColor);
+            objectRenderers[i].SetPropertyBlock(properties);
         }
 
         if (TryGetComponent(out Block_Snow snow))

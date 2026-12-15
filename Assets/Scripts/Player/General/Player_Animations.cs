@@ -43,7 +43,7 @@ public class Player_Animations : Singleton<Player_Animations>
 
     private void Update()
     {
-        if (isPlayingPickupAnimation)
+        if (isPlayingPickupAnimation || Movement.Instance.IsClimbingLadder)
             return;
 
         if (Movement.Instance.blockStandingOn &&
@@ -155,6 +155,21 @@ public class Player_Animations : Singleton<Player_Animations>
     public void UpdateAnimator()
     {
         playerAnimator = Player_Body.Instance.selectedSkinBlock.GetComponent<Animator>();
+        SetLadderAnimation(Movement.ExistingInstance is { IsClimbingLadder: true });
+    }
+
+    internal void SetLadderAnimation(bool active)
+    {
+        if (!playerAnimator)
+            return;
+
+        if (active)
+        {
+            Set_WalkGlideAnimation(false);
+            playerAnimator.SetBool("InWater", false);
+        }
+
+        playerAnimator.SetBool("OnLadder", active);
     }
 
     #region ResetAnimations
@@ -224,6 +239,7 @@ public class Player_Animations : Singleton<Player_Animations>
         playerAnimator.SetBool("InWater", false);
         playerAnimator.SetBool("Sliding", false);
         playerAnimator.SetBool("Respawn", false);
+        playerAnimator.SetBool("OnLadder", false);
 
         playerAnimator.Play("Idle", 0, 0f);
     }
