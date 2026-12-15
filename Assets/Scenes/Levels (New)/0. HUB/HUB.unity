@@ -139427,6 +139427,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3354514978945578691, guid: b84fe403d786e274ca2797a1a69d8b82, type: 3}
   m_PrefabInstance: {fileID: 324094769}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &324198622 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6423339591040573823, guid: bae7610e4496ca644a61ba4e3400a260, type: 3}
+  m_PrefabInstance: {fileID: 852921384}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &324279713
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -747931,6 +747936,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 776856641060507216, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: glueplantHintLowering
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 776856641060507216, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: HintSetups_List.Array.size
       value: 4
       objectReference: {fileID: 0}
@@ -747965,7 +747974,7 @@ PrefabInstance:
     - target: {fileID: 776856641060507216, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: HintSetups_List.Array.data[3].checkpointToLighten
       value: 
-      objectReference: {fileID: 2002857902}
+      objectReference: {fileID: 324198622}
     - target: {fileID: 776856641060507216, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: HintSetups_List.Array.data[1].abilitiesGot.Array.size
       value: 0

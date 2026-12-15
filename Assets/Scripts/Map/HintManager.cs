@@ -10,12 +10,18 @@ public class HintManager : MonoBehaviour
 
     [Min(0f)] public float hintDuration = 4f;
     [Min(0.01f)] public float hintFadeDuration = 0.25f;
+    [SerializeField, Min(0f), Tooltip("How far to lower Glueplant hints in world units.")]
+    float glueplantHintLowering = 0.5f;
+
+    [SerializeField] AudioClip hintSound;
+    [SerializeField] AudioSource hintAudioSource;
 
     static readonly int SmokeOpacity = Shader.PropertyToID("_SmokeOpacity");
     static readonly int LightOpacity = Shader.PropertyToID("_LightOpacity");
     readonly List<HintFade> activeFades = new List<HintFade>();
     HintSetup activeSetup;
     GameObject activeEffect;
+    Vector3? originalHintLocalPosition;
     Coroutine hintRoutine;
     float currentOpacity;
     bool fadeOutRequested;
@@ -24,7 +30,9 @@ public class HintManager : MonoBehaviour
 
     public bool CheckIfHint() => FindHintEffect(FindMatchingSetup()) != null;
 
-    public void PerformHint()
+    public void PerformHint() => PerformHint(playPressSound: true);
+
+    void PerformHint(bool playPressSound)
     {
         if (!isActiveAndEnabled || goalReached) return;
 
@@ -34,6 +42,8 @@ public class HintManager : MonoBehaviour
         {
             restartRequested = true;
             fadeOutRequested = true;
+            if (playPressSound && hintSound && CheckIfHint())
+                PlayHintSound();
             return;
         }
 
@@ -59,9 +69,27 @@ public class HintManager : MonoBehaviour
         }
 
         SetOpacity(0f);
+        GameObject checkpoint = activeSetup.checkpointToLighten;
+        if (activeEffect != checkpoint && checkpoint.TryGetComponent(out Interactable_Pickup pickup) && pickup.goal)
+        {
+            Transform effectTransform = activeEffect.transform;
+            originalHintLocalPosition = effectTransform.localPosition;
+            effectTransform.position += Vector3.down * glueplantHintLowering;
+        }
         activeEffect.SetActive(true);
+        if (playPressSound && hintSound)
+            PlayHintSound();
         Player_Statistics_Manager.Active?.RecordHint();
         hintRoutine = StartCoroutine(PlayHint());
+    }
+
+    void PlayHintSound()
+    {
+        if (!hintAudioSource || !hintAudioSource.isActiveAndEnabled)
+            return;
+
+        hintAudioSource.Stop();
+        hintAudioSource.PlayOneShot(hintSound);
     }
 
     HintSetup FindMatchingSetup()
@@ -139,7 +167,7 @@ public class HintManager : MonoBehaviour
         if (restartRequested)
         {
             restartRequested = false;
-            PerformHint();
+            PerformHint(playPressSound: false);
         }
     }
 
@@ -213,7 +241,12 @@ public class HintManager : MonoBehaviour
     void ClearHint()
     {
         if (activeEffect)
+        {
             activeEffect.SetActive(false);
+            if (originalHintLocalPosition.HasValue)
+                activeEffect.transform.localPosition = originalHintLocalPosition.Value;
+        }
+        originalHintLocalPosition = null;
         activeEffect = null;
         activeSetup = null;
         fadeOutRequested = false;
