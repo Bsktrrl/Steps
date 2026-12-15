@@ -381,6 +381,7 @@ public class DialogueSegment
     [Header("Animations")]
     public List<int> animation_Player = new List<int>();
     public List<int> animation_NPC = new List<int>();
+    public List<int> animation_NPC_2 = new List<int>();
     public int cutscene;
 
     [Header("Dialogue")]
