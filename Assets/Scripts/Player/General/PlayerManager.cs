@@ -106,7 +106,7 @@ public class PlayerManager : Singleton<PlayerManager>
         yield return new WaitForSeconds(waitTime);
 
         MapManager map = MapManager.Instance;
-        if (!map || map.gameObject.scene != gameObject.scene || map.levelName != LevelNames.HUB)
+        if (!map || map.gameObject.scene != gameObject.scene || map.levelName != LevelNames.HUB || map.HasPortalHubSpawn)
             yield break;
 
         HUD_Map hud = HUD_Map.Instance;

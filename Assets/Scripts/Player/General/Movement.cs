@@ -183,6 +183,7 @@ public class Movement : Singleton<Movement>
 
     public bool isRespawning;
     public bool isRespawningFirstTime;
+    private bool portalArrivalStepActive;
 
     private readonly HashSet<GameObject> currentlyDarkenedBlocks = new HashSet<GameObject>();
     private Action<MoveOptions> setMoveVisual;
@@ -2106,7 +2107,7 @@ public class Movement : Singleton<Movement>
 
         if (standingInfo.blockType == BlockType.Slope)
         {
-            if (Map.GameplayInputLocked)
+            if (Map.GameplayInputLocked && !portalArrivalStepActive)
                 return;
 
             if (slopeAutoExitInProgress && blockStandingOn == slopeAutoExitSourceBlock)
@@ -3967,14 +3968,14 @@ public class Movement : Singleton<Movement>
         return false;
     }
 
-    private bool TryHandleNormalMovement()
+    private bool TryHandleNormalMovement(Vector3? scriptedDirection = null)
     {
         if (!TryGetStandingInfo(out BlockInfo standingInfo))
             return false;
 
         foreach (var localDir in LocalDirections)
         {
-            if (!InputPressedForDirection(localDir))
+            if (scriptedDirection.HasValue ? UpdatedDir(localDir) != scriptedDirection.Value : !InputPressedForDirection(localDir))
                 continue;
 
             MoveOptions moveOption = GetMoveOptionForDirection(localDir);
@@ -4000,6 +4001,34 @@ public class Movement : Singleton<Movement>
         }
 
         return false;
+    }
+
+    internal IEnumerator PerformPortalArrivalStep()
+    {
+        while (isActiveAndEnabled && isRespawning)
+            yield return null;
+
+        if (!isActiveAndEnabled || GetMovementState() != MovementStates.Still)
+            yield break;
+
+        Physics.SyncTransforms();
+        UpdateLookDir();
+        portalArrivalStepActive = true;
+        try
+        {
+            UpdateBlocks();
+            // A slope can already have started its normal downhill glide.
+            if (!isMoving && GetMovementState() == MovementStates.Still)
+                TryHandleNormalMovement(lookingDirection);
+
+            while (isActiveAndEnabled && (isMoving || isRespawning || isSlopeFalling || IsTeleporting ||
+                   GetMovementState() == MovementStates.Falling))
+                yield return null;
+        }
+        finally
+        {
+            portalArrivalStepActive = false;
+        }
     }
 
     private bool TryHandleDashMovement()
@@ -5767,7 +5796,8 @@ public class Movement : Singleton<Movement>
         // MapManager owns checkpoint updates; Movement must not replace this
         // with its previousPosition or the most recently stood-on tile.
         Vector3 checkpointPosition = map.playerStartPos;
-        Quaternion checkpointRotation = GetRespawnPlayerDirection(0, 180, 0);
+        int facingOffset = !isRespawningFirstTime && map.HasPortalHubSpawn ? 0 : 180;
+        Quaternion checkpointRotation = GetRespawnPlayerDirection(0, facingOffset, 0);
 
         // Cancel any movement, falling/ability and delayed zero-step coroutines
         // BEFORE the teleport. Otherwise an older Move() can write a more

@@ -56,6 +56,8 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
     public bool IntroInputLocked => introSequence || !introSequence_Finished;
 
     internal bool IsCompletingLevel { get; private set; }
+    internal bool HasPortalHubSpawn { get; private set; }
+    private bool arrivedByPortal;
 
     public bool GameplayInputLocked => IntroInputLocked || IsCompletingLevel || AncientTablet.ActiveTablet ||
         DataPersistanceManager.GameplayInputBlocked ||
@@ -109,6 +111,14 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
 
         // Invert the configured exclusions without including the Ignore Raycast layer.
         pickup_LayerMask = ~pickup_LayerMask & Physics.DefaultRaycastLayers;
+
+        arrivedByPortal = LevelTransitions.TryTakeArrival(gameObject.scene.name, out PlayerSpawnParameters hubSpawn);
+        HasPortalHubSpawn = levelName == LevelNames.HUB && hubSpawn != null;
+        if (HasPortalHubSpawn)
+        {
+            playerStartPos = hubSpawn.pos;
+            playerStartRot = hubSpawn.rot;
+        }
 
         SpawnPlayerObject(playerMovement.heightOverBlock);
     }
@@ -192,7 +202,8 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
     {
         playerObjectInScene = Instantiate(playerObject);
 
-        playerStartPos += new Vector3(0, -1 + heightOverBlock, 0);
+        if (!HasPortalHubSpawn)
+            playerStartPos += new Vector3(0, -1 + heightOverBlock, 0);
 
         playerObjectInScene.transform.position = playerStartPos;
 
@@ -276,6 +287,15 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
 
         while (introCamera && introCamera.IsTravelingThisIntro)
             yield return null;
+
+        if (arrivedByPortal && SpawnedPlayer && SpawnedPlayer.TryGetComponent(out Movement movement))
+        {
+            PlayerSpawnScript spawnEffect = SpawnedPlayer.GetComponentInChildren<PlayerSpawnScript>();
+            while (spawnEffect && spawnEffect.playerIsSpawning)
+                yield return null;
+
+            yield return movement.PerformPortalArrivalStep();
+        }
 
         blackScreenFadeRoutine = null;
         introSequence = false;
