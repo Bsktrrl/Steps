@@ -21,6 +21,7 @@ public class TabletMenuManager : MonoBehaviour
     DataManager data;
     TabletButton focusedTablet;
     TabletButton previewTablet;
+    bool previewFromMouse;
 
     private void Awake()
     {
@@ -58,6 +59,7 @@ public class TabletMenuManager : MonoBehaviour
         ActionButtonsManager.MouseHoverUpdated -= UpdateMousePreview;
         focusedTablet = null;
         previewTablet = null;
+        previewFromMouse = false;
     }
 
     private void RefreshReadButtons()
@@ -97,7 +99,6 @@ public class TabletMenuManager : MonoBehaviour
     internal void SelectTablet(TabletButton tablet)
     {
         focusedTablet = tablet;
-        UpdateHighlight(tablet);
         SetPreview(tablet);
     }
 
@@ -107,21 +108,27 @@ public class TabletMenuManager : MonoBehaviour
             focusedTablet = null;
         if (previewTablet == tablet)
             SetPreview(null);
-        UpdateHighlight(tablet);
     }
 
     private void UpdateMousePreview(Button button)
     {
-        SetPreview(button && button.TryGetComponent(out TabletButton tablet) &&
-            tablet.transform.IsChildOf(transform) ? tablet : null);
+        if (button && button.IsInteractable() && button.TryGetComponent(out TabletButton tablet) &&
+            tablet.IsRead && tablet.transform.IsChildOf(transform))
+            SetPreview(tablet, fromMouse: true);
+        else if (previewFromMouse)
+            SetPreview(null);
     }
 
-    private void SetPreview(TabletButton tablet)
+    private void SetPreview(TabletButton tablet, bool fromMouse = false)
     {
+        previewFromMouse = fromMouse;
         if (previewTablet == tablet)
             return;
 
+        TabletButton previousPreview = previewTablet;
         previewTablet = tablet;
+        UpdateHighlight(previousPreview);
+        UpdateHighlight(previewTablet);
         RefreshText();
     }
 
@@ -139,7 +146,7 @@ public class TabletMenuManager : MonoBehaviour
     private void UpdateHighlight(TabletButton tablet)
     {
         if (tablet)
-            tablet.SetHighlighted(tablet == focusedTablet);
+            tablet.SetHighlighted(tablet == previewTablet);
     }
 
     private void RefreshText()
