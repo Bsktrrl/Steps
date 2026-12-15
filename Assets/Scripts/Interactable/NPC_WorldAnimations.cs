@@ -17,6 +17,7 @@ public class NPC_WorldAnimations : MonoBehaviour
     private bool hasAppliedAnimation;
     private Coroutine pendingRefresh;
     private bool replayAfterDialogue;
+    private string pendingDialogueAnimation;
 
     private void OnEnable()
     {
@@ -40,12 +41,27 @@ public class NPC_WorldAnimations : MonoBehaviour
             pendingRefresh = null;
         }
         replayAfterDialogue = false;
+        pendingDialogueAnimation = null;
         hasAppliedAnimation = false;
+    }
+
+    internal void SetDialogueAnimation(int animationNumber)
+    {
+        if (!interactable_NPC || !interactable_NPC.isInteracting || animationNumber < 0 ||
+            interactable_NPC.characterName == NPCs.None)
+            return;
+
+        pendingDialogueAnimation = GetTriggerName(interactable_NPC.characterName, animationNumber);
+        RequestAnimationRefresh();
     }
 
     private void OnDialogueFinished()
     {
-        replayAfterDialogue |= DialogueManager.ExistingInstance?.npcObject == interactable_NPC;
+        if (DialogueManager.ExistingInstance?.npcObject == interactable_NPC)
+        {
+            pendingDialogueAnimation = null;
+            replayAfterDialogue = true;
+        }
         RequestAnimationRefresh();
     }
 
@@ -63,19 +79,38 @@ public class NPC_WorldAnimations : MonoBehaviour
         while (interactable_NPC && interactable_NPC.anim && interactable_NPC.anim.runtimeAnimatorController)
         {
             Animator animator = interactable_NPC.anim;
-            if (!interactable_NPC.isInteracting && animator.isActiveAndEnabled && animator.isInitialized)
+            if (animator.isActiveAndEnabled && animator.isInitialized)
             {
-                string animation = GetMatchingAnimation(interactable_NPC.characterName);
-                if (replayAfterDialogue || !hasAppliedAnimation || activeAnimation != animation)
-                    PlayNPCWorldAnimation(animation);
-                break;
+                if (!interactable_NPC.isInteracting)
+                {
+                    string animation = GetMatchingAnimation(interactable_NPC.characterName);
+                    bool restoreIdle = replayAfterDialogue && (animation == null || IsIdleLayerEmpty(animator));
+                    if (!hasAppliedAnimation || activeAnimation != animation || restoreIdle)
+                        PlayNPCWorldAnimation(animation);
+                    break;
+                }
+
+                if (pendingDialogueAnimation != null)
+                {
+                    if (pendingDialogueAnimation != activeAnimation || IsIdleLayerEmpty(animator))
+                        TryPlayIdleTrigger(animator, pendingDialogueAnimation);
+                    break;
+                }
             }
 
             yield return null;
         }
 
         replayAfterDialogue = false;
+        pendingDialogueAnimation = null;
         pendingRefresh = null;
+    }
+
+    private static bool IsIdleLayerEmpty(Animator animator)
+    {
+        int idleLayer = animator.GetLayerIndex("Idles");
+        return idleLayer >= 0 && !animator.IsInTransition(idleLayer) &&
+               animator.GetCurrentAnimatorStateInfo(idleLayer).fullPathHash == EmptyIdleState;
     }
 
     private string GetMatchingAnimation(NPCs npc)
@@ -122,29 +157,37 @@ public class NPC_WorldAnimations : MonoBehaviour
     void PlayNPCWorldAnimation(string animation)
     {
         Animator animator = interactable_NPC.anim;
+        if (animation != null && TryPlayIdleTrigger(animator, animation))
+            return;
+
         if (activeAnimation != null)
             animator.ResetTrigger(activeAnimation);
         activeAnimation = null;
         hasAppliedAnimation = true;
-
-        if (animation != null)
-        {
-            foreach (AnimatorControllerParameter parameter in animator.parameters)
-            {
-                if (parameter.type != AnimatorControllerParameterType.Trigger || parameter.name != animation)
-                    continue;
-
-                animator.SetTrigger(animation);
-                activeAnimation = animation;
-                return;
-            }
-        }
 
         int idleLayer = animator.GetLayerIndex("Idles");
         if (idleLayer >= 0 && animator.HasState(idleLayer, EmptyIdleState))
             animator.CrossFadeInFixedTime(EmptyIdleState, 0.15f, idleLayer);
         if (animator.HasState(0, StandardIdleState))
             animator.CrossFadeInFixedTime(StandardIdleState, 0.15f, 0);
+    }
+
+    private bool TryPlayIdleTrigger(Animator animator, string animation)
+    {
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.type != AnimatorControllerParameterType.Trigger || parameter.name != animation)
+                continue;
+
+            if (activeAnimation != null)
+                animator.ResetTrigger(activeAnimation);
+            animator.SetTrigger(animation);
+            activeAnimation = animation;
+            hasAppliedAnimation = true;
+            return true;
+        }
+
+        return false;
     }
 }
 

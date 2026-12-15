@@ -36,8 +36,12 @@ public class Interactable_NPC : MonoBehaviour
 
     [Header("Animations")]
     public Animator anim;
+    private static readonly int TalkingParameter = Animator.StringToHash("Talking");
+    private const float FacialAnimationTimeout = 2f;
     bool blink;
-    int animationCount;
+    private bool talking;
+    private Coroutine facialAnimationSequence;
+    private int? pendingFacialTrigger;
     Quaternion originalRotation;
     private Quaternion npcBodyOriginalRotation;
 
@@ -90,6 +94,8 @@ public class Interactable_NPC : MonoBehaviour
     }
     private void OnDisable()
     {
+        StopDialogueFacialAnimations();
+
         Player_KeyInputs.Action_dialogueButton_isPressed -= StartNewDialogueSegment;
         Player_KeyInputs.Action_dialogueNextButton_isPressed -= StartNewDialogueSegment;
         Player_KeyInputs.Action_InteractButton_isPressed -= CanInteract;
@@ -1179,6 +1185,8 @@ public class Interactable_NPC : MonoBehaviour
 
     void SetupDialogueDisplay(int index, NPCs npc)
     {
+        CancelFacialAnimationSequence();
+
         if (index < 0)
         {
             Debug.LogError($"Invalid dialogue segment index {index} for NPC {characterName}. Ending dialogue safely.");
@@ -1223,12 +1231,13 @@ public class Interactable_NPC : MonoBehaviour
             return;
         }
 
-        //Animation
-        if (dialogueInfo.dialogueSegments[index] != null && dialogueInfo.dialogueSegments[index].animation_NPC != null && dialogueInfo.dialogueSegments[index].animation_NPC.Count > 0)
-        {
-            animationCount = 0;
-            StartCoroutine(RunAnimations(index));
-        }
+        List<int> bodyAnimations = dialogueInfo.dialogueSegments[index]?.animation_NPC_2;
+        if (bodyAnimations is { Count: > 0 } && TryGetComponent(out NPC_WorldAnimations worldAnimations))
+            worldAnimations.SetDialogueAnimation(bodyAnimations[0]);
+
+        List<int> facialAnimations = dialogueInfo.dialogueSegments[index]?.animation_NPC;
+        if (facialAnimations is { Count: > 0 })
+            facialAnimationSequence = StartCoroutine(RunFacialAnimations(facialAnimations));
     }
     void SetupDialogue(DialogueSegment dialogueSegment)
     {
@@ -1287,35 +1296,120 @@ public class Interactable_NPC : MonoBehaviour
     //--------------------
 
 
-    IEnumerator RunAnimations(int index)
+    private IEnumerator RunFacialAnimations(List<int> animations)
     {
-        int animationNumber = dialogueInfo.dialogueSegments[index].animation_NPC[animationCount];
+        // Let the caller store the coroutine handle even if every entry is skipped.
+        yield return null;
 
-        PerformAnimation(animationNumber);
-
-        // Wait until the animator enters the state
-        while (!anim.GetCurrentAnimatorStateInfo(0).IsName(AnimationManager.Instance.animationList[animationNumber]))
+        AnimationManager animationManager = AnimationManager.Instance;
+        if (CanPlayFacialAnimations() && animationManager.animationList != null)
         {
-            yield return null;
+            AnimatorControllerParameter[] parameters = anim.parameters;
+            int? blinkTrigger = null;
+            if (!string.IsNullOrEmpty(animationManager.blink))
+            {
+                int hash = Animator.StringToHash(animationManager.blink);
+                if (HasTrigger(parameters, hash))
+                    blinkTrigger = hash;
+            }
+            foreach (int number in animations)
+            {
+                if (!CanPlayFacialAnimations())
+                    break;
+                if (number < 0 || number >= animationManager.animationList.Count)
+                    continue;
+
+                string animation = animationManager.animationList[number];
+                if (string.IsNullOrEmpty(animation))
+                    continue;
+
+                int trigger = Animator.StringToHash(animation);
+                int state = Animator.StringToHash("Base Layer." + animation);
+                if (!anim.HasState(0, state) || !HasTrigger(parameters, trigger))
+                    continue;
+
+                yield return PlayFacialAnimation(trigger, state, blinkTrigger);
+            }
         }
 
-        // Wait until the animation finishes
-        while (anim.GetCurrentAnimatorStateInfo(0).normalizedTime < 1f)
+        facialAnimationSequence = null;
+    }
+
+    private static bool HasTrigger(AnimatorControllerParameter[] parameters, int hash) =>
+        Array.Exists(parameters, parameter => parameter.type == AnimatorControllerParameterType.Trigger && parameter.nameHash == hash);
+
+    private IEnumerator PlayFacialAnimation(int trigger, int state, int? blinkTrigger)
+    {
+        AnimatorStateInfo previous = anim.GetCurrentAnimatorStateInfo(0);
+        pendingFacialTrigger = trigger;
+        anim.SetTrigger(trigger);
+        if (blinkTrigger.HasValue)
+            anim.SetTrigger(blinkTrigger.Value);
+
+        float deadline = Time.time + FacialAnimationTimeout;
+        bool transitioningToState = false;
+        bool enteredState = false;
+        AnimatorStateInfo current = previous;
+        do
         {
             yield return null;
-        }
+            if (!CanPlayFacialAnimations())
+                break;
 
-        // Start the next coroutine
-        if (animationCount < dialogueInfo.dialogueSegments[index].animation_NPC.Count - 1)
+            current = anim.GetCurrentAnimatorStateInfo(0);
+            bool inTransition = anim.IsInTransition(0);
+            transitioningToState |= inTransition && anim.GetNextAnimatorStateInfo(0).fullPathHash == state;
+            // When the same expression is requested twice, wait for its new playback.
+            enteredState = current.fullPathHash == state && !inTransition &&
+                (transitioningToState || previous.fullPathHash != state || current.normalizedTime < previous.normalizedTime);
+        }
+        while (!enteredState && Time.time < deadline);
+        ResetPendingFacialTrigger();
+
+        if (!enteredState || !CanPlayFacialAnimations())
+            yield break;
+
+        deadline = Time.time + FacialAnimationTimeout;
+        while (current.fullPathHash == state && current.normalizedTime < 1f && Time.time < deadline)
         {
-            animationCount++;
-            StartCoroutine(RunAnimations(index));
+            yield return null;
+            if (!CanPlayFacialAnimations())
+                yield break;
+
+            float lastProgress = current.normalizedTime;
+            current = anim.GetCurrentAnimatorStateInfo(0);
+            if (current.normalizedTime > lastProgress)
+                deadline = Time.time + FacialAnimationTimeout;
         }
     }
-    void PerformAnimation(int animNumber)
+
+    private bool IsCurrentSpeaker()
     {
-        anim.SetTrigger(AnimationManager.Instance.animationList[animNumber]);
-        anim.SetTrigger(AnimationManager.Instance.blink);
+        DialogueManager dialogue = DialogueManager.ExistingInstance;
+        return dialogue && dialogue.IsSpeaking(this);
+    }
+
+    private bool CanPlayFacialAnimations() => IsCurrentSpeaker() && anim && anim.isActiveAndEnabled && anim.isInitialized;
+
+    private void ResetPendingFacialTrigger()
+    {
+        if (pendingFacialTrigger.HasValue && anim && anim.isInitialized)
+            anim.ResetTrigger(pendingFacialTrigger.Value);
+        pendingFacialTrigger = null;
+    }
+
+    private void CancelFacialAnimationSequence()
+    {
+        if (facialAnimationSequence != null)
+            StopCoroutine(facialAnimationSequence);
+        facialAnimationSequence = null;
+        ResetPendingFacialTrigger();
+    }
+
+    internal void StopDialogueFacialAnimations()
+    {
+        CancelFacialAnimationSequence();
+        SetTalking(false);
     }
     IEnumerator RandomBlink()
     {
@@ -1329,10 +1423,17 @@ public class Interactable_NPC : MonoBehaviour
     }
     void TalkAnimation()
     {
-        if (TypewriterEffect.Instance.isTyping)
-            anim.SetBool("Talking", true);
-        else
-            anim.SetBool("Talking", false);
+        TypewriterEffect typewriter = IsCurrentSpeaker() ? TypewriterEffect.ExistingInstance : null;
+        SetTalking(typewriter && typewriter.IsTypingFor(this));
+    }
+
+    private void SetTalking(bool value)
+    {
+        if (talking == value || !anim || !anim.isInitialized)
+            return;
+
+        anim.SetBool(TalkingParameter, value);
+        talking = value;
     }
 
 
