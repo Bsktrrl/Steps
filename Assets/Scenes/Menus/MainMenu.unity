@@ -430,7 +430,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -933,7 +933,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &51542599
 RectTransform:
   m_ObjectHideFlags: 0
@@ -950,7 +950,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 2282, y: -323}
+  m_AnchoredPosition: {x: -630, y: -350}
   m_SizeDelta: {x: 1134, y: 315}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &51542600
@@ -1342,12 +1342,12 @@ GameObject:
   - component: {fileID: 90770601}
   - component: {fileID: 90770603}
   m_Layer: 5
-  m_Name: RegionSelectMenu
+  m_Name: RegionSelectMenu_Buttons
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &90770600
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1362,8 +1362,7 @@ RectTransform:
   m_Children:
   - {fileID: 239718124}
   - {fileID: 1617411946}
-  - {fileID: 1319202172}
-  m_Father: {fileID: 2058110171}
+  m_Father: {fileID: 1682632699}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -1446,7 +1445,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &107872163
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1463,7 +1462,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 3173, y: 318}
+  m_AnchoredPosition: {x: 0, y: 350}
   m_SizeDelta: {x: 1134, y: 315}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &107872164
@@ -1619,7 +1618,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -3492,7 +3491,7 @@ MonoBehaviour:
   selectOnCancel: {fileID: 1407211505}
   transitionOnCancel: {fileID: 0}
   selectLocallyOnCancel: 0
-  menuToOpen: {fileID: 90770599}
+  menuToOpen: {fileID: 1682632698}
   menuToClose: {fileID: 571270062}
   menuState_ToSelect: 2
   levelState_ToSelect: 0
@@ -3868,7 +3867,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -4265,7 +4264,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -4864,7 +4863,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -5169,7 +5168,7 @@ MonoBehaviour:
   selectOnCancel: {fileID: 908419752}
   transitionOnCancel: {fileID: 0}
   selectLocallyOnCancel: 0
-  menuToOpen: {fileID: 90770599}
+  menuToOpen: {fileID: 1682632698}
   menuToClose: {fileID: 571270062}
   menuState_ToSelect: 2
   levelState_ToSelect: 0
@@ -5634,7 +5633,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -6285,7 +6284,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -7608,7 +7607,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -7961,7 +7960,7 @@ MonoBehaviour:
   selectOnCancel: {fileID: 525092910}
   transitionOnCancel: {fileID: 0}
   selectLocallyOnCancel: 0
-  menuToOpen: {fileID: 90770599}
+  menuToOpen: {fileID: 1682632698}
   menuToClose: {fileID: 571270062}
   menuState_ToSelect: 2
   levelState_ToSelect: 0
@@ -8824,7 +8823,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -9254,7 +9253,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -9469,7 +9468,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &618832578
 RectTransform:
   m_ObjectHideFlags: 0
@@ -9486,7 +9485,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 4079, y: -323}
+  m_AnchoredPosition: {x: 630, y: -350}
   m_SizeDelta: {x: 1134, y: 315}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &618832579
@@ -10191,7 +10190,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &714550752
 RectTransform:
   m_ObjectHideFlags: 0
@@ -10208,7 +10207,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 1672, y: 92}
+  m_AnchoredPosition: {x: -880, y: 0}
   m_SizeDelta: {x: 1134, y: 315}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &714550753
@@ -10853,7 +10852,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -11781,7 +11780,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -12877,7 +12876,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -13617,7 +13616,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -14127,7 +14126,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -14614,7 +14613,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -15026,7 +15025,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -16028,7 +16027,7 @@ MonoBehaviour:
   selectOnCancel: {fileID: 165018021}
   transitionOnCancel: {fileID: 0}
   selectLocallyOnCancel: 0
-  menuToOpen: {fileID: 90770599}
+  menuToOpen: {fileID: 1682632698}
   menuToClose: {fileID: 571270062}
   menuState_ToSelect: 2
   levelState_ToSelect: 0
@@ -16403,7 +16402,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -19087,7 +19086,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -19416,7 +19415,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1302059281
 RectTransform:
   m_ObjectHideFlags: 0
@@ -19433,7 +19432,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 4704.727, y: 92}
+  m_AnchoredPosition: {x: 880, y: 0}
   m_SizeDelta: {x: 1134, y: 315}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1302059282
@@ -19560,6 +19559,9 @@ GameObject:
   m_Component:
   - component: {fileID: 1319202172}
   - component: {fileID: 1319202173}
+  - component: {fileID: 1319202176}
+  - component: {fileID: 1319202175}
+  - component: {fileID: 1319202174}
   m_Layer: 5
   m_Name: Region Level Images
   m_TagString: Untagged
@@ -19574,9 +19576,9 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1319202171}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.275, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1592913066}
@@ -19585,12 +19587,12 @@ RectTransform:
   - {fileID: 51542599}
   - {fileID: 714550752}
   - {fileID: 107872163}
-  m_Father: {fileID: 90770600}
+  m_Father: {fileID: 1682632699}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -2684, y: 100}
+  m_AnchoredPosition: {x: -487.01855, y: 0}
+  m_SizeDelta: {x: 3700, y: 1288.7}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1319202173
 MonoBehaviour:
@@ -19641,6 +19643,65 @@ MonoBehaviour:
   sprite_Metalworks_lv_3: {fileID: 21300000, guid: 82fa8be80f3e8b447a3f9183ece72f61, type: 3}
   sprite_Metalworks_lv_4: {fileID: 21300000, guid: 384543772e3c8ad4cb5b39d12a5d2fed, type: 3}
   sprite_Metalworks_lv_5: {fileID: 21300000, guid: 45dbf60ee17dad34483fbb864226c6a0, type: 3}
+--- !u!95 &1319202174
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1319202171}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: cdfe557d02fd8194caccaf3a608e86cc, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1319202175
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1319202171}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 5c308e908bf8462418c7339fb374cf9f, type: 3}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1319202176
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1319202171}
+  m_CullTransparentMesh: 1
 --- !u!1 &1354626246
 GameObject:
   m_ObjectHideFlags: 0
@@ -20131,7 +20192,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -20382,7 +20443,7 @@ MonoBehaviour:
   skinsMenu_Parent: {fileID: 4160885316144579235}
   infoMenu_Parent: {fileID: 1503921750}
   newGameWarningMessage_Parent: {fileID: 1050696377}
-  regionSelectMenu: {fileID: 90770599}
+  regionSelectMenu: {fileID: 1682632698}
   levelSelectMenu: {fileID: 571270062}
   regionMenu_HUB: {fileID: 1261818851}
   regionMenu_Water: {fileID: 7065269}
@@ -20730,7 +20791,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -21112,7 +21173,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -21508,7 +21569,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -22260,7 +22321,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -23496,7 +23557,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1592913066
 RectTransform:
   m_ObjectHideFlags: 0
@@ -23513,7 +23574,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 3173, y: 318}
+  m_AnchoredPosition: {x: 0, y: 350}
   m_SizeDelta: {x: 1134, y: 315}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1592913067
@@ -27975,6 +28036,65 @@ RectTransform:
   m_AnchoredPosition: {x: -562.4865, y: -98}
   m_SizeDelta: {x: 326.5, y: 530}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &1682632698
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1682632699}
+  - component: {fileID: 1682632700}
+  m_Layer: 5
+  m_Name: RegionSelectMenu
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &1682632699
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1682632698}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 90770600}
+  - {fileID: 1319202172}
+  m_Father: {fileID: 2058110171}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!95 &1682632700
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1682632698}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 00e6b18b5d0b8e04d860b3562b2b5fee, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1001 &1689483885
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -28098,7 +28218,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -29525,7 +29645,7 @@ MonoBehaviour:
   selectOnCancel: {fileID: 1998793870}
   transitionOnCancel: {fileID: 0}
   selectLocallyOnCancel: 0
-  menuToOpen: {fileID: 90770599}
+  menuToOpen: {fileID: 1682632698}
   menuToClose: {fileID: 571270062}
   menuState_ToSelect: 2
   levelState_ToSelect: 0
@@ -29988,7 +30108,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -30779,7 +30899,7 @@ MonoBehaviour:
   selectOnCancel: {fileID: 1952893436}
   transitionOnCancel: {fileID: 0}
   selectLocallyOnCancel: 0
-  menuToOpen: {fileID: 90770599}
+  menuToOpen: {fileID: 1682632698}
   menuToClose: {fileID: 571270062}
   menuState_ToSelect: 2
   levelState_ToSelect: 0
@@ -30999,7 +31119,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -31469,7 +31589,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -32483,7 +32603,7 @@ MonoBehaviour:
   selectOnCancel: {fileID: 1798834515}
   transitionOnCancel: {fileID: 0}
   selectLocallyOnCancel: 0
-  menuToOpen: {fileID: 90770599}
+  menuToOpen: {fileID: 1682632698}
   menuToClose: {fileID: 571270062}
   menuState_ToSelect: 2
   levelState_ToSelect: 0
@@ -33366,7 +33486,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -33847,7 +33967,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &2058110171
 RectTransform:
   m_ObjectHideFlags: 0
@@ -33861,7 +33981,7 @@ RectTransform:
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 1550072383}
-  - {fileID: 90770600}
+  - {fileID: 1682632699}
   - {fileID: 571270063}
   m_Father: {fileID: 1977871663}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -34422,7 +34542,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
@@ -35064,7 +35184,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToOpen
       value: 
-      objectReference: {fileID: 90770599}
+      objectReference: {fileID: 1682632698}
     - target: {fileID: 3372689721122040330, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: menuToClose
       value: 
