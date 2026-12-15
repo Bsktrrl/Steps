@@ -15,45 +15,67 @@ public class NPC_WorldAnimations : MonoBehaviour
     private static readonly int StandardIdleState = Animator.StringToHash("Base Layer.Friendly");
     private string activeAnimation;
     private bool hasAppliedAnimation;
+    private Coroutine pendingRefresh;
+    private bool replayAfterDialogue;
 
     private void OnEnable()
     {
         if (!interactable_NPC)
             TryGetComponent(out interactable_NPC);
 
-        DataManager.Action_dataHasLoaded += RefreshWorldAnimation;
-        NPCManager.Action_DialogueIsFinished += RefreshWorldAnimation;
+        DataManager.Action_dataHasLoaded += RequestAnimationRefresh;
+        NPCManager.Action_DialogueIsFinished += OnDialogueFinished;
 
         if (DataManager.ExistingInstance is { dataHasLoaded_Check: true })
-            StartCoroutine(RefreshAfterEnable());
+            RequestAnimationRefresh();
     }
 
     private void OnDisable()
     {
-        DataManager.Action_dataHasLoaded -= RefreshWorldAnimation;
-        NPCManager.Action_DialogueIsFinished -= RefreshWorldAnimation;
+        DataManager.Action_dataHasLoaded -= RequestAnimationRefresh;
+        NPCManager.Action_DialogueIsFinished -= OnDialogueFinished;
+        if (pendingRefresh != null)
+        {
+            StopCoroutine(pendingRefresh);
+            pendingRefresh = null;
+        }
+        replayAfterDialogue = false;
         hasAppliedAnimation = false;
     }
 
-    private IEnumerator RefreshAfterEnable()
+    private void OnDialogueFinished()
     {
-        // A newly visible NPC's Animator can initialize after OnEnable.
-        yield return null;
-        RefreshWorldAnimation();
+        replayAfterDialogue |= DialogueManager.ExistingInstance?.npcObject == interactable_NPC;
+        RequestAnimationRefresh();
     }
 
-    private void RefreshWorldAnimation()
+    private void RequestAnimationRefresh()
     {
-        if (!isActiveAndEnabled || !interactable_NPC || interactable_NPC.isInteracting || !interactable_NPC.anim)
-            return;
+        if (isActiveAndEnabled && pendingRefresh == null)
+            pendingRefresh = StartCoroutine(RefreshWhenReady());
+    }
 
-        NPCs npc = interactable_NPC.characterName;
-        string animation = GetMatchingAnimation(npc);
-        bool finishedOwnDialogue = DialogueManager.ExistingInstance?.npcObject == interactable_NPC;
-        if (hasAppliedAnimation && activeAnimation == animation && (animation != null || !finishedOwnDialogue))
-            return;
+    private IEnumerator RefreshWhenReady()
+    {
+        // Let save-load listeners finish, including those that enable or hide this NPC.
+        yield return null;
 
-        PlayNPCWorldAnimation(animation);
+        while (interactable_NPC && interactable_NPC.anim && interactable_NPC.anim.runtimeAnimatorController)
+        {
+            Animator animator = interactable_NPC.anim;
+            if (!interactable_NPC.isInteracting && animator.isActiveAndEnabled && animator.isInitialized)
+            {
+                string animation = GetMatchingAnimation(interactable_NPC.characterName);
+                if (replayAfterDialogue || !hasAppliedAnimation || activeAnimation != animation)
+                    PlayNPCWorldAnimation(animation);
+                break;
+            }
+
+            yield return null;
+        }
+
+        replayAfterDialogue = false;
+        pendingRefresh = null;
     }
 
     private string GetMatchingAnimation(NPCs npc)
@@ -86,8 +108,7 @@ public class NPC_WorldAnimations : MonoBehaviour
                 rule.npcStateNumber != highestState)
                 continue;
 
-            int number = rule.overrideAnimationNumber ? rule.animationNumber : highestState;
-            return GetTriggerName(npc, number);
+            return GetTriggerName(npc, rule.animationNumber);
         }
 
         return null;
@@ -133,7 +154,6 @@ public class WorldAnimationRequirement
     public NPCs npcName;
     public LevelNames levelName;
     public int npcStateNumber;
-    [Tooltip("Use a different Animator trigger suffix from the saved state number.")]
-    public bool overrideAnimationNumber;
-    [Min(0)] public int animationNumber;
+    [Min(0), Tooltip("Animator trigger suffix for this rule, for example 2 uses Floriel2 for Floriel.")]
+    public int animationNumber;
 }
