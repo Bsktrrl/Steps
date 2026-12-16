@@ -238,14 +238,11 @@ public class DataManager : Singleton<DataManager>, IDataPersistance
 
         if (hasStartedNewGame)
         {
-            // Copy settings before resetting the intro so a failed write leaves live settings intact.
+            // Keep preferences and their initialization flags when replacing game progress.
             if (settingData_StoreList != null)
-            {
-                var settings = JsonUtility.FromJson<SettingData>(JsonUtility.ToJson(settingData_StoreList));
-                settings.currentSkipIntro = newData.settingData_SaveList.currentSkipIntro;
-                newData.settingData_SaveList = settings;
-            }
+                newData.settingData_SaveList = JsonUtility.FromJson<SettingData>(JsonUtility.ToJson(settingData_StoreList));
 
+            newData.oneTimeRunData_Save.startLanguage_English = oneTimeRunData_Store?.startLanguage_English == true;
             newData.oneTimeRunData_Save.startVolum_Values = oneTimeRunData_Store?.startVolum_Values == true;
         }
 

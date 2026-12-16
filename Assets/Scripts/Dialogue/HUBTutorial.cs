@@ -47,6 +47,10 @@ public class HUBTutorial : Singleton<HUBTutorial>
     [SerializeField] TextMeshProUGUI dialogueDisplay_Text;
     [SerializeField] TextMeshProUGUI dialogueDisplay_Name;
 
+    [Header("Skin Tutorial Hints")]
+    [SerializeField] GameObject skinHintEffect;
+    [SerializeField] Transform[] skinHintTargets;
+
     [Header("Current Segment showing")]
     [SerializeField] int currentSegmentShowing = -1;
     [SerializeField] TutorialParts currentTutorialPart;
@@ -689,14 +693,26 @@ public class HUBTutorial : Singleton<HUBTutorial>
         yield return StartCoroutine(RotateCameraAndWait());
 
         int languageIndex = (int)DataManager.Instance.settingData_StoreList.currentLanguage;
-        var languages = tutorialData.tutorialDataSegment[currentSegmentShowing].languageDialogueList;
+        TutorialDataSegment segment = tutorialData.tutorialDataSegment[currentSegmentShowing];
+        var languages = segment.languageDialogueList;
         if (languageIndex < 0 || languageIndex >= languages.Count)
         {
             Debug.LogWarning($"[HUBTutorial] Language index {languageIndex} is unavailable, using language 0.", this);
             languageIndex = 0;
         }
+        if (GetCompletionPart(currentTutorialPart) == TutorialParts.Skin_1 &&
+            segment.segmentNumber == (int)currentTutorialPart)
+            ShowSkinHints();
+
         SetupDialogueText_toDisplay(languages[languageIndex]);
         selectingSegment = false;
+    }
+
+    void ShowSkinHints()
+    {
+        MapManager map = MapManager.Instance;
+        if (map && map.TryGetComponent(out HintManager hints))
+            hints.PlayTutorialHints(skinHintEffect, skinHintTargets);
     }
 
     void SetupStepellierNameText_toDisplay()
