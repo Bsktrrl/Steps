@@ -84,9 +84,13 @@ public class UIHeartAnimator : MonoBehaviour
         if (targetImage == null)
             return;
 
-        if (_running != null)
-            StopCoroutine(_running);
+        if (!isActiveAndEnabled)
+        {
+            ForceSetActive();
+            return;
+        }
 
+        StopRunningAnimation();
         _running = StartCoroutine(CoActivate());
     }
 
@@ -95,9 +99,13 @@ public class UIHeartAnimator : MonoBehaviour
         if (targetImage == null)
             return;
 
-        if (_running != null)
-            StopCoroutine(_running);
+        if (!isActiveAndEnabled)
+        {
+            ForceSetUsed();
+            return;
+        }
 
+        StopRunningAnimation();
         _running = StartCoroutine(CoDeactivate());
     }
 

@@ -10,12 +10,20 @@ public class HintManager : MonoBehaviour
 
     [Min(0f)] public float hintDuration = 4f;
     [Min(0.01f)] public float hintFadeDuration = 0.25f;
+    [SerializeField, Min(0f), Tooltip("How far to lower Glueplant hints in world units.")]
+    float glueplantHintLowering = 0.5f;
+
+    [SerializeField] AudioClip hintSound;
+    [SerializeField] AudioSource hintAudioSource;
 
     static readonly int SmokeOpacity = Shader.PropertyToID("_SmokeOpacity");
     static readonly int LightOpacity = Shader.PropertyToID("_LightOpacity");
     readonly List<HintFade> activeFades = new List<HintFade>();
+    readonly List<GameObject> tutorialEffects = new List<GameObject>();
+    Coroutine tutorialHintRoutine;
     HintSetup activeSetup;
     GameObject activeEffect;
+    Vector3? originalHintLocalPosition;
     Coroutine hintRoutine;
     float currentOpacity;
     bool fadeOutRequested;
@@ -24,7 +32,9 @@ public class HintManager : MonoBehaviour
 
     public bool CheckIfHint() => FindHintEffect(FindMatchingSetup()) != null;
 
-    public void PerformHint()
+    public void PerformHint() => PerformHint(playPressSound: true);
+
+    void PerformHint(bool playPressSound)
     {
         if (!isActiveAndEnabled || goalReached) return;
 
@@ -34,6 +44,8 @@ public class HintManager : MonoBehaviour
         {
             restartRequested = true;
             fadeOutRequested = true;
+            if (playPressSound && hintSound && CheckIfHint())
+                PlayHintSound();
             return;
         }
 
@@ -41,10 +53,52 @@ public class HintManager : MonoBehaviour
         activeEffect = FindHintEffect(activeSetup);
         if (!activeEffect) return;
 
-        foreach (var renderer in activeEffect.GetComponentsInChildren<Renderer>(true))
+        CollectFades(activeEffect, activeFades);
+        currentOpacity = 0f;
+        SetOpacity(activeFades, 0f);
+        GameObject checkpoint = activeSetup.checkpointToLighten;
+        if (activeEffect != checkpoint && checkpoint.TryGetComponent(out Interactable_Pickup pickup) && pickup.goal)
         {
-            print("5. OnHintButton");
+            Transform effectTransform = activeEffect.transform;
+            originalHintLocalPosition = effectTransform.localPosition;
+            effectTransform.position += Vector3.down * glueplantHintLowering;
+        }
+        activeEffect.SetActive(true);
+        if (playPressSound && hintSound)
+            PlayHintSound();
+        Player_Statistics_Manager.Active?.RecordHint();
+        hintRoutine = StartCoroutine(PlayHint());
+    }
 
+    internal void PlayTutorialHints(GameObject effect, Transform[] targets)
+    {
+        if (!isActiveAndEnabled || goalReached || !effect || targets == null || tutorialHintRoutine != null)
+            return;
+
+        var fades = new List<HintFade>();
+        foreach (Transform target in targets)
+        {
+            if (!target || !target.gameObject.activeInHierarchy)
+                continue;
+
+            GameObject hint = Instantiate(effect, target.position, effect.transform.rotation, target);
+            CollectFades(hint, fades);
+            tutorialEffects.Add(hint);
+        }
+
+        if (tutorialEffects.Count == 0)
+            return;
+
+        SetOpacity(fades, 0f);
+        foreach (GameObject hint in tutorialEffects)
+            hint.SetActive(true);
+        tutorialHintRoutine = StartCoroutine(PlayTutorialHint(fades));
+    }
+
+    static void CollectFades(GameObject effect, List<HintFade> fades)
+    {
+        foreach (var renderer in effect.GetComponentsInChildren<Renderer>(true))
+        {
             var materials = renderer.sharedMaterials;
             for (int i = 0; i < materials.Length; i++)
             {
@@ -52,16 +106,20 @@ public class HintManager : MonoBehaviour
                 if (!material) continue;
 
                 if (material.HasProperty(SmokeOpacity))
-                    activeFades.Add(new HintFade(renderer, i, material, SmokeOpacity));
+                    fades.Add(new HintFade(renderer, i, material, SmokeOpacity));
                 else if (material.HasProperty(LightOpacity))
-                    activeFades.Add(new HintFade(renderer, i, material, LightOpacity));
+                    fades.Add(new HintFade(renderer, i, material, LightOpacity));
             }
         }
+    }
 
-        SetOpacity(0f);
-        activeEffect.SetActive(true);
-        Player_Statistics_Manager.Active?.RecordHint();
-        hintRoutine = StartCoroutine(PlayHint());
+    void PlayHintSound()
+    {
+        if (!hintAudioSource || !hintAudioSource.isActiveAndEnabled)
+            return;
+
+        hintAudioSource.Stop();
+        hintAudioSource.PlayOneShot(hintSound);
     }
 
     HintSetup FindMatchingSetup()
@@ -127,47 +185,65 @@ public class HintManager : MonoBehaviour
     {
         print("6. OnHintButton");
 
-        yield return FadeHint(0f, 1f);
-        for (float elapsed = 0f; !fadeOutRequested && elapsed < hintDuration; elapsed += Time.deltaTime)
-            yield return null;
-
-        fadeOutRequested = true;
-        yield return FadeHint(currentOpacity, 0f);
+        yield return PlayTimedHint(activeFades, playerHint: true);
         ClearHint();
         hintRoutine = null;
 
         if (restartRequested)
         {
             restartRequested = false;
-            PerformHint();
+            PerformHint(playPressSound: false);
         }
     }
 
-    IEnumerator FadeHint(float from, float to)
+    IEnumerator PlayTutorialHint(List<HintFade> fades)
+    {
+        yield return PlayTimedHint(fades, playerHint: false);
+        ClearTutorialHints();
+    }
+
+    IEnumerator PlayTimedHint(List<HintFade> fades, bool playerHint)
+    {
+        yield return FadeHint(fades, 0f, 1f, playerHint);
+        for (float elapsed = 0f; (!playerHint || !fadeOutRequested) && elapsed < hintDuration; elapsed += Time.deltaTime)
+            yield return null;
+
+        if (playerHint)
+            fadeOutRequested = true;
+        yield return FadeHint(fades, playerHint ? currentOpacity : 1f, 0f, playerHint);
+    }
+
+    IEnumerator FadeHint(List<HintFade> fades, float from, float to, bool playerHint)
     {
         print("7. OnHintButton");
 
         float duration = Mathf.Max(0.01f, hintFadeDuration);
         bool fadingIn = to > from;
         // Keep intermediate frames visible even when a pickup causes a long frame.
-        for (float elapsed = 0f; activeEffect && elapsed < duration;
+        for (float elapsed = 0f; (!playerHint || activeEffect) && elapsed < duration;
             elapsed += Mathf.Min(Time.unscaledDeltaTime, duration / 4f))
         {
-            if (fadingIn && fadeOutRequested)
+            if (playerHint && fadingIn && fadeOutRequested)
                 yield break;
 
-            SetOpacity(Mathf.SmoothStep(from, to, elapsed / duration));
+            float opacity = Mathf.SmoothStep(from, to, elapsed / duration);
+            if (playerHint)
+                currentOpacity = opacity;
+            SetOpacity(fades, opacity);
             yield return null;
         }
 
-        if (!fadingIn || !fadeOutRequested)
-            SetOpacity(to);
+        if (!playerHint || !fadingIn || !fadeOutRequested)
+        {
+            if (playerHint)
+                currentOpacity = to;
+            SetOpacity(fades, to);
+        }
     }
 
-    void SetOpacity(float opacity)
+    static void SetOpacity(List<HintFade> fades, float opacity)
     {
-        currentOpacity = opacity;
-        foreach (var fade in activeFades)
+        foreach (var fade in fades)
             fade.SetOpacity(opacity);
     }
 
@@ -184,6 +260,20 @@ public class HintManager : MonoBehaviour
         Interactable_Pickup.Action_FootprintPickupGot -= OnProgressPickup;
         Interactable_Pickup.Action_goalReached_Early -= OnGoalReached;
         StopHint();
+        if (tutorialHintRoutine != null)
+            StopCoroutine(tutorialHintRoutine);
+        ClearTutorialHints();
+    }
+
+    void ClearTutorialHints()
+    {
+        foreach (GameObject hint in tutorialEffects)
+        {
+            if (hint)
+                Destroy(hint);
+        }
+        tutorialEffects.Clear();
+        tutorialHintRoutine = null;
     }
 
     void OnProgressPickup()
@@ -213,7 +303,12 @@ public class HintManager : MonoBehaviour
     void ClearHint()
     {
         if (activeEffect)
+        {
             activeEffect.SetActive(false);
+            if (originalHintLocalPosition.HasValue)
+                activeEffect.transform.localPosition = originalHintLocalPosition.Value;
+        }
+        originalHintLocalPosition = null;
         activeEffect = null;
         activeSetup = null;
         fadeOutRequested = false;
