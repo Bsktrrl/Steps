@@ -7,7 +7,7 @@ public class NPC_WorldAnimations : MonoBehaviour
 {
     [SerializeField] Interactable_NPC interactable_NPC;
 
-    [SerializeField, Min(-1), Tooltip("Animator trigger suffix before any dialogue state is earned. Use -1 for the standard idle.")]
+    [SerializeField, Min(-1), Tooltip("Fallback trigger suffix when no dialogue state is earned and no state-0 rule matches. Use -1 for the standard idle.")]
     private int startingAnimationNumber = -1;
     [SerializeField] List<WorldAnimationRequirement> WorldAnimationRequirement_List = new List<WorldAnimationRequirement>();
 
@@ -119,7 +119,7 @@ public class NPC_WorldAnimations : MonoBehaviour
             return null;
 
         List<DialogueStat> savedStates = interactable_NPC.GetPlayerStatsForNPC(npc);
-        int highestState = -1;
+        int highestState = 0;
         if (savedStates != null)
         {
             foreach (DialogueStat saved in savedStates)
@@ -129,24 +129,21 @@ public class NPC_WorldAnimations : MonoBehaviour
             }
         }
 
-        if (highestState < 0)
-            return startingAnimationNumber >= 0 ? GetTriggerName(npc, startingAnimationNumber) : null;
-
         MapManager map = MapManager.Instance;
-        if (!map || map.gameObject.scene != gameObject.scene || WorldAnimationRequirement_List == null)
-            return null;
-
-        for (int i = WorldAnimationRequirement_List.Count - 1; i >= 0; i--)
+        if (map && map.gameObject.scene == gameObject.scene && WorldAnimationRequirement_List != null)
         {
-            WorldAnimationRequirement rule = WorldAnimationRequirement_List[i];
-            if (rule == null || rule.npcName != npc || rule.levelName != map.levelName ||
-                rule.npcStateNumber != highestState)
-                continue;
+            for (int i = WorldAnimationRequirement_List.Count - 1; i >= 0; i--)
+            {
+                WorldAnimationRequirement rule = WorldAnimationRequirement_List[i];
+                if (rule == null || rule.npcName != npc || rule.levelName != map.levelName ||
+                    rule.npcStateNumber != highestState)
+                    continue;
 
-            return GetTriggerName(npc, rule.animationNumber);
+                return GetTriggerName(npc, rule.animationNumber);
+            }
         }
 
-        return null;
+        return highestState == 0 && startingAnimationNumber >= 0 ? GetTriggerName(npc, startingAnimationNumber) : null;
     }
 
     private static string GetTriggerName(NPCs npc, int number)
@@ -196,6 +193,7 @@ public class WorldAnimationRequirement
 {
     public NPCs npcName;
     public LevelNames levelName;
+    [Tooltip("Use 0 when this NPC has no earned dialogue state.")]
     public int npcStateNumber;
     [Min(0), Tooltip("Animator trigger suffix for this rule, for example 2 uses Floriel2 for Floriel.")]
     public int animationNumber;
