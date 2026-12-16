@@ -169,6 +169,11 @@ public class HUBTutorial : Singleton<HUBTutorial>
         if (tutorialPart != TutorialParts.Start &&
             (!tutorialSaveStatesReady || !initialPlayerSpawnCompleted || playerSpawned || tutorialStartupQueued))
             return;
+        var states = DataManager.Instance.oneTimeRunData_Store.tutorialSegmenets;
+        TutorialParts completionPart = GetCompletionPart(tutorialPart);
+        if (states.Any(state => state != null && state.isGoneThrough &&
+                GetCompletionPart(state.tutorialParts) == completionPart))
+            return;
         if (!tutorialDatabaseBuilt)
         {
             Debug.LogError("[HUBTutorial] Tutorial data has not been loaded yet.", this);
@@ -184,6 +189,9 @@ public class HUBTutorial : Singleton<HUBTutorial>
             Player_KeyInputs.Instance.ClearCutsceneInput();
         StartCoroutine(StartTutorial_Delay());
     }
+
+    static TutorialParts GetCompletionPart(TutorialParts part) =>
+        part is TutorialParts.Skin_2 or TutorialParts.Skin_3 ? TutorialParts.Skin_1 : part;
 
     public void EndTutorial()
     {
@@ -445,8 +453,9 @@ public class HUBTutorial : Singleton<HUBTutorial>
 
         //Save the tutorial State
         var states = DataManager.Instance.oneTimeRunData_Store.tutorialSegmenets;
+        TutorialParts completionPart = GetCompletionPart(currentTutorialPart);
         TutorialDataParts completed = states.FirstOrDefault(state =>
-            state != null && state.tutorialParts == currentTutorialPart);
+            state != null && state.tutorialParts == completionPart);
         if (completed != null)
         {
             completed.isGoneThrough = true;
@@ -771,10 +780,20 @@ public class HUBTutorial : Singleton<HUBTutorial>
             string description = fields[0].Trim();
             if (string.IsNullOrEmpty(description)) continue;
 
+            int segmentNumber = ParseIntField(fields[1], 0, document.name, row + 1, "Segment");
+            // The skin sequences share a segment value in the CSV. The opening row's label identifies the variant.
+            if (segmentNumber == (int)TutorialParts.Skin_1)
+            {
+                if (description.StartsWith("Skin 2:", StringComparison.OrdinalIgnoreCase))
+                    segmentNumber = (int)TutorialParts.Skin_2;
+                else if (description.StartsWith("Skin 3:", StringComparison.OrdinalIgnoreCase))
+                    segmentNumber = (int)TutorialParts.Skin_3;
+            }
+
             var segment = new TutorialDataSegment
             {
                 segmentDescription = description,
-                segmentNumber = ParseIntField(fields[1], 0, document.name, row + 1, "Segment"),
+                segmentNumber = segmentNumber,
                 isEnding = !string.IsNullOrWhiteSpace(fields[2]),
                 stepellier_spawnPos = new Vector3(
                     ParseFloatField(fields[3], document.name, row + 1, "Pos X"),

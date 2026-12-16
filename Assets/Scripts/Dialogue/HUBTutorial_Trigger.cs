@@ -8,14 +8,6 @@ public class HUBTutorial_Trigger : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        for (int i = 0; i < DataManager.Instance.oneTimeRunData_Store.tutorialSegmenets.Count; i++)
-        {
-            if (DataManager.Instance.oneTimeRunData_Store.tutorialSegmenets[i].tutorialParts == tutorialSegementIndex && DataManager.Instance.oneTimeRunData_Store.tutorialSegmenets[i].isGoneThrough)
-            {
-                return;
-            }
-        }
-
         if (other.CompareTag("Player") && !Player_CeilingGrab.Instance.isCeilingGrabbing && !Player_CeilingGrab.Instance.isCeilingRotation && DataManager.Instance.dataHasLoaded_Check)
         {
             HUBTutorial.Instance.StartTutorial(tutorialSegementIndex);
@@ -29,6 +21,8 @@ public enum TutorialParts
 
     Start,
     Corner,
-    Skin,
-    Glueplant,
+    Skin_1,
+    Glueplant, // Keep the saved value for the existing Glueplant tutorial.
+    Skin_2,
+    Skin_3,
 }
