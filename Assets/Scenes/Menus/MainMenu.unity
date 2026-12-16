@@ -627,12 +627,16 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: levelsToBeFinished.Array.size
-      value: 1
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: levelsToBeFinished.Array.data[0]
       value: 
       objectReference: {fileID: 1105929442}
+    - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
+      propertyPath: levelsToBeFinished.Array.data[1]
+      value: 
+      objectReference: {fileID: 1269574025}
     - target: {fileID: 1304836402374187856, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: newMenuState
       value: 16
@@ -648,14 +652,14 @@ PrefabInstance:
     - target: {fileID: 1304836402374187856, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimatorList.Array.data[0]
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 1682632700}
     - target: {fileID: 1330780132882266929, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_Name
       value: Witchmire
       objectReference: {fileID: 0}
     - target: {fileID: 1330780132882266929, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1532502734276095383, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: buttonBack_Sound
@@ -692,7 +696,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimator
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 0}
     - target: {fileID: 4092960302088839094, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: textToDisplay
       value: 5
@@ -1340,7 +1344,6 @@ GameObject:
   - component: {fileID: 90770600}
   - component: {fileID: 90770602}
   - component: {fileID: 90770601}
-  - component: {fileID: 90770603}
   m_Layer: 5
   m_Name: RegionSelectMenu_Buttons
   m_TagString: Untagged
@@ -1407,27 +1410,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 90770599}
   m_CullTransparentMesh: 1
---- !u!95 &90770603
-Animator:
-  serializedVersion: 5
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 90770599}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: cdfe557d02fd8194caccaf3a608e86cc, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &107872162
 GameObject:
   m_ObjectHideFlags: 0
@@ -2120,7 +2102,7 @@ PrefabInstance:
     - target: {fileID: 1304836402374187856, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimatorList.Array.data[0]
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 1682632700}
     - target: {fileID: 1330780132882266929, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_Name
       value: Rivergreen
@@ -2160,7 +2142,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimator
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 0}
     - target: {fileID: 4092960302088839094, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: textToDisplay
       value: 1
@@ -3642,7 +3624,7 @@ MonoBehaviour:
   currentMenuCategoryToSelect: 0
   gameObjectsToHideWithThis: []
   pauseMenuManager: {fileID: 0}
-  closingMenuAnimator: {fileID: 90770603}
+  closingMenuAnimator: {fileID: 0}
 --- !u!114 &239718128
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3683,7 +3665,7 @@ MonoBehaviour:
   showVisualization: 0
   navigationColor: {r: 0, g: 1, b: 1, a: 1}
   closingMenuAnimatorList:
-  - {fileID: 90770603}
+  - {fileID: 0}
 --- !u!114 &239718130
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6797,12 +6779,16 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: levelsToBeFinished.Array.size
-      value: 1
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: levelsToBeFinished.Array.data[0]
       value: 
       objectReference: {fileID: 1105929442}
+    - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
+      propertyPath: levelsToBeFinished.Array.data[1]
+      value: 
+      objectReference: {fileID: 1869201560}
     - target: {fileID: 1304836402374187856, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: newMenuState
       value: 13
@@ -6818,7 +6804,7 @@ PrefabInstance:
     - target: {fileID: 1304836402374187856, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimatorList.Array.data[0]
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 1682632700}
     - target: {fileID: 1330780132882266929, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_Name
       value: Sandlands
@@ -6866,7 +6852,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimator
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 0}
     - target: {fileID: 3514470533341589450, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_text
       value: Other
@@ -6898,7 +6884,7 @@ PrefabInstance:
     - target: {fileID: 4921006152386638099, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_Navigation.m_SelectOnDown
       value: 
-      objectReference: {fileID: 1998793870}
+      objectReference: {fileID: 1952893436}
     - target: {fileID: 5326634095417618646, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 4.200012
@@ -8760,6 +8746,10 @@ PrefabInstance:
       propertyPath: levelsToBeFinished.Array.data[0]
       value: 
       objectReference: {fileID: 1105929442}
+    - target: {fileID: 1216312224889572074, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
+      propertyPath: levelsToBeFinished.Array.data[1]
+      value: 
+      objectReference: {fileID: 1541288069}
     - target: {fileID: 1330780132882266929, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
       propertyPath: m_Name
       value: Firevein Mountain Lv.1
@@ -11996,7 +11986,7 @@ PrefabInstance:
     - target: {fileID: 1304836402374187856, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimatorList.Array.data[0]
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 1682632700}
     - target: {fileID: 1330780132882266929, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_Name
       value: Anciant Ruins
@@ -12036,7 +12026,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimator
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 0}
     - target: {fileID: 4092960302088839094, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: textToDisplay
       value: 7
@@ -19561,7 +19551,6 @@ GameObject:
   - component: {fileID: 1319202173}
   - component: {fileID: 1319202176}
   - component: {fileID: 1319202175}
-  - component: {fileID: 1319202174}
   m_Layer: 5
   m_Name: Region Level Images
   m_TagString: Untagged
@@ -19643,27 +19632,6 @@ MonoBehaviour:
   sprite_Metalworks_lv_3: {fileID: 21300000, guid: 82fa8be80f3e8b447a3f9183ece72f61, type: 3}
   sprite_Metalworks_lv_4: {fileID: 21300000, guid: 384543772e3c8ad4cb5b39d12a5d2fed, type: 3}
   sprite_Metalworks_lv_5: {fileID: 21300000, guid: 45dbf60ee17dad34483fbb864226c6a0, type: 3}
---- !u!95 &1319202174
-Animator:
-  serializedVersion: 5
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1319202171}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: cdfe557d02fd8194caccaf3a608e86cc, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!114 &1319202175
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23196,6 +23164,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1539499886}
   m_CullTransparentMesh: 1
+--- !u!1 &1541288069 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1330780132882266929, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
+  m_PrefabInstance: {fileID: 1798834510}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1550072382
 GameObject:
   m_ObjectHideFlags: 0
@@ -29219,12 +29192,16 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: levelsToBeFinished.Array.size
-      value: 1
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: levelsToBeFinished.Array.data[0]
       value: 
       objectReference: {fileID: 1105929442}
+    - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
+      propertyPath: levelsToBeFinished.Array.data[1]
+      value: 
+      objectReference: {fileID: 582434861}
     - target: {fileID: 1304836402374187856, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: newMenuState
       value: 15
@@ -29240,14 +29217,14 @@ PrefabInstance:
     - target: {fileID: 1304836402374187856, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimatorList.Array.data[0]
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 1682632700}
     - target: {fileID: 1330780132882266929, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_Name
       value: Firevein
       objectReference: {fileID: 0}
     - target: {fileID: 1330780132882266929, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1532502734276095383, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: buttonBack_Sound
@@ -29284,7 +29261,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimator
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 0}
     - target: {fileID: 4092960302088839094, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: textToDisplay
       value: 4
@@ -29421,7 +29398,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4921006152386638099, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
   m_PrefabInstance: {fileID: 1798834510}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 1541288069}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
@@ -32141,12 +32118,16 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: levelsToBeFinished.Array.size
-      value: 1
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: levelsToBeFinished.Array.data[0]
       value: 
       objectReference: {fileID: 1105929442}
+    - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
+      propertyPath: levelsToBeFinished.Array.data[1]
+      value: 
+      objectReference: {fileID: 334505701}
     - target: {fileID: 1304836402374187856, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: newMenuState
       value: 14
@@ -32162,14 +32143,14 @@ PrefabInstance:
     - target: {fileID: 1304836402374187856, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimatorList.Array.data[0]
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 1682632700}
     - target: {fileID: 1330780132882266929, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_Name
       value: Frostfield
       objectReference: {fileID: 0}
     - target: {fileID: 1330780132882266929, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1532502734276095383, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: buttonBack_Sound
@@ -32206,7 +32187,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimator
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 0}
     - target: {fileID: 4092960302088839094, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: textToDisplay
       value: 3
@@ -33046,7 +33027,7 @@ PrefabInstance:
     - target: {fileID: 1304836402374187856, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimatorList.Array.data[0]
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 1682632700}
     - target: {fileID: 1330780132882266929, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_Name
       value: Metalworks
@@ -33090,7 +33071,7 @@ PrefabInstance:
     - target: {fileID: 3372689721122040330, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: closingMenuAnimator
       value: 
-      objectReference: {fileID: 90770603}
+      objectReference: {fileID: 0}
     - target: {fileID: 4092960302088839094, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: textToDisplay
       value: 6
@@ -33106,7 +33087,7 @@ PrefabInstance:
     - target: {fileID: 4921006152386638099, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_Navigation.m_SelectOnUp
       value: 
-      objectReference: {fileID: 1407211505}
+      objectReference: {fileID: 525092910}
     - target: {fileID: 4921006152386638099, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: m_Navigation.m_SelectOnDown
       value: 
