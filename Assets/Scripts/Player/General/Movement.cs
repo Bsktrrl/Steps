@@ -186,6 +186,10 @@ public class Movement : Singleton<Movement>
     private bool portalArrivalStepActive;
 
     private readonly HashSet<GameObject> currentlyDarkenedBlocks = new HashSet<GameObject>();
+    private readonly HashSet<BlockInfo> visibleBlockPreviews = new HashSet<BlockInfo>();
+    private readonly HashSet<MonoBehaviour> dialoguePreviewOwners = new HashSet<MonoBehaviour>();
+    private const float DialoguePreviewFadeDuration = 0.25f;
+    private float dialoguePreviewOpacity = 1f;
     private Action<MoveOptions> setMoveVisual;
     private Action<MoveOptions> resetMoveVisual;
 
@@ -1856,6 +1860,7 @@ public class Movement : Singleton<Movement>
 
     private void LateUpdate()
     {
+        UpdateDialoguePreviewFade();
         if (isRespawning || isMoving || movementStates != MovementStates.Still ||
             PM == null || PM.pauseGame)
             return;
@@ -3418,6 +3423,35 @@ public class Movement : Singleton<Movement>
     #endregion
 
     #region SetBlocks
+
+    internal void SetDialoguePreviewsHidden(MonoBehaviour owner, bool hidden)
+    {
+        if (hidden)
+            dialoguePreviewOwners.Add(owner);
+        else
+            dialoguePreviewOwners.Remove(owner);
+    }
+
+    internal float RegisterBlockPreview(BlockInfo block)
+    {
+        visibleBlockPreviews.Add(block);
+        return dialoguePreviewOpacity;
+    }
+
+    internal void UnregisterBlockPreview(BlockInfo block) => visibleBlockPreviews.Remove(block);
+
+    private void UpdateDialoguePreviewFade()
+    {
+        float target = dialoguePreviewOwners.Count == 0 ? 1f : 0f;
+        if (dialoguePreviewOpacity == target)
+            return;
+
+        dialoguePreviewOpacity = Mathf.MoveTowards(dialoguePreviewOpacity, target,
+            Time.unscaledDeltaTime / DialoguePreviewFadeDuration);
+        visibleBlockPreviews.RemoveWhere(block => !block);
+        foreach (BlockInfo block in visibleBlockPreviews)
+            block.SetPreviewOpacity(dialoguePreviewOpacity);
+    }
 
     // During the very first spawn, movement targets may already be calculated,
     // but their number previews should remain hidden until the spawn has finished.

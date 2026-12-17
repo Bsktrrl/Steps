@@ -46,6 +46,7 @@ public class BlockInfo : MonoBehaviour
 
     [HideInInspector] public bool colorTint_isActive;
     bool color_isAboutToBeDarkened;
+    float previewOpacity = 1f;
 
     [HideInInspector] public float tintValue = 0.95f;
 
@@ -292,6 +293,8 @@ public class BlockInfo : MonoBehaviour
 
         ApplyTemporaryMovementCostModifiers();
 
+        Movement movement = Movement.ExistingInstance;
+        previewOpacity = movement ? movement.RegisterBlockPreview(this) : 1f;
         color_isAboutToBeDarkened = true;
         UpdateBlock_Darken();
         color_isAboutToBeDarkened = false;
@@ -301,6 +304,9 @@ public class BlockInfo : MonoBehaviour
     {
         if (!blockIsDark) return;
 
+        Movement movement = Movement.ExistingInstance;
+        if (movement)
+            movement.UnregisterBlockPreview(this);
         ResetTemporaryMovementCostModifiers();
 
         Color restoredColor = ResetBlockColorTint();
@@ -346,19 +352,7 @@ public class BlockInfo : MonoBehaviour
     {
         if (blockIsDark) return;
 
-        Color finalColor = GetBlockColorTint();
-        for (int i = 0; i < propertyBlocks.Count; i++)
-        {
-            MaterialPropertyBlock properties = propertyBlocks[i];
-            if (properties == null)
-            {
-                if (!color_isAboutToBeDarkened)
-                    continue;
-                properties = temporaryHighlight ??= new MaterialPropertyBlock();
-            }
-            properties.SetColor(BaseColorId, finalColor);
-            objectRenderers[i].SetPropertyBlock(properties);
-        }
+        ApplyPreviewTint(GetBlockColorTint());
 
         if (TryGetComponent(out Block_Snow snow))
         {
@@ -367,36 +361,46 @@ public class BlockInfo : MonoBehaviour
 
         if (numberDisplay && finishedSetup)
         {
+            numberDisplay.SetPreviewOpacity(previewOpacity);
             numberDisplay.ShowNumber();
         }
 
         blockIsDark = true;
     }
 
+    internal void SetPreviewOpacity(float opacity)
+    {
+        previewOpacity = opacity;
+        ApplyPreviewTint(GetPreviewTint());
+        if (numberDisplay)
+            numberDisplay.SetPreviewOpacity(opacity);
+    }
+
+    private void ApplyPreviewTint(Color finalColor)
+    {
+        for (int i = 0; i < propertyBlocks.Count; i++)
+        {
+            MaterialPropertyBlock properties = propertyBlocks[i];
+            if (properties == null)
+            {
+                if (!color_isAboutToBeDarkened && !blockIsDark)
+                    continue;
+                properties = temporaryHighlight ??= new MaterialPropertyBlock();
+            }
+            properties.SetColor(BaseColorId, finalColor);
+            objectRenderers[i].SetPropertyBlock(properties);
+        }
+    }
+
     public Color GetBlockColorTint()
     {
-        if (color_isAboutToBeDarkened)
-        {
-            if (colorTint_isActive)
-            {
-                return Color.white * tintValue * BlockManager.Instance.materialDarkeningValue;
-            }
-            else
-            {
-                return Color.white * BlockManager.Instance.materialDarkeningValue;
-            }
-        }
-        else
-        {
-            if (colorTint_isActive)
-            {
-                return Color.white * tintValue;
-            }
-            else
-            {
-                return Color.white;
-            }
-        }
+        return color_isAboutToBeDarkened ? GetPreviewTint() : ResetBlockColorTint();
+    }
+
+    private Color GetPreviewTint()
+    {
+        Color normalColor = ResetBlockColorTint();
+        return Color.Lerp(normalColor, normalColor * BlockManager.Instance.materialDarkeningValue, previewOpacity);
     }
     Color ResetBlockColorTint()
     {
