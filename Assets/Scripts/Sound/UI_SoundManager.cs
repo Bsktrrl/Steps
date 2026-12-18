@@ -28,6 +28,11 @@ public class UI_SoundManager : Singleton<UI_SoundManager>
 
     private void OnEnable()
     {
+        // Short UI sounds must be ready even on the first frame of the HUB pause menu.
+        if (ui_ButtonNavigation) ui_ButtonNavigation.LoadAudioData();
+        if (ui_Options_Select) ui_Options_Select.LoadAudioData();
+        if (ui_MenuTransition) ui_MenuTransition.LoadAudioData();
+
         ButtonSound.Action_Button_MenuTransition_Forward += Play_Ui_MenuTransition_Forward;
         ButtonSound.Action_Button_MenuTransition_Back += Play_Ui_MenuTransition_Back;
         ButtonSound.Action_Button_Navigate += Play_Ui_ButtonNavigation;
@@ -97,7 +102,7 @@ public class UI_SoundManager : Singleton<UI_SoundManager>
             int index = (nextAudioSourceIndex + i) % poolCount;
             AudioSource source = audioSourcePool[index];
 
-            if (source == null)
+            if (!source || !source.isActiveAndEnabled)
                 continue;
 
             if (!source.isPlaying)
@@ -116,7 +121,7 @@ public class UI_SoundManager : Singleton<UI_SoundManager>
                 int index = (nextAudioSourceIndex + i) % poolCount;
                 AudioSource source = audioSourcePool[index];
 
-                if (source == null)
+                if (!source || !source.isActiveAndEnabled)
                     continue;
 
                 selectedSource = source;
@@ -128,12 +133,13 @@ public class UI_SoundManager : Singleton<UI_SoundManager>
         if (selectedSource == null)
             return;
 
+        // Keep UI voices ahead of the hundreds of positional loops in the HUB.
+        selectedSource.priority = 0;
         selectedSource.pitch = pitch;
         selectedSource.volume = volume;
 
-        // PlayOneShot does not permanently assign the clip to the AudioSource,
-        // so the source remains "empty" and ready for reuse.
-        selectedSource.PlayOneShot(clip);
+        selectedSource.clip = clip;
+        selectedSource.Play();
     }
 
 

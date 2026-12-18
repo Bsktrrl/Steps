@@ -277,6 +277,22 @@ public enum SettingState
     Settings_FreeCamSpeed,
     Settings_FreeCamSensitivity,
     Settings_GuidePopups,
+
+    // Keep existing serialized row numbers stable.
+    Video_Quality,
+    Video_Diameter,
+    Video_FogBlend,
+    Video_LODBias,
+    Video_ShadowDistance,
+    Video_ShadowCascades,
+    Video_LightDistance,
+    Video_LightFade,
+    Video_RenderScale,
+    Video_AntiAliasing,
+    Video_ShadowQuality,
+    Video_PostProcessing,
+    Video_Particles,
+    Video_Textures,
 }
 public enum Languages
 {

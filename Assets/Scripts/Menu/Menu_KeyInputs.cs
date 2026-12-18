@@ -23,7 +23,6 @@ public class Menu_KeyInputs : Singleton<Menu_KeyInputs>
     [SerializeField] float holdRepeatRate = 0.1f;
 
     MenuManager optionsManager;
-    PlayerInput playerInput;
 
     InputAction leftAction;
     InputAction rightAction;
@@ -40,31 +39,44 @@ public class Menu_KeyInputs : Singleton<Menu_KeyInputs>
 
     HorizontalHold leftHold;
     HorizontalHold rightHold;
+    HorizontalHold pointerHold;
+    OptionSelectAnimation pointerArrow;
+    bool pointerLeft;
+    int pointerSteps;
 
 
     //--------------------
 
 
-    private void Start()
+    private void OnEnable()
     {
-        playerControls = new PlayerControls();
-
-        optionsManager = FindObjectOfType<MenuManager>();
-
-        playerInput = GetComponent<PlayerInput>();
-
-        if (playerInput != null && playerInput.actions != null)
-        {
-            leftAction = playerInput.actions.FindAction("MenuNavigation_Left");
-            rightAction = playerInput.actions.FindAction("MenuNavigation_Right");
-            shiftLeftAction = playerInput.actions.FindAction("OptionsMenuShift_Left");
-            shiftRightAction = playerInput.actions.FindAction("OptionsMenuShift_Right");
-        }
+        // Like UI navigation, listen independently of gameplay PlayerInput device pairing.
+        playerControls ??= new PlayerControls();
+        var actions = playerControls.PlayerMovement;
+        leftAction = actions.MenuNavigation_Left;
+        rightAction = actions.MenuNavigation_Right;
+        shiftLeftAction = actions.OptionsMenuShift_Left;
+        shiftRightAction = actions.OptionsMenuShift_Right;
+        leftAction.Enable();
+        rightAction.Enable();
+        shiftLeftAction.Enable();
+        shiftRightAction.Enable();
     }
 
     private void Update()
     {
+        if (pointerArrow)
+        {
+            if (!EventSystem.current || !pointerHold.row ||
+                EventSystem.current.currentSelectedGameObject != pointerHold.row.gameObject)
+                EndPointerHold(pointerArrow);
+            else
+                RepeatSettingsArrow(ref pointerHold, pointerLeft, pointerSteps);
+        }
+
         EventSystem eventSystem = EventSystem.current;
+        if (!optionsManager)
+            optionsManager = MenuManager.ExistingInstance;
         if (!eventSystem || !optionsManager)
         {
             EndSettingsHold(ref leftHold);
@@ -88,9 +100,13 @@ public class Menu_KeyInputs : Singleton<Menu_KeyInputs>
 
     private void OnDisable()
     {
+        playerControls?.Disable();
+        EndPointerHold(pointerArrow);
         EndSettingsHold(ref leftHold);
         EndSettingsHold(ref rightHold);
     }
+
+    private void OnDestroy() => playerControls?.Dispose();
 
 
     //--------------------
@@ -127,7 +143,7 @@ public class Menu_KeyInputs : Singleton<Menu_KeyInputs>
     void HandleSettingsArrow(InputAction action, GameObject selected, bool left, ref HorizontalHold hold)
     {
         if (action == null ||
-            optionsManager.currentMenuCategorySelected is not (MenuCategories.Settings or MenuCategories.Audio) ||
+            optionsManager.currentMenuCategorySelected is not (MenuCategories.Settings or MenuCategories.Audio or MenuCategories.Video) ||
             !optionsManager.TryGetSelectedOptionRow(selected, out MenuCategorySelected row))
         {
             EndSettingsHold(ref hold);
@@ -136,11 +152,7 @@ public class Menu_KeyInputs : Singleton<Menu_KeyInputs>
 
         if (action.WasPressedThisFrame())
         {
-            EndSettingsHold(ref hold);
-            hold = new HorizontalHold { row = row, persistence = DataPersistanceManager.instance };
-            if (hold.persistence)
-                hold.persistence.BeginSettingsAdjustment();
-            PressSettingsArrow(row.settingState, left);
+            BeginSettingsHold(ref hold, row, left, 1);
             if (!action.IsPressed())
                 EndSettingsHold(ref hold);
             return;
@@ -152,13 +164,42 @@ public class Menu_KeyInputs : Singleton<Menu_KeyInputs>
             return;
         }
 
+        RepeatSettingsArrow(ref hold, left, 1);
+    }
+
+    internal void BeginPointerHold(OptionSelectAnimation arrow, MenuCategorySelected row, bool left, int steps)
+    {
+        pointerArrow = arrow;
+        pointerLeft = left;
+        pointerSteps = steps;
+        BeginSettingsHold(ref pointerHold, row, left, steps);
+    }
+
+    internal void EndPointerHold(OptionSelectAnimation arrow)
+    {
+        if (pointerArrow != arrow) return;
+        pointerArrow = null;
+        EndSettingsHold(ref pointerHold);
+    }
+
+    static void BeginSettingsHold(ref HorizontalHold hold, MenuCategorySelected row, bool left, int steps)
+    {
+        EndSettingsHold(ref hold);
+        hold = new HorizontalHold { row = row, persistence = DataPersistanceManager.instance };
+        if (hold.persistence)
+            hold.persistence.BeginSettingsAdjustment();
+        PressSettingsArrow(row.settingState, left, steps);
+    }
+
+    void RepeatSettingsArrow(ref HorizontalHold hold, bool left, int steps)
+    {
         hold.elapsed += Time.unscaledDeltaTime;
         if (hold.elapsed < (hold.repeating ? holdRepeatRate : holdDelay))
             return;
 
         hold.elapsed = 0f;
         hold.repeating = true;
-        PressSettingsArrow(row.settingState, left);
+        PressSettingsArrow(hold.row.settingState, left, steps);
     }
 
     static void EndSettingsHold(ref HorizontalHold hold)
@@ -168,13 +209,16 @@ public class Menu_KeyInputs : Singleton<Menu_KeyInputs>
         hold = default;
     }
 
-    public static void PressSettingsArrow(SettingState state, bool left)
+    public static void PressSettingsArrow(SettingState state, bool left, int steps = 1)
     {
         SettingsManager.Instance.settingState = state;
-        if (left)
-            Action_MenuSettingsNavigationLeft_isPressed?.Invoke();
-        else
-            Action_MenuSettingsNavigationRight_isPressed?.Invoke();
+        for (int i = 0; i < steps; i++)
+        {
+            if (left)
+                Action_MenuSettingsNavigationLeft_isPressed?.Invoke();
+            else
+                Action_MenuSettingsNavigationRight_isPressed?.Invoke();
+        }
     }
 
 }

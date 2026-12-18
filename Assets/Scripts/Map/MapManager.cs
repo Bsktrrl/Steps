@@ -48,7 +48,6 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
     public float fadeDuration_Out = 0.25f;
 
     [SerializeField] BlockInfo[] blockInfoList;
-    [SerializeField, HideInInspector] private Transform[] enclosedCubes;
     private Block_Falling[] fallingBlocks;
 
     public bool introSequence;
@@ -129,19 +128,9 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
         blockInfoList = FindObjectsByType<BlockInfo>(FindObjectsSortMode.None);
         fallingBlocks = FindObjectsByType<Block_Falling>(FindObjectsSortMode.None);
 
-        if (enclosedCubes != null)
-            BlockInfo.ApplyEnclosedCubeTints(enclosedCubes, gameObject.scene);
-
         if (playerObjectInScene && playerObjectInScene.TryGetComponent(out PlayerManager player))
             player.PauseGame();
     }
-
-#if UNITY_EDITOR
-    internal void SetEnclosedCubes(Transform[] cubes)
-    {
-        enclosedCubes = cubes;
-    }
-#endif
 
     private void OnEnable()
     {
