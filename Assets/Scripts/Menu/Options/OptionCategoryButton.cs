@@ -1,39 +1,17 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class OptionCategoryButton : MonoBehaviour
+public class OptionCategoryButton : MonoBehaviour, ISelectHandler
 {
     public static event Action Action_CategoryButtonHasBeenSelected;
 
     [Header("Option Category")]
     public MenuCategories optionCategory;
 
-    GameObject lastSelected = null;
-
-
-    //--------------------
-
-
-    void Update()
+    public void OnSelect(BaseEventData eventData)
     {
-        ChangeCurrentCategory();
-    }
-
-    void ChangeCurrentCategory()
-    {
-        GameObject current = EventSystem.current.currentSelectedGameObject;
-
-        if (current == gameObject && lastSelected != gameObject)
-        {
-            MenuManager.Instance.ChangeMenuCategory(optionCategory);
-        }
-
-        if (current == null)
-            lastSelected = null;
-        else
-            lastSelected = current;
+        // Row navigation and adjustment can arrive before the next Update.
+        MenuManager.Instance.ChangeMenuCategory(optionCategory);
     }
 }

@@ -23,7 +23,6 @@ public class Menu_KeyInputs : Singleton<Menu_KeyInputs>
     [SerializeField] float holdRepeatRate = 0.1f;
 
     MenuManager optionsManager;
-    PlayerInput playerInput;
 
     InputAction leftAction;
     InputAction rightAction;
@@ -49,21 +48,19 @@ public class Menu_KeyInputs : Singleton<Menu_KeyInputs>
     //--------------------
 
 
-    private void Start()
+    private void OnEnable()
     {
-        playerControls = new PlayerControls();
-
-        optionsManager = FindObjectOfType<MenuManager>();
-
-        playerInput = GetComponent<PlayerInput>();
-
-        if (playerInput != null && playerInput.actions != null)
-        {
-            leftAction = playerInput.actions.FindAction("MenuNavigation_Left");
-            rightAction = playerInput.actions.FindAction("MenuNavigation_Right");
-            shiftLeftAction = playerInput.actions.FindAction("OptionsMenuShift_Left");
-            shiftRightAction = playerInput.actions.FindAction("OptionsMenuShift_Right");
-        }
+        // Like UI navigation, listen independently of gameplay PlayerInput device pairing.
+        playerControls ??= new PlayerControls();
+        var actions = playerControls.PlayerMovement;
+        leftAction = actions.MenuNavigation_Left;
+        rightAction = actions.MenuNavigation_Right;
+        shiftLeftAction = actions.OptionsMenuShift_Left;
+        shiftRightAction = actions.OptionsMenuShift_Right;
+        leftAction.Enable();
+        rightAction.Enable();
+        shiftLeftAction.Enable();
+        shiftRightAction.Enable();
     }
 
     private void Update()
@@ -78,6 +75,8 @@ public class Menu_KeyInputs : Singleton<Menu_KeyInputs>
         }
 
         EventSystem eventSystem = EventSystem.current;
+        if (!optionsManager)
+            optionsManager = MenuManager.ExistingInstance;
         if (!eventSystem || !optionsManager)
         {
             EndSettingsHold(ref leftHold);
@@ -101,10 +100,13 @@ public class Menu_KeyInputs : Singleton<Menu_KeyInputs>
 
     private void OnDisable()
     {
+        playerControls?.Disable();
         EndPointerHold(pointerArrow);
         EndSettingsHold(ref leftHold);
         EndSettingsHold(ref rightHold);
     }
+
+    private void OnDestroy() => playerControls?.Dispose();
 
 
     //--------------------
