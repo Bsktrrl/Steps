@@ -76,6 +76,7 @@ Transform:
   - {fileID: 6000398297747933747}
   - {fileID: 993281343307326058}
   - {fileID: 2891170022671188378}
+  - {fileID: 4944084130614070543}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5810466023685760520
@@ -764,6 +765,62 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   abilitiesToGive_List: 
+--- !u!1 &8964494862017470006
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4944084130614070543}
+  - component: {fileID: 2273045571128733503}
+  m_Layer: 0
+  m_Name: Render Distance
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4944084130614070543
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8964494862017470006}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4418828074990884557}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2273045571128733503
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8964494862017470006}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9db2ed403224b1db6fa31d7baf6ce09, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  diameter: 110
+  edgeFog: 1
+  fogBlendPercent: 20
+  enableLODOverride: 1
+  lodBias: 2
+  enableShadowOverride: 1
+  shadowDistance: 18
+  shadowCascades: 2
+  enableLightDistance: 1
+  lightDistance: 20
+  lightFadePercent: 25
+  fogShader: {fileID: 4800000, guid: 2f71a3db34874496913768667d6243cb, type: 3}
 --- !u!1001 &845815224867318364
 PrefabInstance:
   m_ObjectHideFlags: 0

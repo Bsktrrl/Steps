@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -6,16 +7,46 @@ using UnityEngine.Rendering.Universal;
 [DisallowMultipleComponent]
 public sealed class RenderDistance : MonoBehaviour
 {
+    [Header("Render Distance")]
     [Range(10f, 150f)]
-    [Tooltip("Full diameter in blocks. A diameter of 60 draws up to 30 blocks from the camera.")]
-    public float diameter = 60f;
+    [Tooltip("Full diameter in blocks. A diameter of 90 draws up to 45 blocks from the camera.")]
+    public float diameter = 90f;
 
     [Tooltip("Fade distant scenery into the scene's sky or fog colors.")]
     public bool edgeFog = true;
 
     [Range(0, 100), InspectorName("Fog Blend (%)")]
     [Tooltip("Percentage of the radius used for fading. 0 disables the fade, 25 fades the outer quarter, and 100 starts at the camera.")]
-    public int fogBlendPercent = 25;
+    public int fogBlendPercent = 10;
+
+    [Header("Level of Detail")]
+    [InspectorName("Enable LOD Override")]
+    public bool enableLODOverride = true;
+
+    [Range(0.5f, 10f), InspectorName("LOD Bias")]
+    [Tooltip("Lower values switch to simpler meshes sooner. The current Ultra preset uses 10.")]
+    public float lodBias = 2f;
+
+    [Header("Shadows")]
+    public bool enableShadowOverride = true;
+
+    [Range(0f, 75f)]
+    [Tooltip("Maximum real-time shadow distance from the camera in blocks. Zero disables real-time shadows.")]
+    public float shadowDistance = 18f;
+
+    [Range(1, 4)]
+    public int shadowCascades = 2;
+
+    [Header("Real-time Point Lights")]
+    public bool enableLightDistance = true;
+
+    [Range(1f, 75f)]
+    [Tooltip("Distance in blocks from the camera to the light source, independent of the render diameter.")]
+    public float lightDistance = 20f;
+
+    [Range(0, 100), InspectorName("Light Fade (%)")]
+    [Tooltip("Outer percentage of the light distance used for fading. Zero gives a hard cutoff.")]
+    public int lightFadePercent = 25;
 
     [SerializeField, HideInInspector] private Shader fogShader;
 
@@ -28,12 +59,21 @@ public sealed class RenderDistance : MonoBehaviour
     private float appliedRadius;
     private FogPass fogPass;
 
+    private float? previousLODBias;
+    private UniversalRenderPipelineAsset shadowPipeline;
+    private float previousShadowDistance;
+    private int previousShadowCascades;
+    private List<Light> pointLights;
+    private readonly List<Light> hiddenLights = new List<Light>();
+    private readonly List<(Light light, float intensity)> fadedLights = new List<(Light, float)>();
+
     private void OnEnable()
     {
         // Walls and scenery also use Default. Keep the player and interface independent of terrain.
         exemptLayers = LayerMask.GetMask("UI", "Display", "Player", "PlayerRenderer",
             "Player_Front", "Player_Back", "Player_Left", "Player_Right");
         RenderPipelineManager.beginCameraRendering += BeforeCamera;
+        RenderPipelineManager.endCameraRendering += AfterCamera;
     }
 
     private void BeforeCamera(ScriptableRenderContext context, Camera camera)
@@ -74,10 +114,109 @@ public sealed class RenderDistance : MonoBehaviour
             fogPass.SetRange(fadeStart, radius);
             cameraData.scriptableRenderer.EnqueuePass(fogPass);
         }
+
+        // URP reads these shared settings after beginCameraRendering, before culling.
+        if (enableLODOverride)
+        {
+            previousLODBias = QualitySettings.lodBias;
+            QualitySettings.lodBias = Mathf.Clamp(lodBias, 0.5f, 10f);
+        }
+
+        if (enableShadowOverride && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline)
+        {
+            shadowPipeline = pipeline;
+            previousShadowDistance = pipeline.shadowDistance;
+            previousShadowCascades = pipeline.shadowCascadeCount;
+            pipeline.shadowDistance = Mathf.Clamp(shadowDistance, 0f, 75f);
+            pipeline.shadowCascadeCount = Mathf.Clamp(shadowCascades, 1, 4);
+        }
+
+        if (enableLightDistance)
+            ApplyLightDistance(camera.transform.position);
+    }
+
+    /// <summary>Call after spawning new lights. Inactive scene lights are already cached.</summary>
+    public void RefreshLights()
+    {
+        pointLights ??= new List<Light>();
+        pointLights.Clear();
+        var scene = gameObject.scene;
+        foreach (Light light in FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (light.gameObject.scene != scene || light.type != LightType.Point)
+                continue;
+            // Use the actual bake result in both Editor and player. The HUB has lights
+            // marked Baked that still render in real time until lightmaps are generated.
+            var bakeType = light.bakingOutput.lightmapBakeType;
+            if (bakeType == LightmapBakeType.Baked || bakeType == LightmapBakeType.Mixed)
+                continue;
+
+            pointLights.Add(light);
+        }
+    }
+
+    private void ApplyLightDistance(Vector3 cameraPosition)
+    {
+        if (pointLights == null)
+            RefreshLights();
+
+        float limit = Mathf.Clamp(lightDistance, 1f, 75f);
+        float start = limit * (1f - Mathf.Clamp(lightFadePercent, 0, 100) / 100f);
+        float limitSquared = limit * limit;
+        float startSquared = start * start;
+        foreach (Light light in pointLights)
+        {
+            if (!light || !light.isActiveAndEnabled)
+                continue;
+
+            float squared = (light.transform.position - cameraPosition).sqrMagnitude;
+            if (squared >= limitSquared)
+            {
+                hiddenLights.Add(light);
+                light.enabled = false;
+            }
+            else if (squared > startSquared)
+            {
+                float intensity = light.intensity;
+                fadedLights.Add((light, intensity));
+                float t = (Mathf.Sqrt(squared) - start) / (limit - start);
+                light.intensity = Mathf.SmoothStep(intensity, 0f, t);
+            }
+        }
+    }
+
+    private void AfterCamera(ScriptableRenderContext context, Camera camera)
+    {
+        if (camera == target)
+            RestoreOverrides();
+    }
+
+    private void RestoreOverrides()
+    {
+        if (previousLODBias.HasValue)
+        {
+            QualitySettings.lodBias = previousLODBias.Value;
+            previousLODBias = null;
+        }
+        if (shadowPipeline)
+        {
+            shadowPipeline.shadowDistance = previousShadowDistance;
+            shadowPipeline.shadowCascadeCount = previousShadowCascades;
+            shadowPipeline = null;
+        }
+
+        // Fire and portal scripts read the current intensity to drive their next animation step.
+        foreach (var (light, intensity) in fadedLights)
+            if (light) light.intensity = intensity;
+        fadedLights.Clear();
+        foreach (Light light in hiddenLights)
+            if (light) light.enabled = true;
+        hiddenLights.Clear();
     }
 
     private void RestoreCamera()
     {
+        RestoreOverrides();
         if (target)
         {
             target.layerCullDistances = originalDistances;
@@ -91,7 +230,9 @@ public sealed class RenderDistance : MonoBehaviour
     private void OnDisable()
     {
         RenderPipelineManager.beginCameraRendering -= BeforeCamera;
+        RenderPipelineManager.endCameraRendering -= AfterCamera;
         RestoreCamera();
+        pointLights = null;
         fogPass?.Dispose();
         fogPass = null;
     }
