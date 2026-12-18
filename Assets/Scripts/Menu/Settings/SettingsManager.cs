@@ -16,6 +16,7 @@ public class SettingsManager : Singleton<SettingsManager>
 
     public GameObject settingsMenuParent;
     public SettingData settingsData;
+    private readonly VideoGraphics videoGraphics = new VideoGraphics();
 
     [Header("SettingState")]
     public SettingState settingState;
@@ -101,6 +102,9 @@ public class SettingsManager : Singleton<SettingsManager>
 
     private void OnEnable()
     {
+        VideoOptions.SettingsChanged += videoGraphics.Apply;
+        if (DataManager.ExistingInstance && DataManager.ExistingInstance.dataHasLoaded_Check)
+            videoGraphics.Apply();
         DataManager.Action_dataHasLoaded += LoadData;
         DataPersistanceManager.Action_NewGame += LoadData;
 
@@ -109,6 +113,8 @@ public class SettingsManager : Singleton<SettingsManager>
     }
     private void OnDisable()
     {
+        VideoOptions.SettingsChanged -= videoGraphics.Apply;
+        videoGraphics.Restore();
         DataManager.Action_dataHasLoaded -= LoadData;
         DataPersistanceManager.Action_NewGame -= LoadData;
 
@@ -122,6 +128,7 @@ public class SettingsManager : Singleton<SettingsManager>
 
     public void LoadData()
     {
+        videoGraphics.Apply();
         if (DataManager.Instance.settingData_StoreList != null)
         {
             settingsData.currentLanguage = DataManager.Instance.settingData_StoreList.currentLanguage;

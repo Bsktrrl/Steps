@@ -28,7 +28,7 @@ public sealed class RenderDistance : MonoBehaviour
     public bool enableLODOverride = true;
 
     [Range(0.5f, 10f), InspectorName("LOD Bias")]
-    [Tooltip("Lower values switch to simpler meshes sooner. The current Ultra preset uses 10.")]
+    [Tooltip("Lower values switch to simpler meshes sooner. The current Ultra preset uses 7.")]
     public float lodBias = 2f;
 
     [Header("Shadows")]

@@ -287,6 +287,12 @@ public enum SettingState
     Video_ShadowCascades,
     Video_LightDistance,
     Video_LightFade,
+    Video_RenderScale,
+    Video_AntiAliasing,
+    Video_ShadowQuality,
+    Video_PostProcessing,
+    Video_Particles,
+    Video_Textures,
 }
 public enum Languages
 {
