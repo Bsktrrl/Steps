@@ -186,7 +186,9 @@ public class Movement : Singleton<Movement>
     private bool portalArrivalStepActive;
 
     private readonly HashSet<GameObject> currentlyDarkenedBlocks = new HashSet<GameObject>();
+    private readonly HashSet<GameObject> currentPreviewTargets = new HashSet<GameObject>();
     private readonly HashSet<BlockInfo> visibleBlockPreviews = new HashSet<BlockInfo>();
+    private readonly List<BlockInfo> previewsToReset = new List<BlockInfo>();
     private readonly HashSet<MonoBehaviour> dialoguePreviewOwners = new HashSet<MonoBehaviour>();
     private const float DialoguePreviewFadeDuration = 0.25f;
     private float dialoguePreviewOpacity = 1f;
@@ -3440,6 +3442,15 @@ public class Movement : Singleton<Movement>
 
     internal void UnregisterBlockPreview(BlockInfo block) => visibleBlockPreviews.Remove(block);
 
+    internal void RefreshVisibleBlockCosts()
+    {
+        foreach (BlockInfo block in visibleBlockPreviews)
+        {
+            if (block && block.isActiveAndEnabled)
+                block.RefreshStepCostDisplay();
+        }
+    }
+
     private void UpdateDialoguePreviewFade()
     {
         float target = dialoguePreviewOwners.Count == 0 ? 1f : 0f;
@@ -3600,7 +3611,8 @@ public class Movement : Singleton<Movement>
 
     HashSet<GameObject> BuildCurrentTargetSet()
     {
-        HashSet<GameObject> set = new HashSet<GameObject>();
+        HashSet<GameObject> set = currentPreviewTargets;
+        set.Clear();
 
         AddMoveOptionTarget(set, moveToBlock_Forward);
         AddMoveOptionTarget(set, moveToBlock_Back);
@@ -4067,6 +4079,10 @@ public class Movement : Singleton<Movement>
 
     private bool TryHandleDashMovement()
     {
+        if (!PlayerHasDashAbility())
+            return false;
+
+        bool transformsSynced = false;
         foreach (var localDir in LocalDirections)
         {
             //Turn player before movement
@@ -4078,14 +4094,21 @@ public class Movement : Singleton<Movement>
 
             // The block may have moved since the cached dash target was made.
             // Recheck occupancy before committing to a dash destination.
-            Physics.SyncTransforms();
+            if (!transformsSynced)
+            {
+                Physics.SyncTransforms();
+                transformsSynced = true;
+            }
             UpdateDashMovements(dashOption, worldDir);
+
+            if (!HasValidTarget(dashOption))
+                continue;
 
             bool shouldDelayDash =
                 DashPassesThroughMoveableBlock(worldDir) &&
                 ShouldDelayDashThroughMoveable(worldDir);
 
-            if (HasValidTarget(dashOption) && !shouldDelayDash)
+            if (!shouldDelayDash)
             {
                 return TryRunAbilityMove(
                     dashOption,
@@ -6077,6 +6100,14 @@ public class Movement : Singleton<Movement>
 
     public void RespawnToSavePos_Action()
     {
+        // ResetDarkenColor removes the preview from the set.
+        previewsToReset.AddRange(visibleBlockPreviews);
+        foreach (BlockInfo block in previewsToReset)
+        {
+            if (block && block.isActiveAndEnabled)
+                block.ResetDarkenColor();
+        }
+        previewsToReset.Clear();
         Action_RespawnToSavePos?.Invoke();
     }
 

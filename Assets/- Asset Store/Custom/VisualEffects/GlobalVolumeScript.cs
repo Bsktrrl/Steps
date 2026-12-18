@@ -16,6 +16,7 @@ public class GlobalVolumeScript : MonoBehaviour
     float blurSpeed = 10f;
     float directionDistance = 5.6f;
     float sphereCastRadius = 0.25f;
+    int playerLayerMask;
 
     PlayerStats playerStats;
     float vignetteStrength;
@@ -28,6 +29,7 @@ public class GlobalVolumeScript : MonoBehaviour
 
         //Depth of Field
         Shader.SetGlobalFloat("_DOFEnabled", 1);
+        playerLayerMask = LayerMask.GetMask("Player");
 
         playerStats = PlayerStats.Instance;
     }
@@ -52,7 +54,7 @@ public class GlobalVolumeScript : MonoBehaviour
 
         conversionCalculation = conversionValue / (camera.fieldOfView / 58);
 
-        if (Physics.SphereCast(view.position, sphereCastRadius, blurDirection, out hit, directionDistance, LayerMask.GetMask("Player")))
+        if (Physics.SphereCast(view.position, sphereCastRadius, blurDirection, out hit, directionDistance, playerLayerMask))
         {
             blurDistance = Mathf.Lerp(Shader.GetGlobalFloat("_BlurDistance"), Vector3.Distance(view.position, hit.point) / conversionCalculation, blurSpeed * Time.deltaTime);
         }
