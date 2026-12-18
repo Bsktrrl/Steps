@@ -231,33 +231,6 @@ public class BlockInfo : MonoBehaviour
         return true;
     }
 
-    internal static void ApplyEnclosedCubeTints(Transform[] cubes, UnityEngine.SceneManagement.Scene scene)
-    {
-        BlockManager manager = BlockManager.ExistingInstance;
-        if (manager && manager.gameObject.scene != scene)
-            manager = null;
-
-        MaterialPropertyBlock properties = null;
-        foreach (Transform cube in cubes)
-        {
-            if (!cube)
-                continue;
-
-            Color tint = IsCheckerTinted(cube.position) ? Color.white * CheckerTint : Color.white;
-            for (int i = 0; i < cube.childCount; i++)
-            {
-                if (!cube.GetChild(i).TryGetComponent(out MeshRenderer renderer) ||
-                    (manager && TryApplySharedTerrainTint(renderer, manager, tint)))
-                    continue;
-
-                properties ??= new MaterialPropertyBlock();
-                renderer.GetPropertyBlock(properties);
-                properties.SetColor(BaseColorId, tint);
-                renderer.SetPropertyBlock(properties);
-            }
-        }
-    }
-
     //--------------------
 
 

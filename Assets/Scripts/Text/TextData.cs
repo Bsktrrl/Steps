@@ -217,20 +217,20 @@ public class TextData : MonoBehaviour
 
             #region Video
             SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Header_Video, 130);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_1, 131);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_2, 132);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_3, 133);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_4, 134);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_5, 135);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_6, 136);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_7, 137);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_8, 138);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_9, 139);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_10, 140);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_11, 141);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_12, 142);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_13, 143);
-            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_14, 144);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_Quality, 131);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_RenderScale, 132);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_RenderDistance, 133);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_FogBlend, 134);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_LODBias, 135);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_AntiAliasing, 136);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_TextureQuality, 137);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_ShadowQuality, 138);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_ShadowDistance, 139);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_ShadowCascades, 140);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_LightDistance, 141);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_LightFade, 142);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_ParticleDensity, 143);
+            SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_PostProcessing, 144);
             SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_15, 145);
             SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_16, 146);
             SetTextData(excelData, j, ref game_TextDatabase.gameText_LanguageList[j].options_Video_17, 147);
@@ -905,20 +905,20 @@ public class Game_TextDatabase_Language
     #endregion
     #region Video
     public string options_Header_Video;
-    public string options_Video_1;
-    public string options_Video_2;
-    public string options_Video_3;
-    public string options_Video_4;
-    public string options_Video_5;
-    public string options_Video_6;
-    public string options_Video_7;
-    public string options_Video_8;
-    public string options_Video_9;
-    public string options_Video_10;
-    public string options_Video_11;
-    public string options_Video_12;
-    public string options_Video_13;
-    public string options_Video_14;
+    public string options_Video_Quality;
+    public string options_Video_RenderScale;
+    public string options_Video_RenderDistance;
+    public string options_Video_FogBlend;
+    public string options_Video_LODBias;
+    public string options_Video_AntiAliasing;
+    public string options_Video_TextureQuality;
+    public string options_Video_ShadowQuality;
+    public string options_Video_ShadowDistance;
+    public string options_Video_ShadowCascades;
+    public string options_Video_LightDistance;
+    public string options_Video_LightFade;
+    public string options_Video_ParticleDensity;
+    public string options_Video_PostProcessing;
     public string options_Video_15;
     public string options_Video_16;
     public string options_Video_17;
@@ -1447,20 +1447,20 @@ public enum Text_Database_Enum
     #endregion
     #region Video
     [InspectorName("Options Menu / Video / Header / Header")] options_Header_Video,
-    [InspectorName("Options Menu / Video / 1")] options_Video_1,
-    [InspectorName("Options Menu / Video / 2")] options_Video_2,
-    [InspectorName("Options Menu / Video / 3")] options_Video_3,
-    [InspectorName("Options Menu / Video / 4")] options_Video_4,
-    [InspectorName("Options Menu / Video / 5")] options_Video_5,
-    [InspectorName("Options Menu / Video / 6")] options_Video_6,
-    [InspectorName("Options Menu / Video / 7")] options_Video_7,
-    [InspectorName("Options Menu / Video / 8")] options_Video_8,
-    [InspectorName("Options Menu / Video / 9")] options_Video_9,
-    [InspectorName("Options Menu / Video / 10")] options_Video_10,
-    [InspectorName("Options Menu / Video / 11")] options_Video_11,
-    [InspectorName("Options Menu / Video / 12")] options_Video_12,
-    [InspectorName("Options Menu / Video / 13")] options_Video_13,
-    [InspectorName("Options Menu / Video / 14")] options_Video_14,
+    [InspectorName("Options Menu / Video / Quality")] options_Video_Quality,
+    [InspectorName("Options Menu / Video / RenderScale")] options_Video_RenderScale,
+    [InspectorName("Options Menu / Video / RenderDistance")] options_Video_RenderDistance,
+    [InspectorName("Options Menu / Video / FogBlend")] options_Video_FogBlend,
+    [InspectorName("Options Menu / Video / LODBias")] options_Video_LODBias,
+    [InspectorName("Options Menu / Video / AntiAliasing")] options_Video_AntiAliasing,
+    [InspectorName("Options Menu / Video / TextureQuality")] options_Video_TextureQuality,
+    [InspectorName("Options Menu / Video / ShadowQuality")] options_Video_ShadowQuality,
+    [InspectorName("Options Menu / Video / ShadowDistance")] options_Video_ShadowDistance,
+    [InspectorName("Options Menu / Video / ShadowCascades")] options_Video_ShadowCascades,
+    [InspectorName("Options Menu / Video / LightDistance")] options_Video_LightDistance,
+    [InspectorName("Options Menu / Video / LightFade")] options_Video_LightFade,
+    [InspectorName("Options Menu / Video / ParticleDensity")] options_Video_ParticleDensity,
+    [InspectorName("Options Menu / Video / PostProcessing")] options_Video_PostProcessing,
     [InspectorName("Options Menu / Video / 15")] options_Video_15,
     [InspectorName("Options Menu / Video / 16")] options_Video_16,
     [InspectorName("Options Menu / Video / 17")] options_Video_17,

@@ -442,47 +442,47 @@ public class TMPro_TextDisplay : MonoBehaviour
             case Text_Database_Enum.options_Header_Video:
                 GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Header_Video;
                 break;
-            case Text_Database_Enum.options_Video_1:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_1;
+            case Text_Database_Enum.options_Video_Quality:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_Quality;
                 break;
-            case Text_Database_Enum.options_Video_2:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_2;
+            case Text_Database_Enum.options_Video_RenderScale:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_RenderScale;
                 break;
-            case Text_Database_Enum.options_Video_3:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_3;
+            case Text_Database_Enum.options_Video_RenderDistance:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_RenderDistance;
                 break;
-            case Text_Database_Enum.options_Video_4:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_4;
+            case Text_Database_Enum.options_Video_FogBlend:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_FogBlend;
                 break;
-            case Text_Database_Enum.options_Video_5:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_5;
+            case Text_Database_Enum.options_Video_LODBias:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_LODBias;
                 break;
-            case Text_Database_Enum.options_Video_6:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_6;
+            case Text_Database_Enum.options_Video_AntiAliasing:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_AntiAliasing;
                 break;
-            case Text_Database_Enum.options_Video_7:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_7;
+            case Text_Database_Enum.options_Video_TextureQuality:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_TextureQuality;
                 break;
-            case Text_Database_Enum.options_Video_8:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_8;
+            case Text_Database_Enum.options_Video_ShadowQuality:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_ShadowQuality;
                 break;
-            case Text_Database_Enum.options_Video_9:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_9;
+            case Text_Database_Enum.options_Video_ShadowDistance:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_ShadowDistance;
                 break;
-            case Text_Database_Enum.options_Video_10:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_10;
+            case Text_Database_Enum.options_Video_ShadowCascades:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_ShadowCascades;
                 break;
-            case Text_Database_Enum.options_Video_11:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_11;
+            case Text_Database_Enum.options_Video_LightDistance:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_LightDistance;
                 break;
-            case Text_Database_Enum.options_Video_12:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_12;
+            case Text_Database_Enum.options_Video_LightFade:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_LightFade;
                 break;
-            case Text_Database_Enum.options_Video_13:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_13;
+            case Text_Database_Enum.options_Video_ParticleDensity:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_ParticleDensity;
                 break;
-            case Text_Database_Enum.options_Video_14:
-                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_14;
+            case Text_Database_Enum.options_Video_PostProcessing:
+                GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_PostProcessing;
                 break;
             case Text_Database_Enum.options_Video_15:
                 GetComponent<TextMeshProUGUI>().text = DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_15;
@@ -1789,34 +1789,34 @@ public class TMPro_TextDisplay : MonoBehaviour
             #region Video
             case Text_Database_Enum.options_Header_Video:
                 return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Header_Video;
-            case Text_Database_Enum.options_Video_1:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_1;
-            case Text_Database_Enum.options_Video_2:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_2;
-            case Text_Database_Enum.options_Video_3:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_3;
-            case Text_Database_Enum.options_Video_4:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_4;
-            case Text_Database_Enum.options_Video_5:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_5;
-            case Text_Database_Enum.options_Video_6:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_6;
-            case Text_Database_Enum.options_Video_7:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_7;
-            case Text_Database_Enum.options_Video_8:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_8;
-            case Text_Database_Enum.options_Video_9:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_9;
-            case Text_Database_Enum.options_Video_10:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_10;
-            case Text_Database_Enum.options_Video_11:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_11;
-            case Text_Database_Enum.options_Video_12:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_12;
-            case Text_Database_Enum.options_Video_13:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_13;
-            case Text_Database_Enum.options_Video_14:
-                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_14;
+            case Text_Database_Enum.options_Video_Quality:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_Quality;
+            case Text_Database_Enum.options_Video_RenderScale:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_RenderScale;
+            case Text_Database_Enum.options_Video_RenderDistance:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_RenderDistance;
+            case Text_Database_Enum.options_Video_FogBlend:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_FogBlend;
+            case Text_Database_Enum.options_Video_LODBias:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_LODBias;
+            case Text_Database_Enum.options_Video_AntiAliasing:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_AntiAliasing;
+            case Text_Database_Enum.options_Video_TextureQuality:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_TextureQuality;
+            case Text_Database_Enum.options_Video_ShadowQuality:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_ShadowQuality;
+            case Text_Database_Enum.options_Video_ShadowDistance:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_ShadowDistance;
+            case Text_Database_Enum.options_Video_ShadowCascades:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_ShadowCascades;
+            case Text_Database_Enum.options_Video_LightDistance:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_LightDistance;
+            case Text_Database_Enum.options_Video_LightFade:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_LightFade;
+            case Text_Database_Enum.options_Video_ParticleDensity:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_ParticleDensity;
+            case Text_Database_Enum.options_Video_PostProcessing:
+                return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_PostProcessing;
             case Text_Database_Enum.options_Video_15:
                 return DataManager.Instance.game_TextDatabase_Store.gameText_LanguageList[languageTemp].options_Video_15;
             case Text_Database_Enum.options_Video_16:
