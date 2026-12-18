@@ -2,12 +2,13 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class NPC_WorldAnimations : MonoBehaviour
 {
     [SerializeField] Interactable_NPC interactable_NPC;
 
-    [SerializeField, Min(-1), Tooltip("Animator trigger suffix before any dialogue state is earned. Use -1 for the standard idle.")]
+    [SerializeField, Min(-1), Tooltip("Fallback trigger suffix when no dialogue state is earned and no state-0 rule matches. Use -1 for the standard idle.")]
     private int startingAnimationNumber = -1;
     [SerializeField] List<WorldAnimationRequirement> WorldAnimationRequirement_List = new List<WorldAnimationRequirement>();
 
@@ -18,6 +19,7 @@ public class NPC_WorldAnimations : MonoBehaviour
     private Coroutine pendingRefresh;
     private bool replayAfterDialogue;
     private string pendingDialogueAnimation;
+    private int? activeWorldFaceTrigger;
 
     private void OnEnable()
     {
@@ -83,10 +85,11 @@ public class NPC_WorldAnimations : MonoBehaviour
             {
                 if (!interactable_NPC.isInteracting)
                 {
-                    string animation = GetMatchingAnimation(interactable_NPC.characterName);
+                    string animation = GetMatchingAnimation(interactable_NPC.characterName, out int facialAnimation);
                     bool restoreIdle = replayAfterDialogue && (animation == null || IsIdleLayerEmpty(animator));
-                    if (!hasAppliedAnimation || activeAnimation != animation || restoreIdle)
-                        PlayNPCWorldAnimation(animation);
+                    bool updateMovement = !hasAppliedAnimation || activeAnimation != animation || restoreIdle;
+                    bool useStandardFace = updateMovement && !TryPlayWorldMovement(animation);
+                    ApplyWorldFace(animator, facialAnimation, useStandardFace);
                     break;
                 }
 
@@ -113,13 +116,14 @@ public class NPC_WorldAnimations : MonoBehaviour
                animator.GetCurrentAnimatorStateInfo(idleLayer).fullPathHash == EmptyIdleState;
     }
 
-    private string GetMatchingAnimation(NPCs npc)
+    private string GetMatchingAnimation(NPCs npc, out int facialAnimation)
     {
+        facialAnimation = -1;
         if (npc == NPCs.None)
             return null;
 
         List<DialogueStat> savedStates = interactable_NPC.GetPlayerStatsForNPC(npc);
-        int highestState = -1;
+        int highestState = 0;
         if (savedStates != null)
         {
             foreach (DialogueStat saved in savedStates)
@@ -129,24 +133,22 @@ public class NPC_WorldAnimations : MonoBehaviour
             }
         }
 
-        if (highestState < 0)
-            return startingAnimationNumber >= 0 ? GetTriggerName(npc, startingAnimationNumber) : null;
-
         MapManager map = MapManager.Instance;
-        if (!map || map.gameObject.scene != gameObject.scene || WorldAnimationRequirement_List == null)
-            return null;
-
-        for (int i = WorldAnimationRequirement_List.Count - 1; i >= 0; i--)
+        if (map && map.gameObject.scene == gameObject.scene && WorldAnimationRequirement_List != null)
         {
-            WorldAnimationRequirement rule = WorldAnimationRequirement_List[i];
-            if (rule == null || rule.npcName != npc || rule.levelName != map.levelName ||
-                rule.npcStateNumber != highestState)
-                continue;
+            for (int i = WorldAnimationRequirement_List.Count - 1; i >= 0; i--)
+            {
+                WorldAnimationRequirement rule = WorldAnimationRequirement_List[i];
+                if (rule == null || rule.npcName != npc || rule.levelName != map.levelName ||
+                    rule.npcStateNumber != highestState)
+                    continue;
 
-            return GetTriggerName(npc, rule.animationNumber);
+                facialAnimation = rule.facialAnimationNumber;
+                return GetTriggerName(npc, rule.movementAnimationNumber);
+            }
         }
 
-        return null;
+        return highestState == 0 && startingAnimationNumber >= 0 ? GetTriggerName(npc, startingAnimationNumber) : null;
     }
 
     private static string GetTriggerName(NPCs npc, int number)
@@ -154,11 +156,11 @@ public class NPC_WorldAnimations : MonoBehaviour
         return npc.ToString() + number.ToString(CultureInfo.InvariantCulture);
     }
 
-    void PlayNPCWorldAnimation(string animation)
+    private bool TryPlayWorldMovement(string animation)
     {
         Animator animator = interactable_NPC.anim;
         if (animation != null && TryPlayIdleTrigger(animator, animation))
-            return;
+            return true;
 
         if (activeAnimation != null)
             animator.ResetTrigger(activeAnimation);
@@ -168,8 +170,55 @@ public class NPC_WorldAnimations : MonoBehaviour
         int idleLayer = animator.GetLayerIndex("Idles");
         if (idleLayer >= 0 && animator.HasState(idleLayer, EmptyIdleState))
             animator.CrossFadeInFixedTime(EmptyIdleState, 0.15f, idleLayer);
-        if (animator.HasState(0, StandardIdleState))
-            animator.CrossFadeInFixedTime(StandardIdleState, 0.15f, 0);
+        return false;
+    }
+
+    private void ApplyWorldFace(Animator animator, int number, bool useStandardFace)
+    {
+        bool hasFace = TryGetWorldFace(animator, number, out int trigger, out int state);
+        bool hadFace = activeWorldFaceTrigger.HasValue;
+        if (hadFace && (!hasFace || activeWorldFaceTrigger.Value != trigger))
+            animator.ResetTrigger(activeWorldFaceTrigger.Value);
+
+        if (hasFace)
+        {
+            activeWorldFaceTrigger = trigger;
+            AnimatorStateInfo face = animator.IsInTransition(0)
+                ? animator.GetNextAnimatorStateInfo(0)
+                : animator.GetCurrentAnimatorStateInfo(0);
+            if (face.fullPathHash != state)
+                animator.SetTrigger(trigger);
+        }
+        else
+        {
+            activeWorldFaceTrigger = null;
+            if ((useStandardFace || hadFace) && animator.HasState(0, StandardIdleState))
+                animator.CrossFadeInFixedTime(StandardIdleState, 0.15f, 0);
+        }
+    }
+
+    private static bool TryGetWorldFace(Animator animator, int number, out int trigger, out int state)
+    {
+        trigger = state = 0;
+        if (number < 0)
+            return false;
+
+        List<string> animations = AnimationManager.Instance.animationList;
+        if (animations == null || number >= animations.Count || string.IsNullOrEmpty(animations[number]))
+            return false;
+
+        string animation = animations[number];
+        trigger = Animator.StringToHash(animation);
+        state = Animator.StringToHash("Base Layer." + animation);
+        if (!animator.HasState(0, state))
+            return false;
+
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.type == AnimatorControllerParameterType.Trigger && parameter.nameHash == trigger)
+                return true;
+        }
+        return false;
     }
 
     private bool TryPlayIdleTrigger(Animator animator, string animation)
@@ -196,7 +245,11 @@ public class WorldAnimationRequirement
 {
     public NPCs npcName;
     public LevelNames levelName;
+    [Tooltip("Use 0 when this NPC has no earned dialogue state.")]
     public int npcStateNumber;
+    [Min(-1), Tooltip("Uses the same facial animation numbers as dialogue. Use -1 for no override.")]
+    public int facialAnimationNumber = -1;
+    [FormerlySerializedAs("animationNumber")]
     [Min(0), Tooltip("Animator trigger suffix for this rule, for example 2 uses Floriel2 for Floriel.")]
-    public int animationNumber;
+    public int movementAnimationNumber;
 }

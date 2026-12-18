@@ -6,8 +6,10 @@ using UnityEngine;
 public class BlockInfo : MonoBehaviour
 {
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private const float CheckerTint = 0.92f;
     private static readonly List<Material> materialSlots = new List<Material>(1);
     private static MaterialPropertyBlock temporaryHighlight;
+    private static readonly HashSet<BlockInfo> enabledBlocks = new HashSet<BlockInfo>();
 
     [Header("Stats")]
     public BlockType blockType;
@@ -46,10 +48,12 @@ public class BlockInfo : MonoBehaviour
 
     [HideInInspector] public bool colorTint_isActive;
     bool color_isAboutToBeDarkened;
+    float previewOpacity = 1f;
 
     [HideInInspector] public float tintValue = 0.95f;
 
     [HideInInspector] NumberDisplay numberDisplay;
+    private bool numberDisplayResolved;
 
     bool finishedSetup;
 
@@ -57,25 +61,23 @@ public class BlockInfo : MonoBehaviour
 
     public Vector3Int GridPosition => Vector3Int.RoundToInt(transform.position);
 
-    int mushroomCircle_Buff = 0;
-
     // Root cost is independent of short-lived preview and ability overrides.
     // An owner set also prevents one RootBlock from clearing another's roots.
-    private readonly HashSet<Block_Root> rootMovementCostSources = new HashSet<Block_Root>();
+    private HashSet<Block_Root> rootMovementCostSources;
 
     public bool HasRootMovementCostSource(Block_Root source)
     {
-        return source != null && rootMovementCostSources.Contains(source);
+        return source != null && rootMovementCostSources?.Contains(source) == true;
     }
 
     public bool HasRootMovementCostOverride()
     {
-        return rootMovementCostSources.Count > 0;
+        return rootMovementCostSources != null && rootMovementCostSources.Count > 0;
     }
 
     public void AddRootMovementCostSource(Block_Root source)
     {
-        if (source == null || !rootMovementCostSources.Add(source))
+        if (source == null || !(rootMovementCostSources ??= new HashSet<Block_Root>()).Add(source))
             return;
 
         RefreshStepCostDisplay();
@@ -83,7 +85,7 @@ public class BlockInfo : MonoBehaviour
 
     public void RemoveRootMovementCostSource(Block_Root source)
     {
-        if (source == null || !rootMovementCostSources.Remove(source))
+        if (source == null || rootMovementCostSources?.Remove(source) != true)
             return;
 
         RefreshStepCostDisplay();
@@ -103,10 +105,8 @@ public class BlockInfo : MonoBehaviour
     }
     private void Start()
     {
-        tintValue = 0.92f;
+        tintValue = CheckerTint;
         //tintValue = 0.4f;
-
-        numberDisplay = GetComponentInChildren<NumberDisplay>();
 
         movementCost_Temp_Base = movementCost;
         movementCost_Temp = movementCost_Temp_Base;
@@ -115,13 +115,6 @@ public class BlockInfo : MonoBehaviour
 
         //ResetDarkenColor();
         TintBlock_CheckerPattern();
-
-        //Show StepCost
-        if (numberDisplay)
-        {
-            //GetMovementCost();
-            numberDisplay.HideNumber();
-        }
 
         finishedSetup = true;
 
@@ -149,23 +142,20 @@ public class BlockInfo : MonoBehaviour
 
     private void OnEnable()
     {
-        Movement.Action_RespawnToSavePos += ResetDarkenColor;
-        Movement.Action_RespawnPlayer += ResetBlock;
-
-        Player_MushroomCircle.Action_StartMushroomCircle += ActivateMushroomCircleBuff;
-        Player_MushroomCircle.Action_EndMushroomCircle += DeactivateMushroomCircleBuff;
-        Player_MushroomCircle.Action_UpdateMushroomCircle += RefreshStepCostDisplay;
+        if (enabledBlocks.Add(this) && enabledBlocks.Count == 1)
+            Movement.Action_RespawnPlayer += ResetEnabledBlocks;
     }
 
     private void OnDisable()
     {
-        Movement.Action_RespawnToSavePos -= ResetDarkenColor;
-        Movement.Action_RespawnPlayer -= ResetBlock;
+        if (enabledBlocks.Remove(this) && enabledBlocks.Count == 0)
+            Movement.Action_RespawnPlayer -= ResetEnabledBlocks;
+    }
 
-
-        Player_MushroomCircle.Action_StartMushroomCircle -= ActivateMushroomCircleBuff;
-        Player_MushroomCircle.Action_EndMushroomCircle -= DeactivateMushroomCircleBuff;
-        Player_MushroomCircle.Action_UpdateMushroomCircle -= RefreshStepCostDisplay;
+    private static void ResetEnabledBlocks()
+    {
+        foreach (BlockInfo block in enabledBlocks)
+            block.ResetBlock();
     }
 
 
@@ -241,11 +231,32 @@ public class BlockInfo : MonoBehaviour
         return true;
     }
 
-    GameObject FindBlock(Vector3 dir1, Vector3 dir2, Vector3 dir3)
+    internal static void ApplyEnclosedCubeTints(Transform[] cubes, UnityEngine.SceneManagement.Scene scene)
     {
-        return BlockPosManager.Instance.FindGameObjectAtPosition(transform.position + dir1 + dir2 + dir3, gameObject);
-    }
+        BlockManager manager = BlockManager.ExistingInstance;
+        if (manager && manager.gameObject.scene != scene)
+            manager = null;
 
+        MaterialPropertyBlock properties = null;
+        foreach (Transform cube in cubes)
+        {
+            if (!cube)
+                continue;
+
+            Color tint = IsCheckerTinted(cube.position) ? Color.white * CheckerTint : Color.white;
+            for (int i = 0; i < cube.childCount; i++)
+            {
+                if (!cube.GetChild(i).TryGetComponent(out MeshRenderer renderer) ||
+                    (manager && TryApplySharedTerrainTint(renderer, manager, tint)))
+                    continue;
+
+                properties ??= new MaterialPropertyBlock();
+                renderer.GetPropertyBlock(properties);
+                properties.SetColor(BaseColorId, tint);
+                renderer.SetPropertyBlock(properties);
+            }
+        }
+    }
 
     //--------------------
 
@@ -292,6 +303,8 @@ public class BlockInfo : MonoBehaviour
 
         ApplyTemporaryMovementCostModifiers();
 
+        Movement movement = Movement.ExistingInstance;
+        previewOpacity = movement ? movement.RegisterBlockPreview(this) : 1f;
         color_isAboutToBeDarkened = true;
         UpdateBlock_Darken();
         color_isAboutToBeDarkened = false;
@@ -301,6 +314,9 @@ public class BlockInfo : MonoBehaviour
     {
         if (!blockIsDark) return;
 
+        Movement movement = Movement.ExistingInstance;
+        if (movement)
+            movement.UnregisterBlockPreview(this);
         ResetTemporaryMovementCostModifiers();
 
         Color restoredColor = ResetBlockColorTint();
@@ -325,78 +341,79 @@ public class BlockInfo : MonoBehaviour
 
     void TintBlock_CheckerPattern()
     {
-        // Get the whole number position (rounding to nearest int)
-        int x = Mathf.RoundToInt(transform.position.x);
-        int z = Mathf.RoundToInt(transform.position.z);
-
-        // Determine state based on checkerboard pattern
-        if ((x + z) % 2 == 0)
-        {
-            colorTint_isActive = true;
-        }
-        else
-        {
-            colorTint_isActive = false;
-        }
+        colorTint_isActive = IsCheckerTinted(transform.position);
 
         SetPropertyBlock();
         UpdateBlock_Darken();
+    }
+
+    private static bool IsCheckerTinted(Vector3 position)
+    {
+        return (Mathf.RoundToInt(position.x) + Mathf.RoundToInt(position.z)) % 2 == 0;
     }
     void UpdateBlock_Darken()
     {
         if (blockIsDark) return;
 
-        Color finalColor = GetBlockColorTint();
-        for (int i = 0; i < propertyBlocks.Count; i++)
-        {
-            MaterialPropertyBlock properties = propertyBlocks[i];
-            if (properties == null)
-            {
-                if (!color_isAboutToBeDarkened)
-                    continue;
-                properties = temporaryHighlight ??= new MaterialPropertyBlock();
-            }
-            properties.SetColor(BaseColorId, finalColor);
-            objectRenderers[i].SetPropertyBlock(properties);
-        }
+        ApplyPreviewTint(GetBlockColorTint());
 
         if (TryGetComponent(out Block_Snow snow))
         {
             snow.ChangeStepCounterPosition();
         }
 
-        if (numberDisplay && finishedSetup)
+        if (finishedSetup)
         {
-            numberDisplay.ShowNumber();
+            // The number prefab starts hidden, so only find it when this block needs a preview.
+            if (!numberDisplayResolved)
+            {
+                numberDisplay = GetComponentInChildren<NumberDisplay>();
+                numberDisplayResolved = true;
+            }
+
+            if (numberDisplay)
+            {
+                numberDisplay.SetPreviewOpacity(previewOpacity);
+                numberDisplay.ShowNumber();
+            }
         }
 
         blockIsDark = true;
     }
 
+    internal void SetPreviewOpacity(float opacity)
+    {
+        previewOpacity = opacity;
+        ApplyPreviewTint(GetPreviewTint());
+        if (numberDisplay)
+            numberDisplay.SetPreviewOpacity(opacity);
+    }
+
+    private void ApplyPreviewTint(Color finalColor)
+    {
+        for (int i = 0; i < propertyBlocks.Count; i++)
+        {
+            MaterialPropertyBlock properties = propertyBlocks[i];
+            if (properties == null)
+            {
+                if (!color_isAboutToBeDarkened && !blockIsDark)
+                    continue;
+                properties = temporaryHighlight ??= new MaterialPropertyBlock();
+            }
+            properties.SetColor(BaseColorId, finalColor);
+            objectRenderers[i].SetPropertyBlock(properties);
+        }
+    }
+
     public Color GetBlockColorTint()
     {
-        if (color_isAboutToBeDarkened)
-        {
-            if (colorTint_isActive)
-            {
-                return Color.white * tintValue * BlockManager.Instance.materialDarkeningValue;
-            }
-            else
-            {
-                return Color.white * BlockManager.Instance.materialDarkeningValue;
-            }
-        }
-        else
-        {
-            if (colorTint_isActive)
-            {
-                return Color.white * tintValue;
-            }
-            else
-            {
-                return Color.white;
-            }
-        }
+        return color_isAboutToBeDarkened ? GetPreviewTint() : ResetBlockColorTint();
+    }
+
+    private Color GetPreviewTint()
+    {
+        Color normalColor = ResetBlockColorTint();
+        return Color.Lerp(normalColor, normalColor * BlockManager.Instance.materialDarkeningValue, previewOpacity);
     }
     Color ResetBlockColorTint()
     {
@@ -423,21 +440,9 @@ public class BlockInfo : MonoBehaviour
     //--------------------
 
 
-    void ActivateMushroomCircleBuff()
-    {
-        mushroomCircle_Buff = 1;
-        RefreshStepCostDisplay();
-    }
-
-    void DeactivateMushroomCircleBuff()
-    {
-        mushroomCircle_Buff = 0;
-        RefreshStepCostDisplay();
-    }
-
     public bool HasMushroomCircleBuff()
     {
-        return mushroomCircle_Buff > 0;
+        return Player_MushroomCircle.ExistingInstance is { activeMushroomCircle: true };
     }
 
     public int GetCurrentStepCostModifier()

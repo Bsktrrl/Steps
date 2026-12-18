@@ -36,12 +36,14 @@ public class Player_MushroomCircle : Singleton<Player_MushroomCircle>
 
     void CheckForMushroomCircle()
     {
-        //Check if standing on a MushroomCircle
-        if (Movement.Instance.blockStandingOn && Movement.Instance.blockStandingOn.GetComponent<BlockInfo>() && Movement.Instance.blockStandingOn.GetComponent<BlockInfo>().blockElement == BlockElement.MushroomCircle)
+        Movement movement = Movement.Instance;
+        GameObject standingOn = movement.blockStandingOn;
+        if (standingOn && standingOn.TryGetComponent(out BlockInfo block) && block.blockElement == BlockElement.MushroomCircle)
         {
             freeStepsCounter = freeStepCost_Max;
-            Action_StartMushroomCircle?.Invoke();
             activeMushroomCircle = true;
+            movement.RefreshVisibleBlockCosts();
+            Action_StartMushroomCircle?.Invoke();
         }
         else
         {
@@ -49,6 +51,7 @@ public class Player_MushroomCircle : Singleton<Player_MushroomCircle>
             if (freeStepsCounter > 1)
             {
                 freeStepsCounter -= 1;
+                movement.RefreshVisibleBlockCosts();
                 Action_UpdateMushroomCircle?.Invoke();
             }
             else
@@ -70,6 +73,7 @@ public class Player_MushroomCircle : Singleton<Player_MushroomCircle>
 
         freeStepsCounter = 0;
         activeMushroomCircle = false;
+        Movement.ExistingInstance?.RefreshVisibleBlockCosts();
         Action_EndMushroomCircle?.Invoke();
     }
 }

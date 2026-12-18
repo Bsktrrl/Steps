@@ -48,6 +48,8 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
     public float fadeDuration_Out = 0.25f;
 
     [SerializeField] BlockInfo[] blockInfoList;
+    [SerializeField, HideInInspector] private Transform[] enclosedCubes;
+    private Block_Falling[] fallingBlocks;
 
     public bool introSequence;
     public bool introSequence_Finished;
@@ -124,11 +126,22 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
     }
     private void Start()
     {
-        blockInfoList = FindObjectsOfType<BlockInfo>();
+        blockInfoList = FindObjectsByType<BlockInfo>(FindObjectsSortMode.None);
+        fallingBlocks = FindObjectsByType<Block_Falling>(FindObjectsSortMode.None);
+
+        if (enclosedCubes != null)
+            BlockInfo.ApplyEnclosedCubeTints(enclosedCubes, gameObject.scene);
 
         if (playerObjectInScene && playerObjectInScene.TryGetComponent(out PlayerManager player))
             player.PauseGame();
     }
+
+#if UNITY_EDITOR
+    internal void SetEnclosedCubes(Transform[] cubes)
+    {
+        enclosedCubes = cubes;
+    }
+#endif
 
     private void OnEnable()
     {
@@ -236,21 +249,22 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
 
     public void ShowHiddenObjects()
     {
+        if (blockInfoList == null)
+            return;
+
         foreach (BlockInfo block in blockInfoList)
         {
-            GameObject blockObject = block.gameObject;
-            if (blockObject)
-            {
-                if (!blockObject.activeInHierarchy)
-                {
-                    blockObject.SetActive(true);
-                }
+            if (block && !block.gameObject.activeInHierarchy)
+                block.gameObject.SetActive(true);
+        }
 
-                if (blockObject.TryGetComponent(out Block_Falling fallingBlock))
-                {
-                    fallingBlock.ResetBlock();
-                }
-            }
+        if (fallingBlocks == null)
+            return;
+
+        foreach (Block_Falling fallingBlock in fallingBlocks)
+        {
+            if (fallingBlock && fallingBlock.gameObject.scene == gameObject.scene && fallingBlock.gameObject.activeInHierarchy)
+                fallingBlock.ResetBlock();
         }
     }
 
@@ -325,7 +339,11 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
 
         AudioSettingsManager.Instance.PrepareMasterVolumeFadeUp();
 
-        yield return new WaitForSecondsRealtime(1f);
+        if (SpawnedPlayer && SpawnedPlayer.TryGetComponent(out Movement playerMovement))
+        {
+            while (playerMovement && playerMovement.isActiveAndEnabled && playerMovement.isRespawning)
+                yield return null;
+        }
 
         Color color = blackScreenImage.color;
         float startAlpha = color.a;

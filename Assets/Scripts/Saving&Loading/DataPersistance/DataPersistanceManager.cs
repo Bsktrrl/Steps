@@ -395,18 +395,8 @@ public class DataPersistanceManager : Singleton<DataPersistanceManager>
     List<IDataPersistance> FindAllDataPersistenceObjects()
     {
         var persistenceObjects = new List<IDataPersistance>();
-        foreach (MonoBehaviour behaviour in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
-        {
-            if (behaviour is IDataPersistance persistence)
-                persistenceObjects.Add(persistence);
-        }
-
-        // Keep the previous callback order by sorting only the components that take part.
-        if (persistenceObjects.Count > 1)
-        {
-            persistenceObjects.Sort((first, second) =>
-                ((MonoBehaviour)first).GetInstanceID().CompareTo(((MonoBehaviour)second).GetInstanceID()));
-        }
+        // DataManager is the save participant. Scan for it directly to avoid visiting every terrain component.
+        persistenceObjects.AddRange(FindObjectsByType<DataManager>(FindObjectsSortMode.InstanceID));
 
         return persistenceObjects;
     }

@@ -96,6 +96,7 @@ public class HUBTutorial : Singleton<HUBTutorial>
     }
     private void OnDisable()
     {
+        Movement.ExistingInstance?.SetDialoguePreviewsHidden(this, false);
         DataManager.Action_dataHasLoaded -= SetupTutorialSaveStates;
         DataManager.Action_dataHasLoaded -= SetupDialogueRefferences;
 
@@ -186,6 +187,7 @@ public class HUBTutorial : Singleton<HUBTutorial>
         if (!GetCorrectSegment((int)tutorialPart, tutorialPart)) return;
 
         tutorialSequenceActive = true;
+        Movement.ExistingInstance?.SetDialoguePreviewsHidden(this, true);
         dialogueIsVisible = false;
         selectingSegment = false;
         PlayerManager.Instance.PauseGame();
@@ -413,6 +415,7 @@ public class HUBTutorial : Singleton<HUBTutorial>
     {
         yield return StartCoroutine(DespawnStepellier_Delay(0.2f));
         tutorialSequenceActive = false;
+        Movement.ExistingInstance?.SetDialoguePreviewsHidden(this, false);
         selectingSegment = false;
         currentSegmentShowing = -1;
         currentTutorialPart = TutorialParts.None;
@@ -609,6 +612,7 @@ public class HUBTutorial : Singleton<HUBTutorial>
             Debug.LogError("[HUBTutorial] DialogueManager is unavailable while opening the tutorial.", this);
             PlayerManager.Instance.UnpauseGame();
             tutorialSequenceActive = false;
+            Movement.ExistingInstance?.SetDialoguePreviewsHidden(this, false);
             yield break;
         }
         SetupDialogueRefferences();
@@ -618,6 +622,7 @@ public class HUBTutorial : Singleton<HUBTutorial>
             Debug.LogError("[HUBTutorial] Dialogue canvas, name text, or TypewriterEffect is missing.", this);
             PlayerManager.Instance.UnpauseGame();
             tutorialSequenceActive = false;
+            Movement.ExistingInstance?.SetDialoguePreviewsHidden(this, false);
             yield break;
         }
 

@@ -57,7 +57,8 @@ public class RenderHiderOnContact : Singleton<RenderHiderOnContact>
     private readonly HashSet<Renderer> _seenThisFrame = new HashSet<Renderer>();
     private readonly Dictionary<Renderer, ShadowCastingMode> _originalCasting = new Dictionary<Renderer, ShadowCastingMode>();
     private static readonly List<Renderer> _toRestoreBuffer = new List<Renderer>(64);
-    private readonly Collider[] _cellHits = new Collider[16];
+    private Collider[] _cellHits = new Collider[16];
+    private readonly HashSet<GameObject> _cellObjects = new HashSet<GameObject>();
     private readonly List<Renderer> _cellRenderers = new List<Renderer>(8);
 
     private readonly List<Vector3> _debugCellCenters = new List<Vector3>(32);
@@ -277,35 +278,29 @@ public class RenderHiderOnContact : Singleton<RenderHiderOnContact>
 
     void HideBlockAtCell(Vector3 cellCenter)
     {
-        Collider[] hits = _cellHits;
-        int hitCount = Physics.OverlapBoxNonAlloc(
-            cellCenter,
-            cellCheckExtents,
-            hits,
-            Quaternion.identity,
-            hideableLayers,
-            QueryTriggerInteraction.Ignore
-        );
-
-        // A full buffer may have missed colliders in this cell.
-        if (hitCount == hits.Length)
+        int hitCount;
+        while (true)
         {
-            hits = Physics.OverlapBox(
-                cellCenter, cellCheckExtents, Quaternion.identity,
+            hitCount = Physics.OverlapBoxNonAlloc(cellCenter, cellCheckExtents, _cellHits, Quaternion.identity,
                 hideableLayers, QueryTriggerInteraction.Ignore);
-            hitCount = hits.Length;
+            if (hitCount < _cellHits.Length)
+                break;
+
+            // Grow once for dense cells. A full buffer may have omitted colliders.
+            _cellHits = new Collider[_cellHits.Length * 2];
         }
 
+        _cellObjects.Clear();
         for (int i = 0; i < hitCount; i++)
         {
-            Collider col = hits[i];
+            Collider col = _cellHits[i];
 
             if (col == null)
                 continue;
 
             GameObject go = col.gameObject;
 
-            if (((1 << go.layer) & ignoreLayers.value) != 0)
+            if (((1 << go.layer) & ignoreLayers.value) != 0 || !_cellObjects.Add(go))
                 continue;
 
             go.GetComponentsInChildren(false, _cellRenderers);
@@ -400,6 +395,7 @@ public class RenderHiderOnContact : Singleton<RenderHiderOnContact>
             }
 
             _currentlyHidden.Remove(rend);
+            _originalCasting.Remove(rend);
             _lastSeenTime.Remove(rend);
         }
     }
@@ -435,6 +431,7 @@ public class RenderHiderOnContact : Singleton<RenderHiderOnContact>
         }
 
         _currentlyHidden.Clear();
+        _originalCasting.Clear();
         _seenThisFrame.Clear();
         _lastSeenTime.Clear();
         _debugCellCenters.Clear();
