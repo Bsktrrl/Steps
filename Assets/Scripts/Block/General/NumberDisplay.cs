@@ -5,6 +5,8 @@ using UnityEngine;
 public class NumberDisplay : MonoBehaviour
 {
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private static readonly int PreviewOpacityId = Shader.PropertyToID("_DialoguePreviewOpacity");
+    private float previewOpacity = 1f;
 
     BlockInfo blockInfo;
     CameraController cameraController;
@@ -459,8 +461,24 @@ public class NumberDisplay : MonoBehaviour
         {
             // Set the original color in the MaterialPropertyBlock
             propertyBlocks[i].SetColor(BaseColorId, movementCostColor);
+            propertyBlocks[i].SetFloat(PreviewOpacityId, previewOpacity);
 
             // Apply the MaterialPropertyBlock to the renderer
+            objectRenderers[i].SetPropertyBlock(propertyBlocks[i]);
+        }
+    }
+
+    internal void SetPreviewOpacity(float opacity)
+    {
+        previewOpacity = opacity;
+        if (numberMeshRenderer)
+            numberMeshRenderer.forceRenderingOff = opacity <= 0f;
+        if (!numberIsVisible)
+            return;
+
+        for (int i = 0; i < propertyBlocks.Count; i++)
+        {
+            propertyBlocks[i].SetFloat(PreviewOpacityId, opacity);
             objectRenderers[i].SetPropertyBlock(propertyBlocks[i]);
         }
     }

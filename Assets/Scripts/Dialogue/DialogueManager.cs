@@ -68,6 +68,7 @@ public class DialogueManager : Singleton<DialogueManager>
     }
     private void OnDisable()
     {
+        Movement.ExistingInstance?.SetDialoguePreviewsHidden(this, false);
         TypewriterEffect.Action_Typewriting_Finished -= SetupArrow;
     }
 
@@ -128,6 +129,7 @@ public class DialogueManager : Singleton<DialogueManager>
         npcObject.isInteracting = true;
 
         PlayerManager.Instance.npcInteraction = true;
+        Movement.ExistingInstance?.SetDialoguePreviewsHidden(this, true);
 
         SelectColor(nameBoxImage, ColorVariants.Normal);
 
@@ -173,6 +175,7 @@ public class DialogueManager : Singleton<DialogueManager>
 
         PlayerManager playerManager = PlayerManager.Instance;
         playerManager.npcInteraction = false;
+        Movement.ExistingInstance?.SetDialoguePreviewsHidden(this, false);
         isEndingDialogue = false;
 
         // Talk returns through the NPC trigger once range and facing are checked again.

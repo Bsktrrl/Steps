@@ -10,15 +10,6 @@ public class BlockPosManager : Singleton<BlockPosManager>
     //--------------------
 
 
-    void Awake()
-    {
-        BuildDictionary();
-    }
-
-
-    //--------------------
-
-
     void BuildDictionary()
     {
         BlockInfo[] blocks = FindObjectsOfType<BlockInfo>();
@@ -39,7 +30,8 @@ public class BlockPosManager : Singleton<BlockPosManager>
 
     public GameObject FindGameObjectAtPosition(Vector3 targetPosition, GameObject searchingObj)
     {
-        //print("2. Search for Objects");
+        if (positionToGameObjectMap == null)
+            BuildDictionary();
 
         // Prefer the exact position before considering half-height offsets.
         if (positionToGameObjectMap.TryGetValue(targetPosition, out GameObject foundObject1))
