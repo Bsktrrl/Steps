@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class OptionSelectAnimation : MonoBehaviour, IPointerDownHandler
+public class OptionSelectAnimation : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
 {
     public static event Action Action_ButtonIsPressed;
 
@@ -26,6 +26,8 @@ public class OptionSelectAnimation : MonoBehaviour, IPointerDownHandler
     RectTransform rt;
     UI_PulsatingMotion_WhenSelected parentSelection;
     Coroutine pressAnimation;
+    Menu_KeyInputs pointerInput;
+    PointerEventData.InputButton heldButton;
 
 
     //--------------------
@@ -50,6 +52,7 @@ public class OptionSelectAnimation : MonoBehaviour, IPointerDownHandler
     }
     private void OnDisable()
     {
+        StopPointerHold();
         Menu_KeyInputs.Action_MenuSettingsNavigationLeft_isPressed -= ButtonPressAnimation_Left;
         Menu_KeyInputs.Action_MenuSettingsNavigationRight_isPressed -= ButtonPressAnimation_Right;
         StopPressAnimation();
@@ -57,15 +60,36 @@ public class OptionSelectAnimation : MonoBehaviour, IPointerDownHandler
 
     public void OnPointerDown(PointerEventData eventData)
     {
-        if (eventData.button != PointerEventData.InputButton.Left || !GetComponent<Button>().IsInteractable()) return;
+        if (eventData.button == PointerEventData.InputButton.Middle || !GetComponent<Button>().IsInteractable()) return;
 
         Button row = SelectionButton;
-        if (!ActionButtonsManager.CanSelectWithMouse(row)) return;
+        if (!ActionButtonsManager.CanSelectWithMouse(row) || !row.TryGetComponent(out MenuCategorySelected option)) return;
 
         if (row.TryGetComponent(out ButtonSound sound))
             sound.SelectWithoutNavigationSound(eventData);
         else
             eventData.selectedObject = row.gameObject;
+
+        // The initial step happens on press. Suppress Button.onClick on release.
+        eventData.eligibleForClick = false;
+        heldButton = eventData.button;
+        pointerInput = Menu_KeyInputs.Instance;
+        pointerInput.BeginPointerHold(this, option, isLeftArrow, heldButton == PointerEventData.InputButton.Right ? 2 : 1);
+    }
+
+    public void OnPointerUp(PointerEventData eventData)
+    {
+        if (eventData.button == heldButton)
+            StopPointerHold();
+    }
+
+    public void OnPointerExit(PointerEventData eventData) => StopPointerHold();
+
+    private void StopPointerHold()
+    {
+        if (pointerInput)
+            pointerInput.EndPointerHold(this);
+        pointerInput = null;
     }
 
     public void Click()

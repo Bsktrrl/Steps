@@ -841,6 +841,7 @@ public class SettingData
     public int currentFreeCamSpeed = DefaultFreeCamSpeed;
     public int currentFreeCamSensitivity = DefaultFreeCamSensitivity;
     public bool disableGuidePopups;
+    public VideoSettings video;
 
     //Audio
     [Header("Volume Parameters")]

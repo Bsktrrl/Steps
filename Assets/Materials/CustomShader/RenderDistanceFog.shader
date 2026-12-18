@@ -20,6 +20,7 @@ Shader "Hidden/Steps/RenderDistanceFog"
 
             TEXTURE2D(_CustomDepthTexture);
             float2 _FogRange;
+            float3 _FogOffset;
             half3 _Zenith, _Horizon, _Nadir;
 
             float4 Vert(uint vertexID : SV_VertexID) : SV_POSITION
@@ -40,9 +41,9 @@ Shader "Hidden/Steps/RenderDistanceFog"
 
                 // Eye depth alone leaves visible corners on a wide screen.
                 float3 ray = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP) - _WorldSpaceCameraPos;
-                float distanceToCamera = length(ray);
-                half fade = smoothstep(_FogRange.x, _FogRange.y, distanceToCamera);
-                half elevation = ray.y / max(distanceToCamera, 0.0001);
+                // Only the fade follows the eased center. The sky stays aligned with the view.
+                half fade = smoothstep(_FogRange.x, _FogRange.y, length(ray - _FogOffset));
+                half elevation = ray.y * rsqrt(max(dot(ray, ray), 1e-8));
                 half3 pole = elevation > 0 ? _Zenith : _Nadir;
                 return half4(lerp(_Horizon, pole, abs(elevation)), fade);
             }

@@ -127,11 +127,12 @@ public class UI_PulsatingMotion_WhenSelected : MonoBehaviour, ISelectHandler, ID
     {
         for (int i = 1; i < rt.Count; i++)
         {
-            rt[i].localScale = Vector2.one;
+            rt[i].localScale = Vector3.one;
             rt[i].gameObject.SetActive(false);
         }
 
-        rt[0].localScale = Vector2.one;
+        // A zero Z scale makes TMP glyphs render as solid rectangles on inactive rows.
+        rt[0].localScale = Vector3.one;
 
         //rt[0].gameObject.SetActive(true);
 

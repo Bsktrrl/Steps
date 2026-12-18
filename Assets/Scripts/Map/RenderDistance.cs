@@ -17,7 +17,11 @@ public sealed class RenderDistance : MonoBehaviour
 
     [Range(0, 100), InspectorName("Fog Blend (%)")]
     [Tooltip("Percentage of the radius used for fading. 0 disables the fade, 25 fades the outer quarter, and 100 starts at the camera.")]
-    public int fogBlendPercent = 10;
+    public int fogBlendPercent = 25;
+
+    [Range(0f, 0.5f)]
+    [Tooltip("Seconds for the fog to ease into walking steps. Zero follows the camera immediately. Freecam bypasses smoothing.")]
+    public float walkingFogSmoothTime = 0.16f;
 
     [Header("Level of Detail")]
     [InspectorName("Enable LOD Override")]
@@ -58,6 +62,9 @@ public sealed class RenderDistance : MonoBehaviour
     private int exemptLayers;
     private float appliedRadius;
     private FogPass fogPass;
+    private Vector3 fogCenter;
+    private Vector3 fogVelocity;
+    private bool hasFogCenter;
 
     private float? previousLODBias;
     private UniversalRenderPipelineAsset shadowPipeline;
@@ -74,6 +81,30 @@ public sealed class RenderDistance : MonoBehaviour
             "Player_Front", "Player_Back", "Player_Left", "Player_Right");
         RenderPipelineManager.beginCameraRendering += BeforeCamera;
         RenderPipelineManager.endCameraRendering += AfterCamera;
+        DataManager.Action_dataHasLoaded += LoadVideoSettings;
+        VideoOptions.SettingsChanged += LoadVideoSettings;
+        LoadVideoSettings();
+    }
+
+    private void LoadVideoSettings()
+    {
+        var data = DataManager.ExistingInstance;
+        if (!data || data.gameObject.scene != gameObject.scene || data.settingData_StoreList == null)
+            return;
+
+        var video = data.settingData_StoreList.video;
+        // Older saves and scenes with no player override keep their Inspector settings.
+        if (video.diameter == 0)
+            return;
+
+        video = video.OnTicks();
+        diameter = video.diameter;
+        fogBlendPercent = video.fogBlend;
+        lodBias = video.lodBias;
+        shadowDistance = video.shadowDistance;
+        shadowCascades = video.shadowCascades;
+        lightDistance = video.lightDistance;
+        lightFadePercent = video.lightFade;
     }
 
     private void BeforeCamera(ScriptableRenderContext context, Camera camera)
@@ -110,10 +141,16 @@ public sealed class RenderDistance : MonoBehaviour
         if (edgeFog && fogBlendPercent > 0 && cameraData && fogShader && fogShader.isSupported)
         {
             fogPass ??= new FogPass(fogShader);
-            float fadeStart = radius * (1f - Mathf.Min(fogBlendPercent, 100) / 100f);
-            fogPass.SetRange(fadeStart, radius);
+            // Keep the visible part of the damped sphere inside native camera culling.
+            float margin = Mathf.Min(1f, radius * 0.05f);
+            float fadeEnd = radius - margin;
+            float fadeStart = fadeEnd * (1f - Mathf.Min(fogBlendPercent, 100) / 100f);
+            Vector3 offset = UpdateFogCenter(camera.transform.position, margin);
+            fogPass.SetRange(fadeStart, fadeEnd, offset);
             cameraData.scriptableRenderer.EnqueuePass(fogPass);
         }
+        else
+            hasFogCenter = false;
 
         // URP reads these shared settings after beginCameraRendering, before culling.
         if (enableLODOverride)
@@ -133,6 +170,25 @@ public sealed class RenderDistance : MonoBehaviour
 
         if (enableLightDistance)
             ApplyLightDistance(camera.transform.position);
+    }
+
+    private Vector3 UpdateFogCenter(Vector3 position, float margin)
+    {
+        var freeCam = FreeCam.ExistingInstance;
+        if (!hasFogCenter || walkingFogSmoothTime <= 0f || (freeCam && freeCam._isActive) ||
+            (position - fogCenter).sqrMagnitude > 9f)
+        {
+            fogCenter = position;
+            fogVelocity = Vector3.zero;
+            hasFogCenter = true;
+            return Vector3.zero;
+        }
+
+        fogCenter = Vector3.SmoothDamp(fogCenter, position, ref fogVelocity,
+            walkingFogSmoothTime, Mathf.Infinity, Time.unscaledDeltaTime);
+        Vector3 offset = Vector3.ClampMagnitude(fogCenter - position, margin);
+        fogCenter = position + offset;
+        return offset;
     }
 
     /// <summary>Call after spawning new lights. Inactive scene lights are already cached.</summary>
@@ -225,12 +281,15 @@ public sealed class RenderDistance : MonoBehaviour
         target = null;
         cameraData = null;
         appliedRadius = 0f;
+        hasFogCenter = false;
     }
 
     private void OnDisable()
     {
         RenderPipelineManager.beginCameraRendering -= BeforeCamera;
         RenderPipelineManager.endCameraRendering -= AfterCamera;
+        DataManager.Action_dataHasLoaded -= LoadVideoSettings;
+        VideoOptions.SettingsChanged -= LoadVideoSettings;
         RestoreCamera();
         pointLights = null;
         fogPass?.Dispose();
@@ -241,6 +300,7 @@ public sealed class RenderDistance : MonoBehaviour
     private sealed class FogPass : ScriptableRenderPass
     {
         private static readonly int FogRange = Shader.PropertyToID("_FogRange");
+        private static readonly int FogOffset = Shader.PropertyToID("_FogOffset");
         private readonly Material material;
 
         public FogPass(Shader shader)
@@ -258,8 +318,11 @@ public sealed class RenderDistance : MonoBehaviour
             material.SetColor("_Nadir", SkyColor("_Color3"));
         }
 
-        public void SetRange(float start, float end) =>
+        public void SetRange(float start, float end, Vector3 offset)
+        {
             material.SetVector(FogRange, new Vector4(start, end, 0f, 0f));
+            material.SetVector(FogOffset, offset);
+        }
 
         public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
         {
