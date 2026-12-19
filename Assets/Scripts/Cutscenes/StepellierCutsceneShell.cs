@@ -1,8 +1,42 @@
+using System.Collections;
 using UnityEngine;
 
 public class StepellierCutsceneShell : MonoBehaviour
 {
     private const CutscenesTriggerPoints Showcase = CutscenesTriggerPoints.Tutorial_GlueplantShowcase;
+    private const float TeleportDuration = 0.2f;
+    [SerializeField] private RuntimeAnimatorController teleportController;
+    private Animator teleportAnimator;
+    private RuntimeAnimatorController dialogueController;
+
+    public void TeleportAway()
+    {
+        if (!isActiveAndEnabled) return;
+
+        if (CutSceneManager.Playing)
+            CutSceneManager.Instance.WaitForFunctionCompletion(() => !this || !isActiveAndEnabled);
+        StartCoroutine(DisappearAfterTeleport());
+    }
+
+    private IEnumerator DisappearAfterTeleport()
+    {
+        teleportAnimator = GetComponentInChildren<Animator>();
+        if (teleportAnimator && teleportController)
+        {
+            dialogueController = teleportAnimator.runtimeAnimatorController;
+            teleportAnimator.runtimeAnimatorController = teleportController;
+        }
+        yield return HUBTutorial.PlayStepellierDespawnEffect(teleportAnimator, TeleportDuration);
+        gameObject.SetActive(false);
+    }
+
+    private void OnDisable()
+    {
+        if (teleportAnimator && teleportController)
+            teleportAnimator.runtimeAnimatorController = dialogueController;
+        teleportAnimator = null;
+        dialogueController = null;
+    }
 
     private void Awake()
     {

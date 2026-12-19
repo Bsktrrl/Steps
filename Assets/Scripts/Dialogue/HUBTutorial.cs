@@ -438,16 +438,20 @@ public class HUBTutorial : Singleton<HUBTutorial>
         SFX_Respawn.Instance.PlayRespawnSound();
 
     }
-    IEnumerator DespawnStepellier_Delay(float waitTime)
+    internal static IEnumerator PlayStepellierDespawnEffect(Animator animator, float duration)
     {
-        stepellier_Animator.SetTrigger(AnimationManager.Instance.effect_Teleport);
+        if (animator) animator.SetTrigger(AnimationManager.Instance.effect_Teleport);
 
-        yield return new WaitForSecondsRealtime(waitTime / 2);
+        yield return new WaitForSecondsRealtime(duration / 2f);
 
         SFX_Respawn.Instance.PlayRespawnSound();
 
-        yield return new WaitForSecondsRealtime(waitTime / 2);
+        yield return new WaitForSecondsRealtime(duration / 2f);
+    }
 
+    IEnumerator DespawnStepellier_Delay(float waitTime)
+    {
+        yield return PlayStepellierDespawnEffect(stepellier_Animator, waitTime);
         HideStepellier();
 
         stepellier_Object.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);

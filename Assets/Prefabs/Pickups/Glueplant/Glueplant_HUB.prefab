@@ -412,10 +412,20 @@ PrefabInstance:
       propertyPath: m_Name
       value: Glueplant_Quartz
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 9684893586a0ca549b4ec35c9e537bd0, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9684893586a0ca549b4ec35c9e537bd0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 719351750201}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9684893586a0ca549b4ec35c9e537bd0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 719351750202}
   m_SourcePrefab: {fileID: 100100000, guid: 9684893586a0ca549b4ec35c9e537bd0, type: 3}
 --- !u!1 &232803160674848776 stripped
 GameObject:
@@ -906,6 +916,47 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   hintObject: {fileID: 4649884967167634284}
+--- !u!95 &719351750201
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 232803160674848776}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: c593eca2d35dbc44b8547321050a3925, type: 2}
+  m_CullingMode: 1
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &719351750202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 232803160674848776}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d8f57320bef71a41a0571f49c22a859, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  PS: {fileID: 719351750203}
+  region: 0
+  onlyIdle: 0
+--- !u!198 &719351750203 stripped
+ParticleSystem:
+  m_CorrespondingSourceObject: {fileID: 4432456190939503906, guid: b350c77698839624a9bfe5a34e5af802, type: 3}
+  m_PrefabInstance: {fileID: 6999961064725273906}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &8442266841243993438
 PrefabInstance:
   m_ObjectHideFlags: 0

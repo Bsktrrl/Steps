@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -42,6 +43,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private CutScenes current;
     private readonly HashSet<CutScenes> failed = new();
     private readonly List<IEnumerator> tracks = new();
+    private List<Func<bool>> functionCompletionChecks;
 
     private void Awake() => RegisterSceneInstance();
     private void OnEnable()
@@ -146,7 +148,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
 
     private IEnumerator Sequence()
     {
-        ValidateScene(current);
+        ValidateScene(current, validateDialogue: false);
         // Build a fresh runtime list without modifying the authored prefab or scene.
         runtimeEntities.Clear();
         runtimeEntities.Add(player.gameObject);
@@ -227,7 +229,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             float start = Time.time;
             var camera = segment.cutSceneCameraMovement;
             // Resolve before starting concurrent dialogue, even for delayed camera moves.
-            if (HasCamera(camera) || (camera != null && camera.waitTimeAfter > 0f))
+            if (camera != null && (HasCamera(camera) || camera.waitTime_Camera > 0f))
                 tracks.Add(CameraTrack(camera, camera.EndForRow(dialogueEndRow), start));
             dialogueEndRow = 0;
             var actors = new HashSet<GameObject>();
@@ -237,13 +239,20 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
                 if (actors.Add(actor)) tracks.Add(Path(segment, actor, start));
             }
             var dialogue = segment.cutsceneDialogue;
-            if (dialogue != null && dialogue.dialogueSegmentNo > 0)
-                tracks.Add(Dialogue(dialogue, start));
+            IEnumerator dialogueTrack = null;
+            if (speaker && dialogue != null && dialogue.CanStart(speaker.dialogueInfo.dialogueSegments))
+            {
+                dialogueTrack = Dialogue(dialogue, start);
+                tracks.Add(dialogueTrack);
+            }
             if (segment.sound != null && (segment.sound.clip || segment.sound.waitForStop > 0f ||
                 segment.sound.waitForCompletion))
                 tracks.Add(PlaySound(segment.sound, start));
-            foreach (var call in segment.functionCall_List) tracks.Add(InvokeAt(call, start));
+            foreach (var call in segment.functionCall_List) tracks.Add(InvokeAt(call, start, dialogueTrack));
             while (AdvanceTracks(tracks)) yield return null;
+
+            float nextSegmentAt = Time.time + segment.waitTimeAfter;
+            while (Time.time < nextSegmentAt) yield return null;
         }
 
         foreach (var frame in Fade(0, 1)) yield return frame;
@@ -424,7 +433,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
                 soundEndTime = stop;
             }
         }
-        if (sound.waitForCompletion)
+        if (sound.waitForCompletion || sound.waitForStop > 0f)
             while (cutsceneSound && cutsceneSound.isPlaying) yield return null;
     }
 
@@ -438,14 +447,13 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private IEnumerator CameraTrack(CutSceneCameraMovement c, CutSceneCamera target, float start)
     {
         while (Time.time < start + c.waitTime_Camera) yield return null;
-        if (HasCamera(c) && !c.startCameraPosRotFromLast) SetPose(c.cutsceneCameraStart);
+        if (!HasCamera(c)) yield break;
+        if (!c.startCameraPosRotFromLast) SetPose(c.cutsceneCameraStart);
         if (c.cameraSpeed > 0f)
         {
             var motion = MoveCamera(c, target);
             while (motion.MoveNext()) yield return null;
         }
-        float resumeAt = Time.time + c.waitTimeAfter;
-        while (Time.time < resumeAt) yield return null;
     }
 
     private IEnumerator MoveCamera(CutSceneCameraMovement c, CutSceneCamera target)
@@ -548,10 +556,39 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         }
     }
 
-    private static IEnumerator InvokeAt(FunctionCall call, float start)
+    // Call from a UnityEvent listener that starts asynchronous work.
+    public void WaitForFunctionCompletion(Func<bool> isComplete)
     {
+        if (isComplete == null) throw new ArgumentNullException(nameof(isComplete));
+        if (functionCompletionChecks == null)
+            throw new InvalidOperationException("Register completion while the cutscene function is being invoked.");
+        functionCompletionChecks.Add(isComplete);
+    }
+
+    private IEnumerator InvokeAt(FunctionCall call, float start, IEnumerator dialogueTrack)
+    {
+        if (call.waitForDialogue && dialogueTrack != null)
+        {
+            while (tracks.Contains(dialogueTrack)) yield return null;
+            start = Time.time;
+        }
         while (Time.time < start + call.waitTime_Script) yield return null;
-        call.functionToActivate?.Invoke();
+        var completionChecks = new List<Func<bool>>();
+        functionCompletionChecks = completionChecks;
+        try
+        {
+            call.functionToActivate?.Invoke();
+        }
+        finally
+        {
+            functionCompletionChecks = null;
+        }
+
+        while (completionChecks.Count > 0)
+        {
+            completionChecks.RemoveAll(isComplete => isComplete());
+            if (completionChecks.Count > 0) yield return null;
+        }
     }
 
     [ContextMenu("Validate cutscenes")]
@@ -567,7 +604,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         Debug.Log($"Validated {keys.Count} cutscene definitions.", this);
     }
 
-    internal static void ValidateScene(CutScenes scene)
+    internal static void ValidateScene(CutScenes scene, bool validateDialogue = true)
     {
         var key = scene.TriggerPoint_ToStartCutscene;
         if (key == CutscenesTriggerPoints.None || scene.cutsceneSegmentList.Count == 0)
@@ -583,12 +620,10 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
                     !scene.moveableEntitiesInCutScene[index - 1])
                     throw new InvalidOperationException($"{key} has no entity at slot {index}.");
             }
-            int row = segment.cutsceneDialogue?.dialogueSegmentNo ?? 0;
-            if (row == 0) continue;
-            if (!scene.cutsceneDocument_ToUseInCutscene)
-                throw new InvalidOperationException($"{key} needs a dialogue document.");
+            if (!validateDialogue || !scene.cutsceneDocument_ToUseInCutscene ||
+                segment.cutsceneDialogue == null || segment.cutsceneDialogue.speakerName == NPCs.None) continue;
             lines ??= scene.cutsceneDocument_ToUseInCutscene.text.TrimEnd('\r', '\n').Split('\n');
-            ValidateRows(lines, row);
+            ValidateRows(lines, segment.cutsceneDialogue.dialogueSegmentNo + 1);
         }
     }
 
@@ -605,7 +640,6 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             if (i < row || ended) continue;
             if (i == row && string.IsNullOrWhiteSpace(cells[4]))
                 throw new InvalidOperationException($"Missing E marker at dialogue index {row}.");
-            if (i > row && !string.IsNullOrWhiteSpace(cells[4])) break;
             ended = !string.IsNullOrWhiteSpace(cells[5]);
         }
         if (!ended) throw new InvalidOperationException($"Missing F marker after dialogue index {row}.");
@@ -613,20 +647,22 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
 
     private void PrepareDialogue()
     {
+        var sheet = current.cutsceneDocument_ToUseInCutscene;
+        if (!sheet) return;
         foreach (var segment in current.cutsceneSegmentList)
         {
-            int row = segment.cutsceneDialogue?.dialogueSegmentNo ?? 0;
-            if (row <= 0) continue;
-            if (!speaker)
+            if (segment.cutsceneDialogue == null || segment.cutsceneDialogue.speakerName == NPCs.None ||
+                segment.cutsceneDialogue.dialogueSegmentNo < 0) continue;
+
+            var host = new GameObject("Cutscene dialogue");
+            host.SetActive(false);
+            var reader = host.AddComponent<Interactable_NPC>();
+            if (reader.LoadCutscene(sheet))
             {
-                var sheet = current.cutsceneDocument_ToUseInCutscene;
-                if (!sheet) throw new InvalidOperationException("Missing cutscene CSV.");
-                var host = new GameObject("Cutscene dialogue");
-                host.SetActive(false);
-                speaker = host.AddComponent<Interactable_NPC>();
-                speaker.LoadCutscene(sheet);
+                speaker = reader;
                 host.SetActive(true);
             }
+            else Destroy(host);
             return;
         }
     }
@@ -639,7 +675,8 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             Debug.LogWarning($"Cutscene dialogue {line.dialogueSegmentNo}: {actor.name} needs an active scene NPC and Animator for dialogue animations.", actor);
         // A prefab asset can provide a name, but must never receive runtime interaction state.
         bool hasActor = actor && actor.gameObject.scene.IsValid();
-        speaker.ShowCutsceneRow(line.dialogueSegmentNo - 1, actor ? actor.characterName : line.speakerName,
+        var name = actor && actor.characterName != NPCs.None ? actor.characterName : line.speakerName;
+        speaker.ShowCutsceneRow(line.dialogueSegmentNo, name,
             hasActor ? actor : null);
         while (speaker && speaker.isInteracting)
         {
@@ -677,6 +714,9 @@ public class CutScenes
 [Serializable]
 public class CutSceneSegment
 {
+    [Min(0f), Tooltip("Seconds to wait after every operation in this segment has finished.")]
+    public float waitTimeAfter;
+
     [Header("Camera")]
     public CutSceneCameraMovement cutSceneCameraMovement = new();
 
@@ -699,8 +739,8 @@ public class CutsceneSound
     [Tooltip("Replaces the current cutscene sound when playback starts. Leave empty to keep it playing.")]
     public AudioClip clip;
     [Min(0f), Tooltip("Delay before starting a new clip. Ignored if Clip is empty.")] public float waitTime;
-    [Min(0f), Tooltip("Stop after this many seconds from clip start, or from segment start if Clip is empty. Zero schedules no stop.")] public float waitForStop;
-    [Tooltip("Keep this segment open until playback ends. Otherwise audio can continue across segments.")]
+    [Min(0f), Tooltip("Stop after this many seconds from clip start, or from segment start if Clip is empty. The segment waits for that stop. Zero schedules no stop.")] public float waitForStop;
+    [Tooltip("Wait until playback ends even without a scheduled stop. Leave off for audio that should continue across segments.")]
     public bool waitForCompletion;
 }
 
@@ -708,8 +748,6 @@ public class CutsceneSound
 public class CutSceneCameraMovement
 {
     public float waitTime_Camera;
-    [Min(0f), Tooltip("Seconds to hold the final camera pose before the next segment can start.")]
-    public float waitTimeAfter;
     [Tooltip("Accelerate smoothly from rest.")] public bool smoothStart;
     [Tooltip("Slow smoothly to a stop at the destination.")] public bool smoothEnd;
     public bool startCameraPosRotFromLast;
@@ -781,17 +819,35 @@ public class CutsceneEntitySpawn
 public class CutsceneDialogue
 {
     public float waitTime_Dialogue;
-    [Tooltip("Column A index starting at 1. Leave 0 for no dialogue.")] public int dialogueSegmentNo;
-    [Tooltip("Fallback name and color for lines without a scene actor.")]
+    [Min(0), Tooltip("Zero-based dialogue row. 0 is the first data row below the CSV header.")]
+    public int dialogueSegmentNo;
+    [Tooltip("Select a speaker to enable dialogue. Provides the display name when Actor has no name.")]
     public NPCs speakerName;
     [Tooltip("Drag the speaking NPC from the scene here. Its character name, color and Animator take priority over Speaker Name.")]
     public Interactable_NPC actor;
+
+    internal bool CanStart(IReadOnlyList<DialogueSegment> rows)
+    {
+        int index = dialogueSegmentNo;
+        if (speakerName == NPCs.None || index < 0 || index >= rows.Count || !rows[index].firstSegment ||
+            !rows[index].languageDialogueList.Any(text => !string.IsNullOrWhiteSpace(text)))
+            return false;
+
+        // E marks a valid entry point. Once started, only F ends the dialogue.
+        for (int i = index; i < rows.Count; i++)
+            if (rows[i].lastSegment) return true;
+
+        return false;
+    }
 }
 
 [Serializable]
 public class FunctionCall
 {
     public float waitTime_Script;
+    [Tooltip("Start this call's delay after the player closes this segment's dialogue.")]
+    public bool waitForDialogue;
+    [Tooltip("Synchronous listeners finish on return. Listeners that start asynchronous work can register a completion check with CutSceneManager.")]
     public UnityEvent functionToActivate = new UnityEvent();
 }
 

@@ -59,13 +59,20 @@ public class Interactable_NPC : MonoBehaviour
 
     internal bool CutsceneSpeaker { get; private set; }
     internal bool InvalidCutsceneLink { get; private set; }
-    private int cutsceneStart;
 
-    internal void LoadCutscene(TextAsset sheet)
+    internal bool LoadCutscene(TextAsset sheet)
     {
+        var rows = sheet.text.TrimEnd('\r', '\n').Split('\n');
+        if (rows.Any(row => row.Count(character => character == ';') != columns - 1))
+        {
+            Debug.LogWarning($"Skipping cutscene dialogue in {sheet.name}. Each CSV row needs {columns} columns.", sheet);
+            return false;
+        }
+
         CutsceneSpeaker = true;
         dialogueSheet = sheet;
         ReadExcelSheet();
+        return true;
     }
 
     internal void ShowCutsceneRow(int index, NPCs name, Interactable_NPC actor)
@@ -74,7 +81,8 @@ public class Interactable_NPC : MonoBehaviour
         characterName = dialogueInfo.npcName = name;
         ui.BindCutsceneSpeaker(this, actor);
         ui.segmentTotal = dialogueInfo.dialogueSegments.Count - 1;
-        ui.currentSegement = segmentIndex = cutsceneStart = index;
+        ui.currentSegement = segmentIndex = index;
+        InvalidCutsceneLink = false;
         lastDialogueInputFrame = Time.frameCount;
         SetupDialogueDisplay(index, characterName);
     }
@@ -559,7 +567,8 @@ public class Interactable_NPC : MonoBehaviour
         if (dialogueSheet == null) return;
 
         //Separate Excel Sheet into a string[] by its ";"
-        string[] excelData = dialogueSheet.text.Split(new string[] { ";", "\n" }, StringSplitOptions.None);
+        string sheetText = CutsceneSpeaker ? dialogueSheet.text.TrimEnd('\r', '\n') : dialogueSheet.text;
+        string[] excelData = sheetText.Split(new string[] { ";", "\n" }, StringSplitOptions.None);
 
         // Calculate the size of the Excel table
         int excelTableSize = (excelData.Length / columns - 1) - 0;
@@ -597,13 +606,15 @@ public class Interactable_NPC : MonoBehaviour
             #region Is first and last segment
 
             //First Segment
-            if (excelData[columns * (i + startRow - 1) + 4] != "")
+            if (CutsceneSpeaker ? !string.IsNullOrWhiteSpace(excelData[columns * (i + startRow - 1) + 4])
+                : excelData[columns * (i + startRow - 1) + 4] != "")
                 dialogueInfo.dialogueSegments[i].firstSegment = true;
             else
                 dialogueInfo.dialogueSegments[i].firstSegment = false;
 
             //Last Segment
-            if (excelData[columns * (i + startRow - 1) + 5] != "")
+            if (CutsceneSpeaker ? !string.IsNullOrWhiteSpace(excelData[columns * (i + startRow - 1) + 5])
+                : excelData[columns * (i + startRow - 1) + 5] != "")
                 dialogueInfo.dialogueSegments[i].lastSegment = true;
             else
                 dialogueInfo.dialogueSegments[i].lastSegment = false;
@@ -1237,8 +1248,7 @@ public class Interactable_NPC : MonoBehaviour
         var performer = CutsceneSpeaker ? DialogueManager.Instance.npcObject : this;
         if (performer) performer.CancelFacialAnimationSequence();
 
-        if (CutsceneSpeaker && (index < 0 || index >= dialogueInfo.dialogueSegments.Count ||
-            (index != cutsceneStart && dialogueInfo.dialogueSegments[index].firstSegment)))
+        if (CutsceneSpeaker && (index < 0 || index >= dialogueInfo.dialogueSegments.Count))
         {
             Debug.LogError($"Invalid cutscene dialogue link to index {index + 1}. Check E/F markers and option links.");
             InvalidCutsceneLink = true;

@@ -103,14 +103,14 @@ public class DialogueManager : Singleton<DialogueManager>
             StartDialogue();
         }
 
-        if (!isFirstTimeDialogue)
+        if (cutsceneReader || isFirstTimeDialogue)
         {
-            isFirstTimeDialogue = true;
-            StartCoroutine(DialogueTextApperance_Delay(npc, dialogueText, languageSection, npcObject));
+            ShowDialogueText(npc, dialogueText, languageSection);
         }
         else
         {
-            ShowDialogueText(npc, dialogueText, languageSection);
+            isFirstTimeDialogue = true;
+            StartCoroutine(DialogueTextApperance_Delay(npc, dialogueText, languageSection, npcObject));
         }
     }
     IEnumerator DialogueTextApperance_Delay(NPCs npc, string dialogueText, LanguageOptions languageSection, Interactable_NPC speaker)

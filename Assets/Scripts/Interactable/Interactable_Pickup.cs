@@ -28,6 +28,9 @@ public class Interactable_Pickup : MonoBehaviour
     public GlueplantType glueplantType;
 
     internal bool IsNumberedPickup => !goal && (itemReceived != Items.None || abilityReceived != Abilities.None);
+    private bool KeepGlueplantVisible => mapManager
+        ? mapManager.levelName == LevelNames.HUB
+        : glueplantType == GlueplantType.HUB;
 
     [Header("Glueplant Versions")]
     [SerializeField] GameObject glueplant;
@@ -47,11 +50,11 @@ public class Interactable_Pickup : MonoBehaviour
 
     private void OnEnable()
     {
-        DataManager.Action_dataHasLoaded += HideGlueplant;
+        DataManager.Action_dataHasLoaded += RefreshGlueplantVisuals;
     }
     private void OnDisable()
     {
-        DataManager.Action_dataHasLoaded -= HideGlueplant;
+        DataManager.Action_dataHasLoaded -= RefreshGlueplantVisuals;
     }
 
 
@@ -127,17 +130,18 @@ public class Interactable_Pickup : MonoBehaviour
 
         Action_goalReached_Early?.Invoke();
         PlayPickupSound();
-        HideGlueplant();
+        RefreshGlueplantVisuals();
 
         //PlayGlueplantEffect
-        if (gameObject.GetComponent<PickupAndSmokeScript>() && gameObject.GetComponent<PickupAndSmokeScript>().gatherEffectObject)
+        if (TryGetComponent(out PickupAndSmokeScript effects) && effects.gatherEffectObject)
         {
-            gameObject.GetComponent<PickupAndSmokeScript>().gatherEffectObject.SetActive(true);
-            gameObject.GetComponent<PickupAndSmokeScript>().gatherEffectObject.GetComponent<ParticleSystem>().Play();
+            effects.gatherEffectObject.SetActive(true);
+            effects.gatherEffectObject.GetComponent<ParticleSystem>().Play();
 
             yield return new WaitForSeconds(0.05f);
 
-            gameObject.GetComponent<PickupAndSmokeScript>().glueplantObject.SetActive(false);
+            if (!KeepGlueplantVisible && effects.glueplantObject)
+                effects.glueplantObject.SetActive(false);
         }
 
         yield return new WaitForSeconds(waitTime);
@@ -405,29 +409,15 @@ public class Interactable_Pickup : MonoBehaviour
 
     //--------------------
 
-    void HideGlueplant()
+    void RefreshGlueplantVisuals()
     {
-        if (goal)
-        {
-            if (mapManager.levelName == LevelNames.HUB)
-            {
-                glueplant.SetActive(true);
-                glueplantPicked.SetActive(false);
+        if (!goal) return;
 
-                return;
-            }
-
-            if (mapManager && mapManager.mapInfo_ToSave != null && mapManager.mapInfo_ToSave.isCompleted)
-            {
-                glueplant.SetActive(false);
-                glueplantPicked.SetActive(true);
-            }
-            else
-            {
-                glueplant.SetActive(true);
-                glueplantPicked.SetActive(false);
-            }
-        }
+        if (!mapManager) mapManager = MapManager.Instance;
+        bool showPicked = !KeepGlueplantVisible && mapManager &&
+            mapManager.mapInfo_ToSave?.isCompleted == true;
+        if (glueplant) glueplant.SetActive(!showPicked);
+        if (glueplantPicked) glueplantPicked.SetActive(showPicked);
     }
 
 
