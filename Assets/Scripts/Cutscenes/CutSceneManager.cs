@@ -26,6 +26,7 @@ public class CutScenes
 
     public List<GameObject> moveableEntitiesInCutScene;
 
+    public List<CutSceneSegment> cutsceneSegmentList = new List<CutSceneSegment>();
 }
 
 [Serializable]
@@ -41,13 +42,15 @@ public class CutSceneSegment
     public CutsceneDialogue cutsceneDialogue;
 
     [Header("Script")]
-    public FunctionCall functionCall;
+    public List<FunctionCall> functionCall_List = new List<FunctionCall>();
 }
 
 [Serializable]
 public class CutSceneCameraMovement
 {
     public float waitTime_Camera;
+    public bool startCameraPosRotFromLast;
+    public float cameraSpeed;
     public CutSceneCamera cutsceneCameraStart;
     public CutSceneCamera cutsceneCameraEnd;
 }
@@ -62,7 +65,9 @@ public class CutSceneCamera
 [Serializable]
 public class CharacterMovement
 {
+    public int moveableEntity;
     public float waitTime_Movement;
+    public Vector3 spawnLocation;
     public CharacterMovementDirections characterMovement;
     public CharacterTurnDirections characterTurn;
 }
