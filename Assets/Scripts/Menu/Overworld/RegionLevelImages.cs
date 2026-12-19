@@ -59,13 +59,17 @@ public class RegionLevelImages : MonoBehaviour
 
     private void OnEnable()
     {
-        
         RememberCurrentlySelectedUIElement.Action_ChangedSelectedUIElement += SetImages;
+        MenuLevelInfo.menuLevelInfo_hasLoaded += SetImages;
+        NewGameButton.Action_PressNewGameButton += SetImages;
         CancelPauseMenuByButtonPress.Action_BackButton_IsPressed += HideAllImages_Delay;
+        SetImages();
     }
     private void OnDisable()
     {
         RememberCurrentlySelectedUIElement.Action_ChangedSelectedUIElement -= SetImages;
+        MenuLevelInfo.menuLevelInfo_hasLoaded -= SetImages;
+        NewGameButton.Action_PressNewGameButton -= SetImages;
         CancelPauseMenuByButtonPress.Action_BackButton_IsPressed -= HideAllImages_Delay;
     }
 
@@ -75,18 +79,21 @@ public class RegionLevelImages : MonoBehaviour
 
     void SetImages()
     {
-        var menu = MainMenuManager.Instance;
-        if (!menu)
-            return;
-
-        if (RememberCurrentlySelectedUIElement.Instance.currentSelectedUIElement && RememberCurrentlySelectedUIElement.Instance.currentSelectedUIElement.GetComponent<Button_ToPress>())
-        {
-            menu.subMenuState = RememberCurrentlySelectedUIElement.Instance.currentSelectedUIElement.GetComponent<Button_ToPress>().newMenuState;
-        }
-
         HideAllImages();
 
-        switch (menu.subMenuState)
+        var menu = MainMenuManager.Instance;
+        var selection = RememberCurrentlySelectedUIElement.ExistingInstance;
+        var selected = selection ? selection.currentSelectedUIElement : null;
+        if (!menu || !menu.regionSelectMenu || !selected || !selected.activeInHierarchy ||
+            !selected.transform.IsChildOf(menu.regionSelectMenu.transform) ||
+            !selected.TryGetComponent(out Button_ToPress button))
+            return;
+
+        menu.subMenuState = button.newMenuState;
+        if (selected.TryGetComponent(out RegionLocked regionLock) && !regionLock.CheckIfCanBePlayed())
+            return;
+
+        switch (button.newMenuState)
         {
             case MenuState.RegionMenu_Water:
                 image_Level_1.sprite = sprite_Rivergreen_lv_1;
