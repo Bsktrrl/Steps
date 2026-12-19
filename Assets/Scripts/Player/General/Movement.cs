@@ -5345,13 +5345,19 @@ public class Movement : Singleton<Movement>
 
     internal const float DefaultWalkSpeed = 5f;
 
-    internal float GetCutsceneWalkSpeed()
+    internal BlockInfo GetCutsceneGroundBlock()
     {
         // A scripted spawn can leave blockStandingOn pointing to the pre-cutscene tile.
-        if (TryGetBlockUnder(transform.position, Vector3.down, StandingBlockProbeDistance, out var block, out _) &&
-            TryGetBlockInfo(block, out var info))
+        return TryGetBlockUnder(transform.position, Vector3.down, StandingBlockProbeDistance, out var block, out _) &&
+            TryGetBlockInfo(block, out var info) ? info : null;
+    }
+
+    internal float GetCutsceneWalkSpeed(out BlockInfo groundBlock)
+    {
+        groundBlock = GetCutsceneGroundBlock();
+        if (groundBlock)
         {
-            float speed = info.GetMovementSpeed();
+            float speed = groundBlock.GetMovementSpeed();
             if (speed > 0f && !float.IsInfinity(speed)) return speed;
         }
         return DefaultWalkSpeed;

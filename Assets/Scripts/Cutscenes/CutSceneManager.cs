@@ -23,6 +23,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private EnviromentalSound_3D environment;
     private FreeCam.TransformHome listenerHome;
     private AudioSource cutsceneSound;
+    private Player_StepSound playerStepSound;
     private double soundEndTime;
     private float listenerVolume;
     private bool fadingAudio;
@@ -169,6 +170,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         foreach (var frame in Fade(0, 1)) yield return frame;
 
         var root = MapManager.SpawnedPlayer ? MapManager.SpawnedPlayer : player.gameObject;
+        playerStepSound = root.GetComponentInChildren<Player_StepSound>();
         stepsDisplay = root.GetComponentInChildren<StepsDisplay>(true);
         abilityDisplay = root.GetComponentInChildren<Player_AbilityButtonDisplay>(true);
         if (stepsDisplay) stepsDisplay.SetCutsceneHidden(true);
@@ -377,6 +379,8 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
 
     private void RestoreAudio()
     {
+        if (playerStepSound) playerStepSound.StopCutsceneSteps();
+        playerStepSound = null;
         if (cutsceneSound)
         {
             cutsceneSound.Stop();
@@ -524,7 +528,8 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
                 if (step != CharacterMovementDirections.Forward) Face(direction);
                 if (step is CharacterMovementDirections.TurnLeft or CharacterMovementDirections.TurnRight
                     or CharacterMovementDirections.TurnAround) continue;
-                float speed = movement ? movement.GetCutsceneWalkSpeed() : Movement.DefaultWalkSpeed;
+                BlockInfo startBlock = null;
+                float speed = movement ? movement.GetCutsceneWalkSpeed(out startBlock) : Movement.DefaultWalkSpeed;
                 if (movement) movement.AnimateCutsceneStep();
                 var destination = actor.transform.position + direction;
                 // Show the landing frame before the next action can turn or start another step.
@@ -535,6 +540,8 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
                 }
                 while (actor.transform.position != destination);
                 actor.transform.position = destination;
+                if (movement && movement == player && playerStepSound)
+                    playerStepSound.PlayCutsceneStep(startBlock, movement.GetCutsceneGroundBlock());
                 float resumeAt = Time.time + move.stepWait;
                 while (Time.time < resumeAt) yield return null;
             }

@@ -20,6 +20,7 @@ public class Player_StepSound : Singleton<Player_StepSound>
         new List<BlockStepSoundSet_WithSameElementVariant>();
 
     private readonly List<AudioSource> stepSound_AudioSources = new List<AudioSource>();
+    private readonly List<AudioSource> cutsceneStepSources = new List<AudioSource>();
 
     private readonly Dictionary<BlockElement, BlockStepSoundSet> soundLookup =
         new Dictionary<BlockElement, BlockStepSoundSet>();
@@ -28,6 +29,7 @@ public class Player_StepSound : Singleton<Player_StepSound>
         new Dictionary<BlockElement, BlockStepSoundSet_WithSameElementVariant>();
 
     private int nextSourceIndex = 0;
+    private int nextCutsceneSourceIndex;
 
     private BlockElement stepStartedOnElement = BlockElement.None;
     private GameObject stepStartedOnBlock = null;
@@ -39,7 +41,7 @@ public class Player_StepSound : Singleton<Player_StepSound>
     private void Start()
     {
         BuildLookup();
-        CreateAudioSourcePool();
+        CreateAudioSourcePool(stepSound_AudioSources, spatial: false);
     }
 
 
@@ -166,20 +168,24 @@ public class Player_StepSound : Singleton<Player_StepSound>
         }
     }
 
-    private void CreateAudioSourcePool()
+    private void CreateAudioSourcePool(List<AudioSource> sources, bool spatial)
     {
-        stepSound_AudioSources.Clear();
-
         for (int i = 0; i < audioSourcePoolSize; i++)
         {
             AudioSource source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.loop = false;
-            source.spatialBlend = 0f; // 0 = 2D, 1 = 3D. Change if you want 3D footsteps.
+            source.spatialBlend = spatial ? 1f : 0f;
             source.dopplerLevel = 0f;
             source.volume = 1f;
+            if (spatial)
+            {
+                source.rolloffMode = AudioRolloffMode.Linear;
+                source.minDistance = 2f;
+                source.maxDistance = 20f;
+            }
 
-            stepSound_AudioSources.Add(source);
+            sources.Add(source);
         }
     }
 
@@ -208,16 +214,33 @@ public class Player_StepSound : Singleton<Player_StepSound>
         if (currentElement == BlockElement.None)
             return;
 
-        BlockElement previousElement = GetPreviousBlockElement();
+        if (PlaySurfaceStep(currentElement, GetPreviousBlockElement(), stepStartedOnBlock != currentBlock, spatial: false))
+            ClearCachedStepStartBlock();
+    }
 
-        AudioClip[] clipsToPlay = null;
-        AudioMixerGroup mixerGroupToUse = null;
+    internal void PlayCutsceneStep(BlockInfo startBlock, BlockInfo landingBlock)
+    {
+        if (!isActiveAndEnabled || !landingBlock || landingBlock.blockElement == BlockElement.None)
+            return;
+
+        PlaySurfaceStep(landingBlock.blockElement, startBlock ? startBlock.blockElement : BlockElement.None,
+            startBlock != landingBlock, spatial: true);
+    }
+
+    internal void StopCutsceneSteps()
+    {
+        foreach (var source in cutsceneStepSources)
+            source.Stop();
+    }
+
+    private bool PlaySurfaceStep(BlockElement currentElement, BlockElement previousElement, bool changedBlock, bool spatial)
+    {
+        AudioClip[] clipsToPlay;
+        AudioMixerGroup mixerGroupToUse;
 
         if (sameElementVariantLookup.TryGetValue(currentElement, out BlockStepSoundSet_WithSameElementVariant variantSoundSet))
         {
-            bool movedFromSameElement =
-                previousElement == currentElement &&
-                stepStartedOnBlock != currentBlock;
+            bool movedFromSameElement = previousElement == currentElement && changedBlock;
 
             clipsToPlay = movedFromSameElement
                 ? variantSoundSet.moveOn_SameElement_Clips
@@ -232,24 +255,28 @@ public class Player_StepSound : Singleton<Player_StepSound>
         {
             BlockStepSoundSet soundSet = GetSoundSet(currentElement);
             if (soundSet == null)
-                return;
+                return false;
 
             clipsToPlay = soundSet.stepOn_Clips;
             mixerGroupToUse = soundSet.outputMixerGroup;
         }
 
-        PlayStepSound(clipsToPlay, mixerGroupToUse);
-
-        ClearCachedStepStartBlock();
+        PlayStepSound(clipsToPlay, mixerGroupToUse, spatial);
+        return true;
     }
 
-    private void PlayStepSound(AudioClip[] clips, AudioMixerGroup outputMixerGroup)
+    private void PlayStepSound(AudioClip[] clips, AudioMixerGroup outputMixerGroup, bool spatial = false)
     {
         AudioClip clipToPlay = GetRandomClip(clips);
         if (clipToPlay == null)
             return;
 
-        AudioSource source = FindAudioSource();
+        if (spatial && cutsceneStepSources.Count == 0)
+            CreateAudioSourcePool(cutsceneStepSources, spatial: true);
+
+        AudioSource source = spatial
+            ? FindAudioSource(cutsceneStepSources, ref nextCutsceneSourceIndex)
+            : FindAudioSource(stepSound_AudioSources, ref nextSourceIndex);
         if (source == null)
             return;
 
@@ -307,25 +334,25 @@ public class Player_StepSound : Singleton<Player_StepSound>
         return clips != null && clips.Length > 0;
     }
 
-    private AudioSource FindAudioSource()
+    private static AudioSource FindAudioSource(List<AudioSource> sources, ref int nextIndex)
     {
-        int sourceCount = stepSound_AudioSources.Count;
+        int sourceCount = sources.Count;
         if (sourceCount == 0)
             return null;
 
         for (int i = 0; i < sourceCount; i++)
         {
-            int index = (nextSourceIndex + i) % sourceCount;
+            int index = (nextIndex + i) % sourceCount;
 
-            if (!stepSound_AudioSources[index].isPlaying)
+            if (!sources[index].isPlaying)
             {
-                nextSourceIndex = (index + 1) % sourceCount;
-                return stepSound_AudioSources[index];
+                nextIndex = (index + 1) % sourceCount;
+                return sources[index];
             }
         }
 
-        AudioSource fallback = stepSound_AudioSources[nextSourceIndex];
-        nextSourceIndex = (nextSourceIndex + 1) % sourceCount;
+        AudioSource fallback = sources[nextIndex];
+        nextIndex = (nextIndex + 1) % sourceCount;
         return fallback;
     }
 }
