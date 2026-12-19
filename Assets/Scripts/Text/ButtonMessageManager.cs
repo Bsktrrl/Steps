@@ -46,6 +46,12 @@ public class ButtonMessageManager : Singleton<ButtonMessageManager>
 
     private void LateUpdate()
     {
+        if (CutSceneManager.Playing)
+        {
+            HideTalkPrompt();
+            return;
+        }
+
         if (Time.fixedTimeAsDouble != lastTalkCheck &&
             (!ReferenceEquals(talkTarget, null) || Interactable_NPC_ColliderTrigger.HasOverlaps))
             RefreshTalkTarget();
@@ -55,7 +61,7 @@ public class ButtonMessageManager : Singleton<ButtonMessageManager>
     {
         lastTalkCheck = Time.fixedTimeAsDouble;
 
-        if (playerManager && playerManager.npcInteraction)
+        if (CutSceneManager.Playing || (playerManager && playerManager.npcInteraction))
         {
             if (talkTarget)
                 talkTarget.canInteract = false;

@@ -14,6 +14,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     [Min(0)] public float fadeSeconds = 0.45f;
     [Range(0, 0.25f)] public float letterboxHeight = 0.09f;
     public static bool Playing => Instance && Instance.running;
+    public static event Action<CutscenesTriggerPoints> CutsceneCompleted;
 
     private bool running, cameraOwned, movedPlayer;
     public Unity.Cinemachine.CinemachineCamera cutsceneCamera;
@@ -138,6 +139,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         {
             save.CompleteCutscene(key);
             DataPersistanceManager.instance.SaveGame();
+            CutsceneCompleted?.Invoke(key);
         }
     }
 
@@ -206,19 +208,15 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         }
         environment = root.GetComponentInChildren<EnviromentalSound_3D>();
         if (environment) environment.SetCutsceneListener(cutsceneCamera.transform);
-        // The opening pose is visible from the first frame, even when walking starts later.
-        var staged = new HashSet<GameObject>();
-        var stagedMoves = new HashSet<CharacterMovement>();
-        foreach (var move in current.cutsceneSegmentList[0].characterMovementList)
+        // Place actors under black, independently of their movement tracks.
+        foreach (var spawn in current.entitySpawnList)
         {
-            var actor = Actor(move);
-            if (staged.Add(actor))
-            {
-                ApplySpawnPose(actor, move);
-                stagedMoves.Add(move);
-                if (actor == player.gameObject) movedPlayer = true;
-            }
+            var actor = Actor(spawn.moveableEntity);
+            ApplySpawnPose(actor, spawn);
+            if (actor == player.gameObject) movedPlayer = true;
         }
+        foreach (var actor in runtimeEntities)
+            if (actor && !actor.activeSelf) actor.SetActive(true);
         foreach (var frame in Fade(1, 0)) yield return frame;
 
         dialogueEndRow = 0;
@@ -233,8 +231,8 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             var actors = new HashSet<GameObject>();
             foreach (var move in segment.characterMovementList)
             {
-                var actor = Actor(move);
-                if (actors.Add(actor)) tracks.Add(Path(segment, actor, start, stagedMoves));
+                var actor = Actor(move.moveableEntity);
+                if (actors.Add(actor)) tracks.Add(Path(segment, actor, start));
             }
             var dialogue = segment.cutsceneDialogue;
             if (dialogue != null && dialogue.dialogueSegmentNo > 0)
@@ -463,11 +461,10 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         SetPose(target);
     }
 
-    private GameObject Actor(CharacterMovement move)
+    private GameObject Actor(int index)
     {
-        int index = move.moveableEntity;
         if (index < 0 || index >= runtimeEntities.Count || !runtimeEntities[index])
-            throw new InvalidOperationException($"Missing cutscene entity {move.moveableEntity}");
+            throw new InvalidOperationException($"Missing cutscene entity {index}");
         return runtimeEntities[index];
     }
 
@@ -485,10 +482,10 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         };
     }
 
-    private void ApplySpawnPose(GameObject actor, CharacterMovement move)
+    private void ApplySpawnPose(GameObject actor, CutsceneEntitySpawn spawn)
     {
-        if (move.spawnLocation != Vector3.zero) actor.transform.position = move.spawnLocation;
-        var direction = WorldDirection(move.spawnRotation);
+        if (spawn.spawnLocation != Vector3.zero) actor.transform.position = spawn.spawnLocation;
+        var direction = WorldDirection(spawn.spawnRotation);
         if (direction == Vector3.zero) return;
         if (actor == player.gameObject) player.FaceCutsceneDirection(direction);
         else actor.transform.rotation = Quaternion.LookRotation(direction);
@@ -503,7 +500,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         _ => Vector3.zero
     };
 
-    private IEnumerator Path(CutSceneSegment segment, GameObject actor, float start, HashSet<CharacterMovement> stagedMoves)
+    private IEnumerator Path(CutSceneSegment segment, GameObject actor, float start)
     {
         var movement = actor.GetComponent<Movement>();
         void Face(Vector3 dir)
@@ -513,10 +510,9 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         }
         foreach (var move in segment.characterMovementList)
         {
-            if (Actor(move) != actor) continue;
+            if (Actor(move.moveableEntity) != actor) continue;
             while (Time.time < start + move.waitTime_Movement) yield return null;
             if (movement == player) movedPlayer = true;
-            if (!stagedMoves.Remove(move)) ApplySpawnPose(actor, move);
             foreach (var step in move.characterMovement)
             {
                 if (step == CharacterMovementDirections.None) continue;
@@ -665,6 +661,9 @@ public class CutScenes
     [Tooltip("The player is added automatically at runtime as entity 0. Element 0 here is entity 1, Element 1 is entity 2, and so on.")]
     public List<GameObject> moveableEntitiesInCutScene = new();
 
+    [Tooltip("Actor positions and rotations to apply while the opening screen is black.")]
+    public List<CutsceneEntitySpawn> entitySpawnList = new();
+
     public List<CutSceneSegment> cutsceneSegmentList = new List<CutSceneSegment>();
 }
 
@@ -752,15 +751,23 @@ public class CharacterMovement
 {
     [Min(0), Tooltip("0 = spawned player, 1 = first Inspector entity, 2 = second Inspector entity, etc.")]
     public int moveableEntity;
-    [Tooltip("Delay before actions begin. Each actor's first spawn in the opening segment is applied under black.")]
+    [Tooltip("Delay before actions begin.")]
     public float waitTime_Movement;
-    public Vector3 spawnLocation;
-    [Tooltip("World facing before the first action. None keeps the current facing.")]
-    public MovementDirection spawnRotation;
     [Min(0f), Tooltip("Seconds to pause after each one-block step, including the final step. Turns in place are immediate.")]
     public float stepWait;
     [Tooltip("Actions are relative to the current facing. Left turns and walks one block. Turn Left only rotates.")]
     public List<CharacterMovementDirections> characterMovement = new();
+}
+
+[Serializable]
+public class CutsceneEntitySpawn
+{
+    [Min(0), Tooltip("0 = spawned player, 1 = first Inspector entity, 2 = second Inspector entity, etc.")]
+    public int moveableEntity;
+    [Tooltip("World position. Zero keeps the actor's current position.")]
+    public Vector3 spawnLocation;
+    [Tooltip("World facing. None keeps the actor's current facing.")]
+    public MovementDirection spawnRotation;
 }
 
 [Serializable]
