@@ -11516,8 +11516,6 @@ RectTransform:
   m_Children:
   - {fileID: 6306516029068187810}
   - {fileID: 7821523961602116859}
-  - {fileID: 2482998506540631047}
-  - {fileID: 4202836050809746540}
   - {fileID: 1242536285694604565}
   - {fileID: 1253115560197495896}
   - {fileID: 259386836519070935}
@@ -11528,12 +11526,14 @@ RectTransform:
   - {fileID: 7760901524183064500}
   - {fileID: 3676243355891114511}
   - {fileID: 2797972741649441444}
+  - {fileID: 2482998506540631047}
+  - {fileID: 4202836050809746540}
   m_Father: {fileID: 3145643368309498204}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1508, y: 2400}
+  m_SizeDelta: {x: 1508, y: 2062}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &858619226345437861
 MonoBehaviour:
@@ -13140,6 +13140,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Video_RenderDistanceButton
       objectReference: {fileID: 0}
+    - target: {fileID: 4774837796865197810, guid: 7cbc4b39d4a3ae34ab4c59f98bd91f28, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5403207541842139714, guid: 7cbc4b39d4a3ae34ab4c59f98bd91f28, type: 3}
       propertyPath: m_SizeDelta.x
       value: 550
@@ -13602,6 +13606,10 @@ PrefabInstance:
     - target: {fileID: 4774837796865197810, guid: 7cbc4b39d4a3ae34ab4c59f98bd91f28, type: 3}
       propertyPath: m_Name
       value: Video_FogBlendButton
+      objectReference: {fileID: 0}
+    - target: {fileID: 4774837796865197810, guid: 7cbc4b39d4a3ae34ab4c59f98bd91f28, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5403207541842139714, guid: 7cbc4b39d4a3ae34ab4c59f98bd91f28, type: 3}
       propertyPath: m_SizeDelta.x
@@ -15327,7 +15335,7 @@ PrefabInstance:
     - target: {fileID: 4032594872085156533, guid: 7cbc4b39d4a3ae34ab4c59f98bd91f28, type: 3}
       propertyPath: m_Navigation.m_SelectOnUp
       value: 
-      objectReference: {fileID: 2549895073033289520}
+      objectReference: {fileID: 8483611318011725735}
     - target: {fileID: 4032594872085156533, guid: 7cbc4b39d4a3ae34ab4c59f98bd91f28, type: 3}
       propertyPath: m_Navigation.m_SelectOnDown
       value: 
@@ -15512,7 +15520,7 @@ PrefabInstance:
     - target: {fileID: 4032594872085156533, guid: 7cbc4b39d4a3ae34ab4c59f98bd91f28, type: 3}
       propertyPath: m_Navigation.m_SelectOnDown
       value: 
-      objectReference: {fileID: 4270842831972372315}
+      objectReference: {fileID: 580424744358035017}
     - target: {fileID: 4369454770211543016, guid: 7cbc4b39d4a3ae34ab4c59f98bd91f28, type: 3}
       propertyPath: settingState
       value: 36

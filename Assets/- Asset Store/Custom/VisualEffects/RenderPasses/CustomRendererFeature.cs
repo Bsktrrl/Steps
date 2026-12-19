@@ -224,7 +224,8 @@ public class CustomRendererFeature : ScriptableRendererFeature
         depthPass.renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
 
         colorPass = new CustomColorPass();
-        colorPass.renderPassEvent = RenderPassEvent.AfterRenderingTransparents;
+        // Capture the fogged scene for depth of field, otherwise blur restores culled edges.
+        colorPass.renderPassEvent = RenderPassEvent.AfterRenderingTransparents + 2;
 
         skippedTexturesPass = new SkippedTexturesPass(colorPass);
         skippedTexturesPass.renderPassEvent = RenderPassEvent.BeforeRendering;

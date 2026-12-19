@@ -16,7 +16,8 @@ public struct VideoSettings
     public GraphicsLevels graphics;
 
     // Keep the original preset values on the track, with finer steps at short distances.
-    private static readonly int[] Diameters = { 10, 20, 30, 45, 60, 75, 90, 105, 120, 135, 150 };
+    private static readonly int[] Diameters = { 10, 20, 30, 45, 60, 70, 80, 90, 105, 120, 150 };
+    private static readonly int[] FogPercentages = { 0, 5, 10, 15, 20, 30, 40, 55, 70, 85, 100 };
     private static readonly int[] Percentages = { 0, 5, 10, 15, 20, 25, 40, 55, 70, 85, 100 };
     private static readonly float[] Biases = { 0.5f, 1f, 1.5f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 10f };
     private static readonly int[] Shadows = { 0, 5, 10, 15, 18, 25, 30, 40, 50, 60, 75 };
@@ -30,7 +31,7 @@ public struct VideoSettings
     {
         this.quality = quality;
         this.diameter = diameter;
-        fogBlend = 25;
+        fogBlend = 30;
         lodBias = lod;
         shadowDistance = shadows;
         cascadeTickPlusOne = cascades;
@@ -43,9 +44,9 @@ public struct VideoSettings
     public static VideoSettings Preset(Quality quality) => quality switch
     {
         Quality.Low => new VideoSettings(Quality.Low, 60, 4f, 10, 1, 10),
-        Quality.Medium => new VideoSettings(Quality.Medium, 75, 5f, 15, 2, 15),
-        Quality.Ultra => new VideoSettings(Quality.Ultra, 150, 7f, 30, 4, 45),
-        _ => new VideoSettings(Quality.High, 90, 6f, 18, 2, 20)
+        Quality.Medium => new VideoSettings(Quality.Medium, 70, 5f, 15, 2, 15),
+        Quality.Ultra => new VideoSettings(Quality.Ultra, 90, 7f, 30, 4, 45),
+        _ => new VideoSettings(Quality.High, 80, 6f, 18, 2, 20)
     };
 
     private static int Nearest(int[] values, int value)
@@ -58,8 +59,14 @@ public struct VideoSettings
 
     internal VideoSettings OnTicks()
     {
-        if (diameter == 0 || (uint)quality > (uint)Quality.Ultra)
+        if ((uint)quality > (uint)Quality.Ultra || Equals(default(VideoSettings)))
             return Preset(Quality.High);
+        // Visibility is preset-only. Old saves can still contain manual slider values.
+        var preset = Preset(quality);
+        if (diameter == 0 && cascadeTickPlusOne == 0 && lodBias == 0)
+            return preset;
+        diameter = preset.diameter;
+        fogBlend = preset.fogBlend;
         graphics = graphics.Validated(quality);
         // The previous 2.5 tick was retired to make room for 7.
         int bias = 0;
@@ -74,11 +81,6 @@ public struct VideoSettings
         }
 
         // Upgrade old presets, while keeping customized values at the closest tick.
-        int oldFog = quality == Quality.Low ? 20 : quality == Quality.Medium ? 15 : 10;
-        if (fogBlend == oldFog)
-            fogBlend = 25;
-        diameter = Diameters[Nearest(Diameters, diameter)];
-        fogBlend = Percentages[Nearest(Percentages, fogBlend)];
         shadowDistance = Shadows[Nearest(Shadows, shadowDistance)];
         cascadeTickPlusOne = shadowCascades;
         lightDistance = Lights[Nearest(Lights, lightDistance)];
@@ -89,7 +91,7 @@ public struct VideoSettings
     internal int Tick(SettingState row) => row switch
     {
         SettingState.Video_Diameter => Array.IndexOf(Diameters, diameter),
-        SettingState.Video_FogBlend => Array.IndexOf(Percentages, fogBlend),
+        SettingState.Video_FogBlend => Array.IndexOf(FogPercentages, fogBlend),
         SettingState.Video_LODBias => Array.IndexOf(Biases, lodBias),
         SettingState.Video_ShadowDistance => Array.IndexOf(Shadows, shadowDistance),
         SettingState.Video_ShadowCascades => shadowCascades - 1,
@@ -115,7 +117,7 @@ public struct VideoSettings
                 this = Preset((Quality)(((int)quality + direction + 4) % 4));
                 break;
             case SettingState.Video_Diameter: diameter = Diameters[tick]; break;
-            case SettingState.Video_FogBlend: fogBlend = Percentages[tick]; break;
+            case SettingState.Video_FogBlend: fogBlend = FogPercentages[tick]; break;
             case SettingState.Video_LODBias: lodBias = Biases[tick]; break;
             case SettingState.Video_ShadowDistance: shadowDistance = Shadows[tick]; break;
             case SettingState.Video_ShadowCascades:
@@ -205,7 +207,8 @@ public sealed class VideoOptions : MonoBehaviour, IScrollHandler
     private void Adjust(int direction)
     {
         var row = SettingsManager.Instance.settingState;
-        if (row < SettingState.Video_Quality || row > SettingState.Video_Textures)
+        if (row < SettingState.Video_Quality || row > SettingState.Video_Textures ||
+            row is SettingState.Video_Diameter or SettingState.Video_FogBlend)
             return;
 
         if (EventSystem.current && EventSystem.current.currentSelectedGameObject)

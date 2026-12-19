@@ -172,6 +172,7 @@ public class DataPersistanceManager : Singleton<DataPersistanceManager>
         {
             DataManager data = DataManager.Instance;
             gameData = data.CreateNewGameData(hasStartedNewGame: false);
+            gameData.settingData_SaveList.video = VideoSettings.Preset(VideoSettings.Quality.Ultra);
             data.ApplyNewGameData(gameData);
             Player_Statistics_Manager.Active?.ResetForNewGame(data);
         }

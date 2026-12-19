@@ -61,6 +61,9 @@ public sealed class RenderDistance : MonoBehaviour
     private readonly float[] distances = new float[32];
     private int exemptLayers;
     private float appliedRadius;
+    private bool isHub;
+    private SettingData appliedSettings;
+    private VideoSettings.Quality appliedQuality;
     private FogPass fogPass;
     private Vector3 fogCenter;
     private Vector3 fogVelocity;
@@ -76,8 +79,11 @@ public sealed class RenderDistance : MonoBehaviour
 
     private void OnEnable()
     {
+        var map = GetComponentInParent<MapManager>();
+        isHub = map && map.levelName == LevelNames.HUB;
         // Walls and scenery also use Default. Keep the player and interface independent of terrain.
-        exemptLayers = LayerMask.GetMask("UI", "Display", "Player", "PlayerRenderer",
+        // Lightning trails are placed about 1,000 units away on TransparentFX.
+        exemptLayers = LayerMask.GetMask("TransparentFX", "UI", "Display", "Player", "PlayerRenderer",
             "Player_Front", "Player_Back", "Player_Left", "Player_Right");
         RenderPipelineManager.beginCameraRendering += BeforeCamera;
         RenderPipelineManager.endCameraRendering += AfterCamera;
@@ -88,18 +94,17 @@ public sealed class RenderDistance : MonoBehaviour
 
     private void LoadVideoSettings()
     {
+        // Only the HUB uses the player's visibility settings. Never write the
+        // fixed distance back to the save when the player visits another level.
+        edgeFog = isHub;
         var data = DataManager.ExistingInstance;
-        if (!data || data.gameObject.scene != gameObject.scene || data.settingData_StoreList == null)
-            return;
-
-        var video = data.settingData_StoreList.video;
-        // Older saves and scenes with no player override keep their Inspector settings.
-        if (video.diameter == 0)
-            return;
-
-        video = video.OnTicks();
-        diameter = video.diameter;
-        fogBlendPercent = video.fogBlend;
+        appliedSettings = data && data.gameObject.scene == gameObject.scene ? data.settingData_StoreList : null;
+        var saved = appliedSettings?.video ?? default;
+        appliedQuality = saved.quality;
+        var video = saved.OnTicks();
+        diameter = isHub ? video.diameter : 150f;
+        fogBlendPercent = isHub ? video.fogBlend : 0;
+        if (appliedSettings == null || saved.Equals(default(VideoSettings))) return;
         lodBias = video.lodBias;
         shadowDistance = video.shadowDistance;
         shadowCascades = video.shadowCascades;
@@ -117,10 +122,21 @@ public sealed class RenderDistance : MonoBehaviour
         if (target != camera)
         {
             RestoreCamera();
+            LoadVideoSettings();
             target = camera;
             originalSpherical = camera.layerCullSpherical;
             originalDistances = camera.layerCullDistances;
             camera.TryGetComponent(out cameraData);
+        }
+
+        // The player and its saved settings can arrive after the first camera frame.
+        if (isHub)
+        {
+            var data = DataManager.ExistingInstance;
+            if (data && data.gameObject.scene == gameObject.scene &&
+                (data.settingData_StoreList != appliedSettings ||
+                 (appliedSettings != null && appliedSettings.video.quality != appliedQuality)))
+                LoadVideoSettings();
         }
 
         float radius = Mathf.Clamp(diameter, 10f, 150f) * 0.5f;
@@ -143,10 +159,9 @@ public sealed class RenderDistance : MonoBehaviour
             fogPass ??= new FogPass(fogShader);
             // Keep the visible part of the damped sphere inside native camera culling.
             float margin = Mathf.Min(1f, radius * 0.05f);
-            float fadeEnd = radius - margin;
-            float fadeStart = fadeEnd * (1f - Mathf.Min(fogBlendPercent, 100) / 100f);
+            Vector2 range = FogRange(radius, margin, fogBlendPercent);
             Vector3 offset = UpdateFogCenter(camera.transform.position, margin);
-            fogPass.SetRange(fadeStart, fadeEnd, offset);
+            fogPass.SetRange(range.x, range.y, offset);
             cameraData.scriptableRenderer.EnqueuePass(fogPass);
         }
         else
@@ -170,6 +185,13 @@ public sealed class RenderDistance : MonoBehaviour
 
         if (enableLightDistance)
             ApplyLightDistance(camera.transform.position);
+    }
+
+    internal static Vector2 FogRange(float radius, float margin, int blendPercent)
+    {
+        float end = radius - margin;
+        float start = end * (1f - Mathf.Min(blendPercent, 100) / 100f);
+        return new Vector2(start, end);
     }
 
     private Vector3 UpdateFogCenter(Vector3 position, float margin)
@@ -306,6 +328,7 @@ public sealed class RenderDistance : MonoBehaviour
         public FogPass(Shader shader)
         {
             material = CoreUtils.CreateEngineMaterial(shader);
+            // Run before CustomRendererFeature captures color for depth of field (+2).
             renderPassEvent = RenderPassEvent.AfterRenderingTransparents + 1;
             ConfigureInput(ScriptableRenderPassInput.Depth);
 
