@@ -10,7 +10,7 @@ public class CutScenesTrigger : MonoBehaviour
     {
         if (other.CompareTag("Player") && !Player_CeilingGrab.Instance.isCeilingGrabbing && !Player_CeilingGrab.Instance.isCeilingRotation && DataManager.Instance.dataHasLoaded_Check)
         {
-            CutSceneManager.Instance.StartCutscene(cutscenesTriggerPoints);
+            CutSceneManager.Instance?.StartCutscene(cutscenesTriggerPoints);
         }
     }
 }
@@ -41,4 +41,5 @@ public enum CutscenesTriggerPoints
     Ending_StepellierDefeated,
 
     Ending_PlayerSettle,
+    HUB_Test = 1000,
 }

@@ -5,6 +5,33 @@ using UnityEngine;
 [System.Serializable]
 public class GameData
 {
+    public List<CutsceneFlag> cutsceneFlags = new List<CutsceneFlag>();
+
+    public bool HasCompletedCutscene(CutscenesTriggerPoints trigger) =>
+        oneTimeRunData_Save?.completedCutscenes?.Contains(trigger) == true;
+
+    internal void CompleteCutscene(CutscenesTriggerPoints trigger)
+    {
+        if (trigger == CutscenesTriggerPoints.None) return;
+        oneTimeRunData_Save ??= new OneTimeRunData();
+        oneTimeRunData_Save.completedCutscenes ??= new List<CutscenesTriggerPoints>();
+        if (!HasCompletedCutscene(trigger))
+            oneTimeRunData_Save.completedCutscenes.Add(trigger);
+        if (cutsceneFlags == null) return;
+        foreach (var flag in cutsceneFlags)
+            if (flag != null && flag.trigger == trigger) flag.pending = false;
+    }
+
+    public void SetCutscenePending(CutscenesTriggerPoints trigger, bool pending = true)
+    {
+        if (trigger == CutscenesTriggerPoints.None || (pending && HasCompletedCutscene(trigger))) return;
+        cutsceneFlags ??= new List<CutsceneFlag>();
+        var flag = cutsceneFlags.Find(f => f != null && f.trigger == trigger);
+        if (flag == null)
+            cutsceneFlags.Add(flag = new CutsceneFlag { trigger = trigger });
+        flag.pending = pending;
+    }
+
     //NewGame
     /*[HideInInspector]*/public bool haveStartedNewGame_Save = new bool();
 

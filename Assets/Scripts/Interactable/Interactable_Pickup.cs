@@ -60,6 +60,7 @@ public class Interactable_Pickup : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        if (CutSceneManager.Playing) return;
         if (other.transform.CompareTag("Player"))
         {
             //PlayerManager.Instance.PauseGame();

@@ -173,6 +173,14 @@ public class Player_AbilityButtonDisplay : MonoBehaviour
         }
     }
 
+    private bool cutsceneHidden;
+
+    internal void SetCutsceneHidden(bool hidden)
+    {
+        cutsceneHidden = hidden;
+        ApplyStepsDisplaySetting();
+    }
+
     private void ApplyStepsDisplaySetting()
     {
         if (!abilityParent) return;
@@ -180,7 +188,7 @@ public class Player_AbilityButtonDisplay : MonoBehaviour
         if (!abilityVisibility && !abilityParent.TryGetComponent(out abilityVisibility))
             abilityVisibility = abilityParent.AddComponent<CanvasGroup>();
 
-        bool showAbilities = DataManager.Instance.settingData_StoreList?.currentStepDisplay != StepDisplay.None;
+        bool showAbilities = !cutsceneHidden && DataManager.Instance.settingData_StoreList?.currentStepDisplay != StepDisplay.None;
         abilityVisibility.alpha = showAbilities ? 1f : 0f;
         abilityVisibility.blocksRaycasts = showAbilities;
     }

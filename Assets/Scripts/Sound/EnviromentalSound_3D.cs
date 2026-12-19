@@ -7,6 +7,7 @@ public class EnviromentalSound_3D : Singleton<EnviromentalSound_3D>
     [Header("Listener")]
     [Tooltip("The transform used as the center for distance checks. Usually the player root. If left empty, this object's transform is used.")]
     [SerializeField] private Transform listenerTarget;
+    private Transform cutsceneListener;
 
     [Tooltip("If enabled, stereo panning uses the camera anchor yaw so left/right matches what the player sees.")]
     [SerializeField] private bool useCameraAnchorForPan = true;
@@ -242,8 +243,36 @@ public class EnviromentalSound_3D : Singleton<EnviromentalSound_3D>
         }
     }
 
+    // This system mixes block sounds itself, independently of Unity's AudioListener.
+    internal void SetCutsceneListener(Transform camera)
+    {
+        cutsceneListener = camera;
+        listenerPositionVelocity = Vector3.zero;
+        listenerYawVelocity = 0f;
+        smoothedListenerPosition = camera ? camera.position : listenerTarget ? listenerTarget.position : transform.position;
+        smoothedListenerYaw = camera ? camera.eulerAngles.y : GetTargetYaw();
+        scanTimer = 0f;
+        if (!isActiveAndEnabled || channelLookup.Count == 0) return;
+        ScanEnvironment();
+        foreach (var pair in channelLookup)
+        {
+            var source = pair.Value.audioSource;
+            if (!source) continue;
+            var state = runtimeLookup[pair.Key];
+            state.currentVolumeVelocity = state.currentPanVelocity = 0f;
+            source.volume = state.targetVolume;
+            source.panStereo = state.targetPan;
+        }
+    }
+
     private void UpdateSmoothedListener()
     {
+        if (cutsceneListener)
+        {
+            smoothedListenerPosition = cutsceneListener.position;
+            smoothedListenerYaw = cutsceneListener.eulerAngles.y;
+            return;
+        }
         smoothedListenerPosition = Vector3.SmoothDamp(
             smoothedListenerPosition,
             listenerTarget.position,

@@ -57,8 +57,34 @@ public class Interactable_NPC : MonoBehaviour
     //--------------------
 
 
+    internal bool CutsceneSpeaker { get; private set; }
+    internal bool InvalidCutsceneLink { get; private set; }
+    private NPC_WorldAnimations cutsceneBody;
+    private int cutsceneStart;
+
+    internal void LoadCutscene(TextAsset sheet)
+    {
+        CutsceneSpeaker = true;
+        dialogueSheet = sheet;
+        ReadExcelSheet();
+    }
+
+    internal void ShowCutsceneRow(int index, NPCs name, Interactable_NPC actor)
+    {
+        var ui = DialogueManager.Instance;
+        characterName = dialogueInfo.npcName = ui.activeNPC = actor ? actor.characterName : name;
+        anim = actor ? actor.anim : null;
+        cutsceneBody = actor ? actor.GetComponent<NPC_WorldAnimations>() : null;
+        ui.npcObject = this;
+        ui.segmentTotal = dialogueInfo.dialogueSegments.Count - 1;
+        ui.currentSegement = segmentIndex = cutsceneStart = index;
+        lastDialogueInputFrame = Time.frameCount;
+        SetupDialogueDisplay(index, characterName);
+    }
+
     private void Start()
     {
+        if (CutsceneSpeaker) return;
         BuildDialogue();
 
         dialogueInfo.npcName = characterName;
@@ -68,7 +94,7 @@ public class Interactable_NPC : MonoBehaviour
     }
     private void Update()
     {
-        if (!blink)
+        if (!CutsceneSpeaker && !blink)
         {
             StartCoroutine(RandomBlink());
         }
@@ -84,9 +110,9 @@ public class Interactable_NPC : MonoBehaviour
     {
         Player_KeyInputs.Action_dialogueButton_isPressed += StartNewDialogueSegment;
         Player_KeyInputs.Action_dialogueNextButton_isPressed += StartNewDialogueSegment;
-        Player_KeyInputs.Action_InteractButton_isPressed += CanInteract;
-
         OptionButton.Action_OptionButtonIsPressed += StartNewDialogueSegment_OptionButton;
+        if (CutsceneSpeaker) return;
+        Player_KeyInputs.Action_InteractButton_isPressed += CanInteract;
 
         DataManager.Action_dataHasLoaded += SetupNPC;
 
@@ -618,12 +644,12 @@ public class Interactable_NPC : MonoBehaviour
             #region Stats
 
             //Stats
-            if (excelData[columns * (i + startRow - 1) + 12] != "")
+            if (!CutsceneSpeaker && excelData[columns * (i + startRow - 1) + 12] != "")
                 dialogueInfo.dialogueSegments[i].statRequired = StatsDataSplicer(excelData[columns * (i + startRow - 1) + 12].Trim());
             else
                 dialogueInfo.dialogueSegments[i].statRequired = null;
 
-            if (excelData[columns * (i + startRow - 1) + 13] != "")
+            if (!CutsceneSpeaker && excelData[columns * (i + startRow - 1) + 13] != "")
                 dialogueInfo.dialogueSegments[i].statToGet = StatsDataSplicer(excelData[columns * (i + startRow - 1) + 13].Trim());
             else
                 dialogueInfo.dialogueSegments[i].statToGet = null;
@@ -836,6 +862,8 @@ public class Interactable_NPC : MonoBehaviour
             CleanTheTextDialogue(i);
         }
 
+        if (CutsceneSpeaker) return; // Preserve document indices even for unnamed rows.
+
         //Remove elements that doesn't have a name
         dialogueInfo.dialogueSegments = dialogueInfo.dialogueSegments.Where(obj => obj != null && !string.IsNullOrEmpty(obj.segmentDescription)).ToList();
     }
@@ -982,9 +1010,15 @@ public class Interactable_NPC : MonoBehaviour
         if (Time.frameCount == lastDialogueInputFrame) return;
 
         // If current segment is a "lastSegment", end the dialogue.
+        if (CutsceneSpeaker && OptionBoxes.Instance.optionButton_1.gameObject.activeInHierarchy) return;
         if (dialogueInfo.dialogueSegments[segmentIndex].lastSegment)
         {
             lastDialogueInputFrame = Time.frameCount;
+            if (CutsceneSpeaker)
+            {
+                isInteracting = false;
+                return;
+            }
             lastSegment = segmentIndex;
             StartCoroutine(TurnNPCAwayFromPlayer());
             StartCoroutine(DialogueManager.Instance.EndDialogue(DialogueManager.Instance.closingMenuDelay));
@@ -1020,6 +1054,24 @@ public class Interactable_NPC : MonoBehaviour
         lastDialogueInputFrame = Time.frameCount;
 
         LanguageOptions languageOptions = dialogueInfo.dialogueSegments[segmentIndex].languageOptionList[0];
+        if (CutsceneSpeaker)
+        {
+            if (dialogueInfo.dialogueSegments[segmentIndex].lastSegment)
+            {
+                isInteracting = false;
+                return;
+            }
+            int link = DialogueManager.Instance.selectedButton switch
+            {
+                1 => languageOptions.option1_Linked,
+                2 => languageOptions.option2_Linked,
+                3 => languageOptions.option3_Linked,
+                _ => languageOptions.option4_Linked
+            };
+            DialogueManager.Instance.currentSegement = segmentIndex = link - 1;
+            SetupDialogueDisplay(segmentIndex, characterName);
+            return;
+        }
         int segment = -1;
 
         if (DialogueManager.Instance.selectedButton == 1)
@@ -1187,6 +1239,14 @@ public class Interactable_NPC : MonoBehaviour
     {
         CancelFacialAnimationSequence();
 
+        if (CutsceneSpeaker && (index < 0 || index >= dialogueInfo.dialogueSegments.Count ||
+            (index != cutsceneStart && dialogueInfo.dialogueSegments[index].firstSegment)))
+        {
+            Debug.LogError($"Invalid cutscene dialogue link to index {index + 1}. Check E/F markers and option links.");
+            InvalidCutsceneLink = true;
+            isInteracting = false;
+            return;
+        }
         if (index < 0)
         {
             Debug.LogError($"Invalid dialogue segment index {index} for NPC {characterName}. Ending dialogue safely.");
@@ -1195,7 +1255,7 @@ public class Interactable_NPC : MonoBehaviour
             return;
         }
 
-        NPCManager.Instance.UpdateStatsGathered(index, dialogueInfo);
+        if (!CutsceneSpeaker) NPCManager.Instance.UpdateStatsGathered(index, dialogueInfo);
 
         //Text
         if (dialogueInfo.dialogueSegments.Count > index)
@@ -1232,7 +1292,8 @@ public class Interactable_NPC : MonoBehaviour
         }
 
         List<int> bodyAnimations = dialogueInfo.dialogueSegments[index]?.animation_NPC_2;
-        if (bodyAnimations is { Count: > 0 } && TryGetComponent(out NPC_WorldAnimations worldAnimations))
+        NPC_WorldAnimations worldAnimations = CutsceneSpeaker ? cutsceneBody : GetComponent<NPC_WorldAnimations>();
+        if (bodyAnimations is { Count: > 0 } && worldAnimations)
             worldAnimations.SetDialogueAnimation(bodyAnimations[0]);
 
         List<int> facialAnimations = dialogueInfo.dialogueSegments[index]?.animation_NPC;

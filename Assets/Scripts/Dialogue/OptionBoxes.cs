@@ -127,7 +127,7 @@ public class OptionBoxes : Singleton<OptionBoxes>
         optionButton_3.navigation = new Navigation();
         optionButton_4.navigation = new Navigation();
 
-        if (optionButton_4.GetComponentInChildren<TextMeshProUGUI>().text != "")
+        if (optionButtonText_4_Active.text != "")
         {
             var nav1 = optionButton_1.navigation;
             nav1.mode = Navigation.Mode.Explicit;
@@ -153,7 +153,7 @@ public class OptionBoxes : Singleton<OptionBoxes>
             nav4.selectOnDown = optionButton_3;
             optionButton_4.navigation = nav4;
         }
-        else if (optionButton_3.GetComponentInChildren<TextMeshProUGUI>().text != "" && optionButton_4.GetComponentInChildren<TextMeshProUGUI>().text == "")
+        else if (optionButtonText_3_Active.text != "" && optionButtonText_4_Active.text == "")
         {
             var nav1 = optionButton_1.navigation;
             nav1.mode = Navigation.Mode.Explicit;
@@ -173,7 +173,7 @@ public class OptionBoxes : Singleton<OptionBoxes>
             nav3.selectOnDown = optionButton_2;
             optionButton_3.navigation = nav3;
         }
-        else if (optionButton_2.GetComponentInChildren<TextMeshProUGUI>().text != "" && optionButton_3.GetComponentInChildren<TextMeshProUGUI>().text == "" && optionButton_4.GetComponentInChildren<TextMeshProUGUI>().text == "")
+        else if (optionButtonText_2_Active.text != "" && optionButtonText_3_Active.text == "" && optionButtonText_4_Active.text == "")
         {
             var nav1 = optionButton_1.navigation;
             nav1.mode = Navigation.Mode.Explicit;
@@ -187,7 +187,7 @@ public class OptionBoxes : Singleton<OptionBoxes>
             nav2.selectOnDown = optionButton_1;
             optionButton_2.navigation = nav2;
         }
-        else if (optionButton_1.GetComponentInChildren<TextMeshProUGUI>().text != "" && optionButton_2.GetComponentInChildren<TextMeshProUGUI>().text == "" && optionButton_3.GetComponentInChildren<TextMeshProUGUI>().text == "" && optionButton_4.GetComponentInChildren<TextMeshProUGUI>().text == "")
+        else if (optionButtonText_1_Active.text != "" && optionButtonText_2_Active.text == "" && optionButtonText_3_Active.text == "" && optionButtonText_4_Active.text == "")
         {
             var nav1 = optionButton_1.navigation;
             nav1.mode = Navigation.Mode.Explicit;

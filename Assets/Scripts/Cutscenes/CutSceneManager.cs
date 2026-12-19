@@ -4,18 +4,581 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
-public class CutSceneManager : Singleton<CutSceneManager>
+public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
 {
     public List<CutScenes> cutScenesList = new List<CutScenes>();
 
 
+    [Min(0)] public float fadeSeconds = 0.45f;
+    [Range(0, 0.25f)] public float letterboxHeight = 0.09f;
+    public static bool Playing => Instance && Instance.running;
+
+    private bool running, cameraOwned, movedPlayer;
+    public Unity.Cinemachine.CinemachineCamera cutsceneCamera;
+    [SerializeField] private UnityEngine.Audio.AudioMixerGroup soundOutput;
+    private AudioSettingsManager audioSettings;
+    private EnviromentalSound_3D environment;
+    private FreeCam.TransformHome listenerHome;
+    private AudioSource cutsceneSound;
+    private double soundEndTime;
+    private float listenerVolume;
+    private bool fadingAudio;
+    private int cameraOverride = -1;
+    private Unity.Cinemachine.CinemachineBrain brain;
+    private Canvas overlay;
+    private UnityEngine.UI.Image black;
+    private Interactable_NPC speaker;
+    private Movement player;
+    private StepsDisplay stepsDisplay;
+    private Player_AbilityButtonDisplay abilityDisplay;
+    private RectTransform dialogueRoot;
+    private RectTransform dialogueOffset;
+    private int dialogueEndRow;
+    private CutScenes current;
+    private readonly HashSet<CutScenes> failed = new();
+    private readonly List<IEnumerator> tracks = new();
+
+    private void Awake() => RegisterSceneInstance();
+    private void OnEnable()
+    {
+        if (!RegisterSceneInstance()) enabled = false;
+    }
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        if (running) Release();
+        UnregisterSceneInstance();
+    }
+
+    private static GameData Save => DataPersistanceManager.instance ? DataPersistanceManager.instance.gameData : null;
+
+    [Tooltip("Optional key used by QueueSelectedCutscene from a UnityEvent, even in another level.")]
+    public CutscenesTriggerPoints triggerToQueue;
+    public void QueueSelectedCutscene() => QueueCutscene(triggerToQueue);
+
+    public void QueueCutscene(CutscenesTriggerPoints trigger)
+    {
+        if (trigger == CutscenesTriggerPoints.None || Save == null || Save.HasCompletedCutscene(trigger)) return;
+        Save.SetCutscenePending(trigger);
+        DataPersistanceManager.instance.SaveGame();
+    }
+
+    private void Update()
+    {
+        if (running || cutScenesList.Count == 0 || Save?.cutsceneFlags == null) return;
+        for (int i = 0; i < Save.cutsceneFlags.Count; i++)
+        {
+            var flag = Save.cutsceneFlags[i];
+            if (flag == null || !flag.pending) continue;
+            if (Save.HasCompletedCutscene(flag.trigger))
+            {
+                flag.pending = false;
+                DataPersistanceManager.instance.SaveGame();
+                continue;
+            }
+            var scene = FindScene(flag.trigger);
+            if (scene == null || failed.Contains(scene)) continue;
+            StartCutscene(flag.trigger);
+            return;
+        }
+    }
+
+    private CutScenes FindScene(CutscenesTriggerPoints key) =>
+        key == CutscenesTriggerPoints.None ? null :
+        cutScenesList.Find(s => s != null && s.TriggerPoint_ToStartCutscene == key);
+
     public void StartCutscene(CutscenesTriggerPoints trigger)
     {
-        //Perform the cutscene in its entirity, based on the order of segments
-        //Don't start a new segment before the last is finished and/or the player continues from a dialogue segment
-
-        //For scripts to run a function, use "onActivate?.Invoke();"
+        if (running || !isActiveAndEnabled || !DataManager.Instance.dataHasLoaded_Check ||
+            Save?.HasCompletedCutscene(trigger) == true ||
+            !MapManager.Instance || MapManager.Instance.GameplayInputLocked ||
+            PlayerManager.Instance.pauseGame || PlayerManager.Instance.npcInteraction ||
+            Player_KeyInputs.Instance.freeCam_isPressed || Time.timeScale <= 0) return;
+        if (PauseMenuManager.ExistingInstance && PauseMenuManager.ExistingInstance.isActive) return;
+        current = FindScene(trigger);
+        if (current == null) return;
+        player = Movement.Instance;
+        if (!player || player.isRespawning || Player_CeilingGrab.Instance.isCeilingGrabbing ||
+            Player_CeilingGrab.Instance.isCeilingRotation) return;
+        brain = CameraController.Instance.CM_Brain;
+        if (!brain || !brain.isActiveAndEnabled || !cutsceneCamera)
+        {
+            Debug.LogError("Assign the Cutscene Camera on MapInfo and check the player Cinemachine Brain.", this);
+            return;
+        }
+        running = true;
+        StartCoroutine(Run());
     }
+
+    // Drive each track once per frame. A failed event or destroyed actor must never strand input.
+    private IEnumerator Run()
+    {
+        var save = Save;
+        var key = current.TriggerPoint_ToStartCutscene;
+        var sequence = Sequence();
+        bool complete = false;
+        try
+        {
+            while (sequence.MoveNext()) yield return sequence.Current;
+            complete = true;
+        }
+        finally
+        {
+            if (!complete) failed.Add(current);
+            Release();
+        }
+        if (save != null && save == Save)
+        {
+            save.CompleteCutscene(key);
+            DataPersistanceManager.instance.SaveGame();
+        }
+    }
+
+    private IEnumerator Sequence()
+    {
+        ValidateScene(current);
+        PrepareDialogue();
+        Player_KeyInputs.Instance.ClearCutsceneInput();
+        float settleDeadline = Time.unscaledTime + 15f;
+        while (player.isMoving || player.GetMovementState() != MovementStates.Still ||
+               CameraController.Instance.isRotating || Player_Animations.Instance.IsPickupAnimationPending)
+        {
+            if (Time.unscaledTime > settleDeadline)
+                throw new InvalidOperationException("The player did not settle before the cutscene.");
+            yield return null;
+        }
+        player.SetDialoguePreviewsHidden(this, true);
+        overlay = new GameObject("Cutscene overlay", typeof(Canvas)).GetComponent<Canvas>();
+        overlay.renderMode = RenderMode.ScreenSpaceOverlay;
+        overlay.sortingOrder = 32767;
+        black = Panel(0, 1);
+        audioSettings = FindFirstObjectByType<AudioSettingsManager>();
+        foreach (var frame in Fade(0, 1)) yield return frame;
+
+        var root = MapManager.SpawnedPlayer ? MapManager.SpawnedPlayer : player.gameObject;
+        stepsDisplay = root.GetComponentInChildren<StepsDisplay>(true);
+        abilityDisplay = root.GetComponentInChildren<Player_AbilityButtonDisplay>(true);
+        if (stepsDisplay) stepsDisplay.SetCutsceneHidden(true);
+        if (abilityDisplay) abilityDisplay.SetCutsceneHidden(true);
+        if (speaker)
+        {
+            dialogueRoot = DialogueManager.Instance.dialogueCanvas.GetComponent<RectTransform>();
+            if (dialogueRoot)
+            {
+                // Dialogue_Open and Dialogue_Idle animate the root's anchored Y.
+                // Keep its animation local to a full-size, unanimated parent.
+                dialogueOffset = new GameObject("Cutscene Dialogue Offset", typeof(RectTransform))
+                    .GetComponent<RectTransform>();
+                dialogueOffset.SetParent(dialogueRoot.parent, false);
+                dialogueOffset.SetSiblingIndex(dialogueRoot.GetSiblingIndex());
+                dialogueOffset.anchorMin = Vector2.zero;
+                dialogueOffset.anchorMax = Vector2.one;
+                dialogueOffset.sizeDelta = Vector2.zero;
+                dialogueOffset.anchoredPosition = Vector2.up * 100f;
+                dialogueRoot.SetParent(dialogueOffset, false);
+            }
+        }
+        cutsceneCamera.transform.SetPositionAndRotation(brain.transform.position, brain.transform.rotation);
+        cutsceneCamera.enabled = true;
+        cameraOwned = true;
+        cameraOverride = brain.SetCameraOverride(-1, 100, null, cutsceneCamera, 1f, Time.deltaTime);
+        var top = Panel(1 - letterboxHeight, 1);
+        var bottom = Panel(0, letterboxHeight);
+        var first = current.cutsceneSegmentList[0].cutSceneCameraMovement;
+        if (HasCamera(first) && !first.startCameraPosRotFromLast) SetPose(first.cutsceneCameraStart);
+        var listener = root.GetComponentInChildren<AudioListener>();
+        if (listener)
+        {
+            listenerHome = new FreeCam.TransformHome(listener.transform);
+            listener.transform.SetParent(cutsceneCamera.transform, false);
+            listener.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        }
+        environment = root.GetComponentInChildren<EnviromentalSound_3D>();
+        if (environment) environment.SetCutsceneListener(cutsceneCamera.transform);
+        // Stage zero-delay spawns under black so the opening shot never shows the old pose.
+        var staged = new HashSet<GameObject>();
+        foreach (var move in current.cutsceneSegmentList[0].characterMovementList)
+        {
+            var actor = Actor(move);
+            if (staged.Add(actor) && move.waitTime_Movement <= 0 && move.spawnLocation != Vector3.zero)
+            {
+                actor.transform.position = move.spawnLocation;
+                if (actor == player.gameObject) movedPlayer = true;
+            }
+        }
+        foreach (var frame in Fade(1, 0)) yield return frame;
+
+        dialogueEndRow = 0;
+        foreach (var segment in current.cutsceneSegmentList)
+        {
+            float start = Time.time;
+            var camera = segment.cutSceneCameraMovement;
+            // Resolve before starting concurrent dialogue, even for delayed camera moves.
+            if (HasCamera(camera)) tracks.Add(CameraTrack(camera, camera.EndForRow(dialogueEndRow), start));
+            dialogueEndRow = 0;
+            var actors = new HashSet<GameObject>();
+            foreach (var move in segment.characterMovementList)
+            {
+                var actor = Actor(move);
+                if (actors.Add(actor)) tracks.Add(Path(segment, actor, start));
+            }
+            var dialogue = segment.cutsceneDialogue;
+            if (dialogue != null && dialogue.dialogueSegmentNo > 0)
+                tracks.Add(Dialogue(dialogue, start));
+            if (segment.sound != null && (segment.sound.clip || segment.sound.waitForStop > 0f ||
+                segment.sound.waitForCompletion))
+                tracks.Add(PlaySound(segment.sound, start));
+            foreach (var call in segment.functionCall_List) tracks.Add(InvokeAt(call, start));
+            while (AdvanceTracks(tracks)) yield return null;
+        }
+
+        foreach (var frame in Fade(0, 1)) yield return frame;
+        top.enabled = bottom.enabled = false;
+        RestoreAudio();
+        RestoreCamera();
+        RestoreInterface();
+        yield return null;
+        foreach (var frame in Fade(1, 0)) yield return frame;
+    }
+
+    internal static bool AdvanceTracks(List<IEnumerator> active)
+    {
+        for (int i = 0; i < active.Count; )
+        {
+            if (active[i].MoveNext()) i++;
+            else active.RemoveAt(i);
+        }
+        return active.Count > 0;
+    }
+
+    private void RestoreCamera()
+    {
+        if (!cameraOwned) return;
+        cameraOwned = false;
+        if (brain)
+        {
+            var controller = CameraController.ExistingInstance;
+            if (controller && controller.CM_Player) controller.CM_Player.PreviousStateIsValid = false;
+            if (cameraOverride >= 0) brain.ReleaseCameraOverride(cameraOverride);
+        }
+        cameraOverride = -1;
+        if (cutsceneCamera) cutsceneCamera.enabled = false;
+    }
+
+    private void RestoreInterface()
+    {
+        if (dialogueOffset)
+        {
+            if (dialogueRoot && dialogueRoot.parent == dialogueOffset)
+            {
+                int index = dialogueOffset.GetSiblingIndex();
+                dialogueRoot.SetParent(dialogueOffset.parent, false);
+                dialogueRoot.SetSiblingIndex(index);
+            }
+            Destroy(dialogueOffset.gameObject);
+            dialogueOffset = null;
+        }
+        dialogueRoot = null;
+        if (stepsDisplay) stepsDisplay.SetCutsceneHidden(false);
+        if (abilityDisplay) abilityDisplay.SetCutsceneHidden(false);
+        stepsDisplay = null;
+        abilityDisplay = null;
+    }
+
+    private void Release()
+    {
+        running = false;
+        tracks.Clear();
+        if (overlay) Destroy(overlay.gameObject);
+        FinishAudioFade();
+        RestoreAudio();
+        RestoreCamera();
+        RestoreInterface();
+        if (speaker)
+        {
+            if (DialogueManager.ExistingInstance) DialogueManager.ExistingInstance.CloseCutsceneDialogue(speaker);
+            speaker.gameObject.SetActive(false);
+            Destroy(speaker.gameObject);
+            speaker = null;
+        }
+        if (player)
+        {
+            player.SetDialoguePreviewsHidden(this, false);
+            if (movedPlayer && player.isActiveAndEnabled && gameObject.scene.isLoaded)
+            {
+                Physics.SyncTransforms();
+                player.UpdateBlocks();
+                PlayerManager.Instance.RefreshHorizontalLookTarget();
+            }
+        }
+        movedPlayer = false;
+    }
+
+    private UnityEngine.UI.Image Panel(float bottom, float top)
+    {
+        var image = new GameObject("Black", typeof(UnityEngine.UI.Image)).GetComponent<UnityEngine.UI.Image>();
+        var rect = image.rectTransform;
+        rect.SetParent(overlay.transform, false);
+        rect.anchorMin = new Vector2(0, bottom);
+        rect.anchorMax = new Vector2(1, top);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        image.raycastTarget = false;
+        image.color = Color.black;
+        return image;
+    }
+
+    private IEnumerable Fade(float from, float to)
+    {
+        if (!fadingAudio)
+        {
+            listenerVolume = AudioListener.volume;
+            fadingAudio = true;
+            if (audioSettings) audioSettings.PrepareMasterVolumeFadeDown();
+        }
+        for (float t = 0; t < fadeSeconds; t += Time.unscaledDeltaTime)
+        {
+            SetFade(Mathf.SmoothStep(from, to, t / fadeSeconds));
+            yield return null;
+        }
+        SetFade(to);
+        if (to == 0f) FinishAudioFade();
+        yield return null;
+    }
+
+    private void SetFade(float opacity)
+    {
+        black.color = new Color(0, 0, 0, opacity);
+        // Split the gain between the mixer and the listener so unrouted sources also go silent.
+        float gain = Mathf.Sqrt(1f - opacity);
+        if (audioSettings) audioSettings.FadeMasterVolumeUp(gain);
+        AudioListener.volume = listenerVolume * gain;
+    }
+
+    private void FinishAudioFade()
+    {
+        if (!fadingAudio) return;
+        fadingAudio = false;
+        AudioListener.volume = listenerVolume;
+        if (audioSettings) audioSettings.FinishMasterVolumeFadeUp();
+    }
+
+    private void RestoreAudio()
+    {
+        if (cutsceneSound)
+        {
+            cutsceneSound.Stop();
+            Destroy(cutsceneSound);
+            cutsceneSound = null;
+        }
+        listenerHome.Restore();
+        listenerHome = default;
+        if (environment) environment.SetCutsceneListener(null);
+        environment = null;
+    }
+
+    private IEnumerator PlaySound(CutsceneSound sound, float start)
+    {
+        if (sound.clip)
+        {
+            // Keep the previous clip audible until the replacement is due.
+            while (Time.time < start + sound.waitTime) yield return null;
+            if (!cutsceneSound)
+            {
+                cutsceneSound = gameObject.AddComponent<AudioSource>();
+                cutsceneSound.playOnAwake = false;
+                cutsceneSound.spatialBlend = 0f;
+                cutsceneSound.outputAudioMixerGroup = soundOutput;
+            }
+            cutsceneSound.Stop();
+            cutsceneSound.clip = sound.clip;
+            cutsceneSound.Play();
+            soundEndTime = AudioSettings.dspTime + sound.clip.length;
+        }
+        else if (!cutsceneSound || !cutsceneSound.isPlaying)
+            yield break;
+
+        // Without a clip this runs immediately on segment entry. Never extend an earlier stop.
+        if (sound.waitForStop > 0f)
+        {
+            double stop = AudioSettings.dspTime + sound.waitForStop;
+            if (stop < soundEndTime)
+            {
+                cutsceneSound.SetScheduledEndTime(stop);
+                soundEndTime = stop;
+            }
+        }
+        if (sound.waitForCompletion)
+            while (cutsceneSound && cutsceneSound.isPlaying) yield return null;
+    }
+
+    private static bool HasCamera(CutSceneCameraMovement c) => c != null &&
+        (c.cameraSpeed > 0 || c.startCameraPosRotFromLast || c.cutsceneCameraStart?.cameraPos != Vector3.zero ||
+         c.cutsceneCameraStart?.cameraRot != Vector3.zero);
+
+    private void SetPose(CutSceneCamera pose) =>
+        cutsceneCamera.transform.SetPositionAndRotation(pose.cameraPos, Quaternion.Euler(pose.cameraRot));
+
+    private IEnumerator CameraTrack(CutSceneCameraMovement c, CutSceneCamera target, float start)
+    {
+        while (Time.time < start + c.waitTime_Camera) yield return null;
+        if (!c.startCameraPosRotFromLast) SetPose(c.cutsceneCameraStart);
+        if (c.cameraSpeed <= 0) yield break;
+        var pos = cutsceneCamera.transform.position;
+        var rot = cutsceneCamera.transform.rotation;
+        var end = Quaternion.Euler(target.cameraRot);
+        float distance = Vector3.Distance(pos, target.cameraPos);
+        float duration = (distance > 0 ? distance : Quaternion.Angle(rot, end)) / c.cameraSpeed;
+        for (float t = 0; t < duration; t += Time.deltaTime)
+        {
+            cutsceneCamera.transform.SetPositionAndRotation(Vector3.Lerp(pos, target.cameraPos, t / duration),
+                Quaternion.Slerp(rot, end, t / duration));
+            yield return null;
+        }
+        SetPose(target);
+    }
+
+    private GameObject Actor(CharacterMovement move)
+    {
+        if (move.usePlayer) return player.gameObject;
+        var list = current.moveableEntitiesInCutScene;
+        if (move.moveableEntity < 0 || move.moveableEntity >= list.Count || !list[move.moveableEntity])
+            throw new InvalidOperationException($"Missing cutscene entity {move.moveableEntity}");
+        return list[move.moveableEntity];
+    }
+
+    private static readonly Vector3[] Directions =
+        { Vector3.zero, Vector3.forward, Vector3.back, Vector3.left, Vector3.right };
+
+    private IEnumerator Path(CutSceneSegment segment, GameObject actor, float start)
+    {
+        var movement = actor.GetComponent<Movement>();
+        void Face(Vector3 dir)
+        {
+            if (movement) movement.FaceCutsceneDirection(dir);
+            else actor.transform.rotation = Quaternion.LookRotation(dir);
+        }
+        foreach (var move in segment.characterMovementList)
+        {
+            if (Actor(move) != actor) continue;
+            while (Time.time < start + move.waitTime_Movement) yield return null;
+            if (movement == player) movedPlayer = true;
+            if (move.spawnLocation != Vector3.zero) actor.transform.position = move.spawnLocation;
+            foreach (var step in move.characterMovement)
+            {
+                if (step == CharacterMovementDirections.None) continue;
+                var direction = Directions[(int)step];
+                Face(direction);
+                if (movement) movement.AnimateCutsceneStep();
+                var origin = actor.transform.position;
+                for (float t = 0; t < move.secondsPerStep; t += Time.deltaTime)
+                {
+                    actor.transform.position = origin + direction * (t / move.secondsPerStep);
+                    yield return null;
+                }
+                actor.transform.position = origin + direction;
+            }
+            if (move.characterTurn != CharacterTurnDirections.None) Face(Directions[(int)move.characterTurn]);
+        }
+    }
+
+    private static IEnumerator InvokeAt(FunctionCall call, float start)
+    {
+        while (Time.time < start + call.waitTime_Script) yield return null;
+        call.functionToActivate?.Invoke();
+    }
+
+    [ContextMenu("Validate cutscenes")]
+    private void ValidateAll()
+    {
+        var keys = new HashSet<CutscenesTriggerPoints>();
+        foreach (var scene in cutScenesList)
+        {
+            if (!keys.Add(scene.TriggerPoint_ToStartCutscene))
+                throw new InvalidOperationException($"Duplicate cutscene key {scene.TriggerPoint_ToStartCutscene}");
+            ValidateScene(scene);
+        }
+        Debug.Log($"Validated {keys.Count} cutscene definitions.", this);
+    }
+
+    internal static void ValidateScene(CutScenes scene)
+    {
+        var key = scene.TriggerPoint_ToStartCutscene;
+        if (key == CutscenesTriggerPoints.None || scene.cutsceneSegmentList.Count == 0)
+            throw new InvalidOperationException($"Cutscene {key} needs a trigger key and at least one segment.");
+        string[] lines = null;
+        foreach (var segment in scene.cutsceneSegmentList)
+        {
+            foreach (var entry in segment.characterMovementList)
+            {
+                int index = entry.moveableEntity;
+                if (!entry.usePlayer && (index < 0 || index >= scene.moveableEntitiesInCutScene.Count ||
+                    !scene.moveableEntitiesInCutScene[index]))
+                    throw new InvalidOperationException($"{key} has no entity at slot {index}.");
+            }
+            int row = segment.cutsceneDialogue?.dialogueSegmentNo ?? 0;
+            if (row == 0) continue;
+            if (!scene.cutsceneDocument_ToUseInCutscene)
+                throw new InvalidOperationException($"{key} needs a dialogue document.");
+            lines ??= scene.cutsceneDocument_ToUseInCutscene.text.TrimEnd('\r', '\n').Split('\n');
+            ValidateRows(lines, row);
+        }
+    }
+
+    internal static void ValidateRows(string[] lines, int row)
+    {
+        if (row < 1 || row >= lines.Length)
+            throw new InvalidOperationException($"No dialogue at index {row}.");
+        bool ended = false;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var cells = lines[i].Split(';');
+            if (cells.Length != 63)
+                throw new InvalidOperationException($"CSV row {i + 1} needs 63 columns including M and N.");
+            if (i < row || ended) continue;
+            if (i == row && string.IsNullOrWhiteSpace(cells[4]))
+                throw new InvalidOperationException($"Missing E marker at dialogue index {row}.");
+            if (i > row && !string.IsNullOrWhiteSpace(cells[4])) break;
+            ended = !string.IsNullOrWhiteSpace(cells[5]);
+        }
+        if (!ended) throw new InvalidOperationException($"Missing F marker after dialogue index {row}.");
+    }
+
+    private void PrepareDialogue()
+    {
+        foreach (var segment in current.cutsceneSegmentList)
+        {
+            int row = segment.cutsceneDialogue?.dialogueSegmentNo ?? 0;
+            if (row <= 0) continue;
+            if (!speaker)
+            {
+                var sheet = current.cutsceneDocument_ToUseInCutscene;
+                if (!sheet) throw new InvalidOperationException("Missing cutscene CSV.");
+                var host = new GameObject("Cutscene dialogue");
+                host.SetActive(false);
+                speaker = host.AddComponent<Interactable_NPC>();
+                speaker.LoadCutscene(sheet);
+                host.SetActive(true);
+            }
+            return;
+        }
+    }
+
+    private IEnumerator Dialogue(CutsceneDialogue line, float start)
+    {
+        while (Time.time < start + line.waitTime_Dialogue) yield return null;
+        speaker.ShowCutsceneRow(line.dialogueSegmentNo - 1, line.speakerName, line.actor);
+        while (speaker && speaker.isInteracting) yield return null;
+        if (!speaker || speaker.InvalidCutsceneLink) throw new InvalidOperationException("Cutscene dialogue interrupted.");
+        dialogueEndRow = DialogueManager.Instance.currentSegement + 1;
+        DialogueManager.Instance.CloseCutsceneDialogue(speaker);
+    }
+}
+
+[Serializable]
+public class CutsceneFlag
+{
+    public CutscenesTriggerPoints trigger;
+    public bool pending;
 }
 
 [Serializable]
@@ -24,7 +587,7 @@ public class CutScenes
     public CutscenesTriggerPoints TriggerPoint_ToStartCutscene;
     public TextAsset cutsceneDocument_ToUseInCutscene;
 
-    public List<GameObject> moveableEntitiesInCutScene;
+    public List<GameObject> moveableEntitiesInCutScene = new();
 
     public List<CutSceneSegment> cutsceneSegmentList = new List<CutSceneSegment>();
 }
@@ -33,16 +596,30 @@ public class CutScenes
 public class CutSceneSegment
 {
     [Header("Camera")]
-    public CutSceneCameraMovement cutSceneCameraMovement;
+    public CutSceneCameraMovement cutSceneCameraMovement = new();
 
     [Header("Movement")]
-    List<CharacterMovement> characterMovementList = new List<CharacterMovement>();
+    public List<CharacterMovement> characterMovementList = new List<CharacterMovement>();
 
     [Header("Dialogue")]
-    public CutsceneDialogue cutsceneDialogue;
+    public CutsceneDialogue cutsceneDialogue = new();
+
+    [Header("Sound")]
+    public CutsceneSound sound = new();
 
     [Header("Script")]
     public List<FunctionCall> functionCall_List = new List<FunctionCall>();
+}
+
+[Serializable]
+public class CutsceneSound
+{
+    [Tooltip("Replaces the current cutscene sound when playback starts. Leave empty to keep it playing.")]
+    public AudioClip clip;
+    [Min(0f), Tooltip("Delay before starting a new clip. Ignored if Clip is empty.")] public float waitTime;
+    [Min(0f), Tooltip("Stop after this many seconds from clip start, or from segment start if Clip is empty. Zero schedules no stop.")] public float waitForStop;
+    [Tooltip("Keep this segment open until playback ends. Otherwise audio can continue across segments.")]
+    public bool waitForCompletion;
 }
 
 [Serializable]
@@ -50,9 +627,27 @@ public class CutSceneCameraMovement
 {
     public float waitTime_Camera;
     public bool startCameraPosRotFromLast;
-    public float cameraSpeed;
-    public CutSceneCamera cutsceneCameraStart;
-    public CutSceneCamera cutsceneCameraEnd;
+    [Tooltip("Blocks per second, or degrees per second for a pure turn. Zero holds the start pose.")] public float cameraSpeed;
+    public CutSceneCamera cutsceneCameraStart = new();
+    public CutSceneCamera cutsceneCameraEnd = new();
+    [Tooltip("Optional destinations keyed by the previous segment's final dialogue index (column A).")]
+    public List<CutSceneCameraBranch> dialogueEndOverrides = new();
+
+    internal CutSceneCamera EndForRow(int row)
+    {
+        if (row > 0 && dialogueEndOverrides != null)
+            foreach (var branch in dialogueEndOverrides)
+                if (branch != null && branch.dialogueRow == row && branch.destination != null)
+                    return branch.destination;
+        return cutsceneCameraEnd;
+    }
+}
+
+[Serializable]
+public class CutSceneCameraBranch
+{
+    [Min(1)] public int dialogueRow = 1;
+    public CutSceneCamera destination = new();
 }
 
 [Serializable]
@@ -65,10 +660,12 @@ public class CutSceneCamera
 [Serializable]
 public class CharacterMovement
 {
-    public int moveableEntity;
+    [Tooltip("Zero-based index into Moveable Entities. Use Player overrides the slot.")] public int moveableEntity;
     public float waitTime_Movement;
     public Vector3 spawnLocation;
-    public CharacterMovementDirections characterMovement;
+    public List<CharacterMovementDirections> characterMovement = new();
+    [Min(0.01f)] public float secondsPerStep = 0.25f;
+    public bool usePlayer;
     public CharacterTurnDirections characterTurn;
 }
 
@@ -76,7 +673,9 @@ public class CharacterMovement
 public class CutsceneDialogue
 {
     public float waitTime_Dialogue;
-    public int dialogueSegmentNo;
+    [Tooltip("Column A index starting at 1. Leave 0 for no dialogue.")] public int dialogueSegmentNo;
+    public NPCs speakerName;
+    public Interactable_NPC actor;
 }
 
 [Serializable]

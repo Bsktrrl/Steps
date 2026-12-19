@@ -67,6 +67,17 @@ public class StepsDisplay : MonoBehaviour
     //--------------------
 
 
+    private bool cutsceneHidden;
+
+    internal void SetCutsceneHidden(bool hidden)
+    {
+        cutsceneHidden = hidden;
+        if (!TryGetComponent(out CanvasGroup group)) return;
+        // The active step layout still follows the display setting, including None.
+        group.alpha = hidden ? 0f : introVisibleAlpha;
+        group.blocksRaycasts = !hidden && introBlocksRaycasts;
+    }
+
     private IEnumerator FadeInAfterIntro()
     {
         float elapsed = 0f;
@@ -75,11 +86,15 @@ public class StepsDisplay : MonoBehaviour
             yield return null;
 
             elapsed += Time.deltaTime;
-            introCanvasGroup.alpha = Mathf.SmoothStep(0f, introVisibleAlpha, elapsed / IntroFadeDuration);
+            if (!cutsceneHidden)
+                introCanvasGroup.alpha = Mathf.SmoothStep(0f, introVisibleAlpha, elapsed / IntroFadeDuration);
         }
 
-        introCanvasGroup.alpha = introVisibleAlpha;
-        introCanvasGroup.blocksRaycasts = introBlocksRaycasts;
+        if (!cutsceneHidden)
+        {
+            introCanvasGroup.alpha = introVisibleAlpha;
+            introCanvasGroup.blocksRaycasts = introBlocksRaycasts;
+        }
         introCanvasGroup = null;
     }
 

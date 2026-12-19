@@ -142,6 +142,7 @@ public class PauseMenuManager : Singleton<PauseMenuManager>
 
     public void OpenPauseMenu()
     {
+        if (CutSceneManager.Playing) return;
         if (PlayerManager.Instance.npcInteraction) return;
 
         Action_openPauseMenu?.Invoke();

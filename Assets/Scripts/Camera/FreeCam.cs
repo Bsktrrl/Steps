@@ -754,7 +754,7 @@ public class FreeCam : Singleton<FreeCam>
         _returnRoutine = null;
     }
 
-    private readonly struct TransformHome
+    internal readonly struct TransformHome
     {
         private readonly Transform _transform;
         private readonly Transform _parent;

@@ -138,6 +138,21 @@ public class DialogueManager : Singleton<DialogueManager>
         if (ButtonMessageManager.Instance != null)
             ButtonMessageManager.Instance.HideInteractionPrompts();
     }
+    internal void CloseCutsceneDialogue(Interactable_NPC speaker)
+    {
+        if (npcObject != speaker) return;
+        StopAllCoroutines();
+        speaker.StopDialogueFacialAnimations();
+        speaker.isInteracting = false;
+        CanAdvanceDialogue = isFirstTimeDialogue = false;
+        dialogueCanvas.SetActive(false);
+        npcObject = null;
+        activeNPC = NPCs.None;
+        currentSegement = segmentTotal = 0;
+        PlayerManager.Instance.npcInteraction = false;
+        Movement.ExistingInstance?.SetDialoguePreviewsHidden(this, false);
+    }
+
     public IEnumerator EndDialogue(float waitTime)
     {
         if (isEndingDialogue) yield break; // Only one closing coroutine can run.

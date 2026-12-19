@@ -8,6 +8,7 @@ public class HUBTutorial_Trigger : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        if (CutSceneManager.Playing) return;
         if (other.CompareTag("Player") && !Player_CeilingGrab.Instance.isCeilingGrabbing && !Player_CeilingGrab.Instance.isCeilingRotation && DataManager.Instance.dataHasLoaded_Check)
         {
             HUBTutorial.Instance.StartTutorial(tutorialSegementIndex);

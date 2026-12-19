@@ -60,7 +60,7 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
     internal bool HasPortalHubSpawn { get; private set; }
     private bool arrivedByPortal;
 
-    public bool GameplayInputLocked => IntroInputLocked || IsCompletingLevel || AncientTablet.ActiveTablet ||
+    public bool GameplayInputLocked => CutSceneManager.Playing || IntroInputLocked || IsCompletingLevel || AncientTablet.ActiveTablet ||
         DataPersistanceManager.GameplayInputBlocked ||
         Movement.ExistingInstance is { IsTeleporting: true } ||
         (levelName == LevelNames.HUB && HUBTutorial.Instance != null &&

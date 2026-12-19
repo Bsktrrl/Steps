@@ -5324,6 +5324,19 @@ public class Movement : Singleton<Movement>
         return turnedThisFrame;
     }
 
+    // Scripted paths bypass Move's step cost, pickup and ability transactions.
+    internal void FaceCutsceneDirection(Vector3 direction)
+    {
+        PM.playerBody.transform.rotation = Quaternion.LookRotation(direction);
+        Cam.directionFacing = lastTurnedToDir = lookDir = lookingDirection = lookingDirection_Old = direction;
+    }
+
+    internal void AnimateCutsceneStep()
+    {
+        // The author may spawn us away from the previous standing block.
+        Anims.playerAnimator.SetTrigger(AnimationManager.Instance.walk);
+    }
+
     public bool RotatePlayerBody(float rotationValue)
     {
         Transform playerBody = PM.playerBody.transform;

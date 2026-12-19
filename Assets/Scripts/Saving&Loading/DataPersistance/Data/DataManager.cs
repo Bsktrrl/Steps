@@ -266,6 +266,8 @@ public class DataManager : Singleton<DataManager>, IDataPersistance
 [Serializable]
 public class OneTimeRunData
 {
+    public List<CutscenesTriggerPoints> completedCutscenes = new List<CutscenesTriggerPoints>();
+
     //English Start Language
     /*[HideInInspector]*/ public bool startLanguage_English = new bool();
 

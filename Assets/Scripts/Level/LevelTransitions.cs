@@ -35,6 +35,7 @@ public class LevelTransitions : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        if (CutSceneManager.Playing) return;
         GameObject player = MapManager.SpawnedPlayer;
         if (!isActiveAndEnabled || !player || other.gameObject != player || levelToMoveTo == LevelNames.None)
             return;
