@@ -28,6 +28,9 @@ public class DialogueManager : Singleton<DialogueManager>
 
     [Header("ActiveNPC")]
     public Interactable_NPC npcObject;
+    // Cutscenes keep the script and input cursor separate from the NPC performing the lines.
+    private Interactable_NPC cutsceneReader;
+    internal Interactable_NPC DialogueReader => cutsceneReader ? cutsceneReader : npcObject;
     public NPCs activeNPC;
     public int segmentTotal;
     public int currentSegement;
@@ -43,6 +46,14 @@ public class DialogueManager : Singleton<DialogueManager>
     NPCManager nPCManager;
 
     internal bool IsSpeaking(Interactable_NPC npc) => !isEndingDialogue && npcObject == npc && npc.isInteracting;
+
+    internal void BindCutsceneSpeaker(Interactable_NPC reader, Interactable_NPC actor)
+    {
+        cutsceneReader = reader;
+        npcObject = actor ? actor : reader;
+        reader.isInteracting = true;
+        npcObject.isInteracting = true;
+    }
 
 
     //--------------------
@@ -82,7 +93,9 @@ public class DialogueManager : Singleton<DialogueManager>
         OptionBoxes.Instance.HideOptions();
         HideArrow();
 
+        activeNPC = npc;
         SetupNPCNameText_toDisplay(npc.ToString());
+        SelectColor(nameBoxImage, ColorVariants.Normal);
 
         //Set dialogueBox active, if not
         if (!dialogueCanvas.activeInHierarchy)
@@ -131,8 +144,6 @@ public class DialogueManager : Singleton<DialogueManager>
         PlayerManager.Instance.npcInteraction = true;
         Movement.ExistingInstance?.SetDialoguePreviewsHidden(this, true);
 
-        SelectColor(nameBoxImage, ColorVariants.Normal);
-
         dialogueCanvas.SetActive(true);
 
         if (ButtonMessageManager.Instance != null)
@@ -140,10 +151,17 @@ public class DialogueManager : Singleton<DialogueManager>
     }
     internal void CloseCutsceneDialogue(Interactable_NPC speaker)
     {
-        if (npcObject != speaker) return;
+        if (cutsceneReader != speaker) return;
         StopAllCoroutines();
-        speaker.StopDialogueFacialAnimations();
+        if (npcObject)
+        {
+            npcObject.StopDialogueFacialAnimations();
+            npcObject.isInteracting = false;
+            if (npcObject.TryGetComponent(out NPC_WorldAnimations animations))
+                animations.RestoreAfterDialogue();
+        }
         speaker.isInteracting = false;
+        cutsceneReader = null;
         CanAdvanceDialogue = isFirstTimeDialogue = false;
         dialogueCanvas.SetActive(false);
         npcObject = null;
@@ -201,7 +219,7 @@ public class DialogueManager : Singleton<DialogueManager>
     {
         if (isEndingDialogue || npcObject == null) return;
 
-        if (OptionBoxes.Instance.optionButton_1.gameObject.activeInHierarchy || (currentSegement >= segmentTotal) || npcObject.dialogueInfo.dialogueSegments[currentSegement].lastSegment)
+        if (OptionBoxes.Instance.optionButton_1.gameObject.activeInHierarchy || (currentSegement >= segmentTotal) || DialogueReader.dialogueInfo.dialogueSegments[currentSegement].lastSegment)
             HideArrow();
         else
             ShowArrow();

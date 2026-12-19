@@ -6,6 +6,8 @@ using UnityEngine.Events;
 
 public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
 {
+    [Tooltip("Allow completed cutscenes to be triggered again without clearing saved progress.")]
+    public bool bypassCompletedCutscenes;
     public List<CutScenes> cutScenesList = new List<CutScenes>();
 
 
@@ -29,6 +31,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private UnityEngine.UI.Image black;
     private Interactable_NPC speaker;
     private Movement player;
+    private readonly List<GameObject> runtimeEntities = new();
     private StepsDisplay stepsDisplay;
     private Player_AbilityButtonDisplay abilityDisplay;
     private RectTransform dialogueRoot;
@@ -56,10 +59,13 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     public CutscenesTriggerPoints triggerToQueue;
     public void QueueSelectedCutscene() => QueueCutscene(triggerToQueue);
 
+    private bool BlockedBySave(CutscenesTriggerPoints trigger) =>
+        !bypassCompletedCutscenes && Save?.HasCompletedCutscene(trigger) == true;
+
     public void QueueCutscene(CutscenesTriggerPoints trigger)
     {
-        if (trigger == CutscenesTriggerPoints.None || Save == null || Save.HasCompletedCutscene(trigger)) return;
-        Save.SetCutscenePending(trigger);
+        if (trigger == CutscenesTriggerPoints.None || Save == null || BlockedBySave(trigger)) return;
+        Save.SetCutscenePending(trigger, allowReplay: bypassCompletedCutscenes);
         DataPersistanceManager.instance.SaveGame();
     }
 
@@ -70,7 +76,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         {
             var flag = Save.cutsceneFlags[i];
             if (flag == null || !flag.pending) continue;
-            if (Save.HasCompletedCutscene(flag.trigger))
+            if (BlockedBySave(flag.trigger))
             {
                 flag.pending = false;
                 DataPersistanceManager.instance.SaveGame();
@@ -90,14 +96,15 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     public void StartCutscene(CutscenesTriggerPoints trigger)
     {
         if (running || !isActiveAndEnabled || !DataManager.Instance.dataHasLoaded_Check ||
-            Save?.HasCompletedCutscene(trigger) == true ||
+            BlockedBySave(trigger) ||
             !MapManager.Instance || MapManager.Instance.GameplayInputLocked ||
             PlayerManager.Instance.pauseGame || PlayerManager.Instance.npcInteraction ||
             Player_KeyInputs.Instance.freeCam_isPressed || Time.timeScale <= 0) return;
         if (PauseMenuManager.ExistingInstance && PauseMenuManager.ExistingInstance.isActive) return;
         current = FindScene(trigger);
         if (current == null) return;
-        player = Movement.Instance;
+        var spawnedPlayer = MapManager.SpawnedPlayer;
+        if (!spawnedPlayer || !spawnedPlayer.TryGetComponent(out player)) return;
         if (!player || player.isRespawning || Player_CeilingGrab.Instance.isCeilingGrabbing ||
             Player_CeilingGrab.Instance.isCeilingRotation) return;
         brain = CameraController.Instance.CM_Brain;
@@ -137,6 +144,10 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private IEnumerator Sequence()
     {
         ValidateScene(current);
+        // Build a fresh runtime list without modifying the authored prefab or scene.
+        runtimeEntities.Clear();
+        runtimeEntities.Add(player.gameObject);
+        runtimeEntities.AddRange(current.moveableEntitiesInCutScene);
         PrepareDialogue();
         Player_KeyInputs.Instance.ClearCutsceneInput();
         float settleDeadline = Time.unscaledTime + 15f;
@@ -195,14 +206,16 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         }
         environment = root.GetComponentInChildren<EnviromentalSound_3D>();
         if (environment) environment.SetCutsceneListener(cutsceneCamera.transform);
-        // Stage zero-delay spawns under black so the opening shot never shows the old pose.
+        // The opening pose is visible from the first frame, even when walking starts later.
         var staged = new HashSet<GameObject>();
+        var stagedMoves = new HashSet<CharacterMovement>();
         foreach (var move in current.cutsceneSegmentList[0].characterMovementList)
         {
             var actor = Actor(move);
-            if (staged.Add(actor) && move.waitTime_Movement <= 0 && move.spawnLocation != Vector3.zero)
+            if (staged.Add(actor))
             {
-                actor.transform.position = move.spawnLocation;
+                ApplySpawnPose(actor, move);
+                stagedMoves.Add(move);
                 if (actor == player.gameObject) movedPlayer = true;
             }
         }
@@ -214,13 +227,14 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             float start = Time.time;
             var camera = segment.cutSceneCameraMovement;
             // Resolve before starting concurrent dialogue, even for delayed camera moves.
-            if (HasCamera(camera)) tracks.Add(CameraTrack(camera, camera.EndForRow(dialogueEndRow), start));
+            if (HasCamera(camera) || (camera != null && camera.waitTimeAfter > 0f))
+                tracks.Add(CameraTrack(camera, camera.EndForRow(dialogueEndRow), start));
             dialogueEndRow = 0;
             var actors = new HashSet<GameObject>();
             foreach (var move in segment.characterMovementList)
             {
                 var actor = Actor(move);
-                if (actors.Add(actor)) tracks.Add(Path(segment, actor, start));
+                if (actors.Add(actor)) tracks.Add(Path(segment, actor, start, stagedMoves));
             }
             var dialogue = segment.cutsceneDialogue;
             if (dialogue != null && dialogue.dialogueSegmentNo > 0)
@@ -289,6 +303,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     {
         running = false;
         tracks.Clear();
+        runtimeEntities.Clear();
         if (overlay) Destroy(overlay.gameObject);
         FinishAudioFade();
         RestoreAudio();
@@ -421,8 +436,18 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private IEnumerator CameraTrack(CutSceneCameraMovement c, CutSceneCamera target, float start)
     {
         while (Time.time < start + c.waitTime_Camera) yield return null;
-        if (!c.startCameraPosRotFromLast) SetPose(c.cutsceneCameraStart);
-        if (c.cameraSpeed <= 0) yield break;
+        if (HasCamera(c) && !c.startCameraPosRotFromLast) SetPose(c.cutsceneCameraStart);
+        if (c.cameraSpeed > 0f)
+        {
+            var motion = MoveCamera(c, target);
+            while (motion.MoveNext()) yield return null;
+        }
+        float resumeAt = Time.time + c.waitTimeAfter;
+        while (Time.time < resumeAt) yield return null;
+    }
+
+    private IEnumerator MoveCamera(CutSceneCameraMovement c, CutSceneCamera target)
+    {
         var pos = cutsceneCamera.transform.position;
         var rot = cutsceneCamera.transform.rotation;
         var end = Quaternion.Euler(target.cameraRot);
@@ -430,8 +455,9 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         float duration = (distance > 0 ? distance : Quaternion.Angle(rot, end)) / c.cameraSpeed;
         for (float t = 0; t < duration; t += Time.deltaTime)
         {
-            cutsceneCamera.transform.SetPositionAndRotation(Vector3.Lerp(pos, target.cameraPos, t / duration),
-                Quaternion.Slerp(rot, end, t / duration));
+            float progress = c.Progress(t / duration);
+            cutsceneCamera.transform.SetPositionAndRotation(Vector3.Lerp(pos, target.cameraPos, progress),
+                Quaternion.Slerp(rot, end, progress));
             yield return null;
         }
         SetPose(target);
@@ -439,17 +465,45 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
 
     private GameObject Actor(CharacterMovement move)
     {
-        if (move.usePlayer) return player.gameObject;
-        var list = current.moveableEntitiesInCutScene;
-        if (move.moveableEntity < 0 || move.moveableEntity >= list.Count || !list[move.moveableEntity])
+        int index = move.moveableEntity;
+        if (index < 0 || index >= runtimeEntities.Count || !runtimeEntities[index])
             throw new InvalidOperationException($"Missing cutscene entity {move.moveableEntity}");
-        return list[move.moveableEntity];
+        return runtimeEntities[index];
     }
 
-    private static readonly Vector3[] Directions =
-        { Vector3.zero, Vector3.forward, Vector3.back, Vector3.left, Vector3.right };
+    internal static Vector3 LocalDirection(Vector3 forward, CharacterMovementDirections action)
+    {
+        return action switch
+        {
+            CharacterMovementDirections.Forward => forward,
+            CharacterMovementDirections.Backward or CharacterMovementDirections.TurnAround => -forward,
+            CharacterMovementDirections.Left or CharacterMovementDirections.TurnLeft =>
+                new Vector3(-forward.z, 0f, forward.x),
+            CharacterMovementDirections.Right or CharacterMovementDirections.TurnRight =>
+                new Vector3(forward.z, 0f, -forward.x),
+            _ => Vector3.zero
+        };
+    }
 
-    private IEnumerator Path(CutSceneSegment segment, GameObject actor, float start)
+    private void ApplySpawnPose(GameObject actor, CharacterMovement move)
+    {
+        if (move.spawnLocation != Vector3.zero) actor.transform.position = move.spawnLocation;
+        var direction = WorldDirection(move.spawnRotation);
+        if (direction == Vector3.zero) return;
+        if (actor == player.gameObject) player.FaceCutsceneDirection(direction);
+        else actor.transform.rotation = Quaternion.LookRotation(direction);
+    }
+
+    internal static Vector3 WorldDirection(MovementDirection facing) => facing switch
+    {
+        MovementDirection.Forward => Vector3.forward,
+        MovementDirection.Backward => Vector3.back,
+        MovementDirection.Left => Vector3.left,
+        MovementDirection.Right => Vector3.right,
+        _ => Vector3.zero
+    };
+
+    private IEnumerator Path(CutSceneSegment segment, GameObject actor, float start, HashSet<CharacterMovement> stagedMoves)
     {
         var movement = actor.GetComponent<Movement>();
         void Face(Vector3 dir)
@@ -462,22 +516,32 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             if (Actor(move) != actor) continue;
             while (Time.time < start + move.waitTime_Movement) yield return null;
             if (movement == player) movedPlayer = true;
-            if (move.spawnLocation != Vector3.zero) actor.transform.position = move.spawnLocation;
+            if (!stagedMoves.Remove(move)) ApplySpawnPose(actor, move);
             foreach (var step in move.characterMovement)
             {
                 if (step == CharacterMovementDirections.None) continue;
-                var direction = Directions[(int)step];
-                Face(direction);
+                // Read the current body facing, including turns made between steps.
+                var forward = movement ? movement.CutsceneForward :
+                    Vector3.ProjectOnPlane(actor.transform.forward, Vector3.up).normalized;
+                if (forward == Vector3.zero) continue;
+                var direction = LocalDirection(forward, step);
+                if (step != CharacterMovementDirections.Forward) Face(direction);
+                if (step is CharacterMovementDirections.TurnLeft or CharacterMovementDirections.TurnRight
+                    or CharacterMovementDirections.TurnAround) continue;
+                float speed = movement ? movement.GetCutsceneWalkSpeed() : Movement.DefaultWalkSpeed;
                 if (movement) movement.AnimateCutsceneStep();
-                var origin = actor.transform.position;
-                for (float t = 0; t < move.secondsPerStep; t += Time.deltaTime)
+                var destination = actor.transform.position + direction;
+                // Show the landing frame before the next action can turn or start another step.
+                do
                 {
-                    actor.transform.position = origin + direction * (t / move.secondsPerStep);
+                    actor.transform.position = Vector3.MoveTowards(actor.transform.position, destination, speed * Time.deltaTime);
                     yield return null;
                 }
-                actor.transform.position = origin + direction;
+                while (actor.transform.position != destination);
+                actor.transform.position = destination;
+                float resumeAt = Time.time + move.stepWait;
+                while (Time.time < resumeAt) yield return null;
             }
-            if (move.characterTurn != CharacterTurnDirections.None) Face(Directions[(int)move.characterTurn]);
         }
     }
 
@@ -511,8 +575,9 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             foreach (var entry in segment.characterMovementList)
             {
                 int index = entry.moveableEntity;
-                if (!entry.usePlayer && (index < 0 || index >= scene.moveableEntitiesInCutScene.Count ||
-                    !scene.moveableEntitiesInCutScene[index]))
+                if (index == 0) continue; // The player is instantiated at runtime.
+                if (index < 0 || index > scene.moveableEntitiesInCutScene.Count ||
+                    !scene.moveableEntitiesInCutScene[index - 1])
                     throw new InvalidOperationException($"{key} has no entity at slot {index}.");
             }
             int row = segment.cutsceneDialogue?.dialogueSegmentNo ?? 0;
@@ -566,8 +631,18 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private IEnumerator Dialogue(CutsceneDialogue line, float start)
     {
         while (Time.time < start + line.waitTime_Dialogue) yield return null;
-        speaker.ShowCutsceneRow(line.dialogueSegmentNo - 1, line.speakerName, line.actor);
-        while (speaker && speaker.isInteracting) yield return null;
+        var actor = line.actor;
+        if (actor && (!actor.isActiveAndEnabled || !actor.anim || !actor.anim.isActiveAndEnabled))
+            Debug.LogWarning($"Cutscene dialogue {line.dialogueSegmentNo}: {actor.name} needs an active scene NPC and Animator for dialogue animations.", actor);
+        // A prefab asset can provide a name, but must never receive runtime interaction state.
+        bool hasActor = actor && actor.gameObject.scene.IsValid();
+        speaker.ShowCutsceneRow(line.dialogueSegmentNo - 1, actor ? actor.characterName : line.speakerName,
+            hasActor ? actor : null);
+        while (speaker && speaker.isInteracting)
+        {
+            if (hasActor && !actor) throw new InvalidOperationException("Cutscene actor was destroyed during dialogue.");
+            yield return null;
+        }
         if (!speaker || speaker.InvalidCutsceneLink) throw new InvalidOperationException("Cutscene dialogue interrupted.");
         dialogueEndRow = DialogueManager.Instance.currentSegement + 1;
         DialogueManager.Instance.CloseCutsceneDialogue(speaker);
@@ -587,6 +662,7 @@ public class CutScenes
     public CutscenesTriggerPoints TriggerPoint_ToStartCutscene;
     public TextAsset cutsceneDocument_ToUseInCutscene;
 
+    [Tooltip("The player is added automatically at runtime as entity 0. Element 0 here is entity 1, Element 1 is entity 2, and so on.")]
     public List<GameObject> moveableEntitiesInCutScene = new();
 
     public List<CutSceneSegment> cutsceneSegmentList = new List<CutSceneSegment>();
@@ -626,12 +702,26 @@ public class CutsceneSound
 public class CutSceneCameraMovement
 {
     public float waitTime_Camera;
+    [Min(0f), Tooltip("Seconds to hold the final camera pose before the next segment can start.")]
+    public float waitTimeAfter;
+    [Tooltip("Accelerate smoothly from rest.")] public bool smoothStart;
+    [Tooltip("Slow smoothly to a stop at the destination.")] public bool smoothEnd;
     public bool startCameraPosRotFromLast;
     [Tooltip("Blocks per second, or degrees per second for a pure turn. Zero holds the start pose.")] public float cameraSpeed;
     public CutSceneCamera cutsceneCameraStart = new();
     public CutSceneCamera cutsceneCameraEnd = new();
     [Tooltip("Optional destinations keyed by the previous segment's final dialogue index (column A).")]
     public List<CutSceneCameraBranch> dialogueEndOverrides = new();
+
+    internal float Progress(float t)
+    {
+        // Cubic Hermite interpolation. Each toggle zeros one endpoint's velocity.
+        // Both together give the same smoothstep curve as the screen fade.
+        float progress = t;
+        if (smoothStart) progress -= t * (1f - t) * (1f - t);
+        if (smoothEnd) progress += t * t * (1f - t);
+        return progress;
+    }
 
     internal CutSceneCamera EndForRow(int row)
     {
@@ -660,13 +750,17 @@ public class CutSceneCamera
 [Serializable]
 public class CharacterMovement
 {
-    [Tooltip("Zero-based index into Moveable Entities. Use Player overrides the slot.")] public int moveableEntity;
+    [Min(0), Tooltip("0 = spawned player, 1 = first Inspector entity, 2 = second Inspector entity, etc.")]
+    public int moveableEntity;
+    [Tooltip("Delay before actions begin. Each actor's first spawn in the opening segment is applied under black.")]
     public float waitTime_Movement;
     public Vector3 spawnLocation;
+    [Tooltip("World facing before the first action. None keeps the current facing.")]
+    public MovementDirection spawnRotation;
+    [Min(0f), Tooltip("Seconds to pause after each one-block step, including the final step. Turns in place are immediate.")]
+    public float stepWait;
+    [Tooltip("Actions are relative to the current facing. Left turns and walks one block. Turn Left only rotates.")]
     public List<CharacterMovementDirections> characterMovement = new();
-    [Min(0.01f)] public float secondsPerStep = 0.25f;
-    public bool usePlayer;
-    public CharacterTurnDirections characterTurn;
 }
 
 [Serializable]
@@ -674,7 +768,9 @@ public class CutsceneDialogue
 {
     public float waitTime_Dialogue;
     [Tooltip("Column A index starting at 1. Leave 0 for no dialogue.")] public int dialogueSegmentNo;
+    [Tooltip("Fallback name and color for lines without a scene actor.")]
     public NPCs speakerName;
+    [Tooltip("Drag the speaking NPC from the scene here. Its character name, color and Animator take priority over Speaker Name.")]
     public Interactable_NPC actor;
 }
 
@@ -688,20 +784,12 @@ public class FunctionCall
 
 public enum CharacterMovementDirections
 {
-    None,
-
-    Forward,
-    Backward,
-    Left,
-    Right,
-}
-
-public enum CharacterTurnDirections
-{
-    None,
-
-    Forward,
-    Backward,
-    Left,
-    Right,
+    None = 0,
+    Forward = 1,
+    Backward = 2,
+    Left = 3,
+    Right = 4,
+    TurnLeft = 5,
+    TurnRight = 6,
+    TurnAround = 7,
 }

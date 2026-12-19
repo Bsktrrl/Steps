@@ -22,9 +22,9 @@ public class GameData
             if (flag != null && flag.trigger == trigger) flag.pending = false;
     }
 
-    public void SetCutscenePending(CutscenesTriggerPoints trigger, bool pending = true)
+    public void SetCutscenePending(CutscenesTriggerPoints trigger, bool pending = true, bool allowReplay = false)
     {
-        if (trigger == CutscenesTriggerPoints.None || (pending && HasCompletedCutscene(trigger))) return;
+        if (trigger == CutscenesTriggerPoints.None || (pending && !allowReplay && HasCompletedCutscene(trigger))) return;
         cutsceneFlags ??= new List<CutsceneFlag>();
         var flag = cutsceneFlags.Find(f => f != null && f.trigger == trigger);
         if (flag == null)

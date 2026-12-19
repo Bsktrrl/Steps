@@ -5325,10 +5325,36 @@ public class Movement : Singleton<Movement>
     }
 
     // Scripted paths bypass Move's step cost, pickup and ability transactions.
+    internal Vector3 CutsceneForward
+    {
+        get
+        {
+            var forward = Vector3.ProjectOnPlane(PM.playerBody.transform.forward, Vector3.up).normalized;
+            // Keep cardinal grid steps exact without rounding a custom facing to a different angle.
+            if (Mathf.Abs(forward.x) < 0.00001f) forward.x = 0f;
+            if (Mathf.Abs(forward.z) < 0.00001f) forward.z = 0f;
+            return forward;
+        }
+    }
+
     internal void FaceCutsceneDirection(Vector3 direction)
     {
         PM.playerBody.transform.rotation = Quaternion.LookRotation(direction);
         Cam.directionFacing = lastTurnedToDir = lookDir = lookingDirection = lookingDirection_Old = direction;
+    }
+
+    internal const float DefaultWalkSpeed = 5f;
+
+    internal float GetCutsceneWalkSpeed()
+    {
+        // A scripted spawn can leave blockStandingOn pointing to the pre-cutscene tile.
+        if (TryGetBlockUnder(transform.position, Vector3.down, StandingBlockProbeDistance, out var block, out _) &&
+            TryGetBlockInfo(block, out var info))
+        {
+            float speed = info.GetMovementSpeed();
+            if (speed > 0f && !float.IsInfinity(speed)) return speed;
+        }
+        return DefaultWalkSpeed;
     }
 
     internal void AnimateCutsceneStep()

@@ -14,18 +14,18 @@ Open the level and expand **MapInfo → CutscenesManager**. Edit the scene insta
 
 1. Add a **Cut Scenes List** entry. Choose a trigger key unique across the game, other than None. Place a **CutsceneTrigger** prefab on a walkable tile and select the same key. Each key can complete once per game, including HUB_Test.
 2. Add two entries in **Cutscene Segment List**. In the first, copy a world position and Euler rotation into Camera Start. Set Camera End four blocks away and Camera Speed to 2. This shot lasts two seconds.
-3. In the same segment add one movement entry, check **Use Player**, set Wait Time Movement to 0.5 and add Forward, Forward, Right to Character Movement. Set the final turn to Left. Leave Spawn Location at zero. Choose a clear path above solid ground.
+3. In the same segment add one movement entry, set **Moveable Entity** to 0, set Wait Time Movement to 0.5 and add Forward, Forward, Right, Turn Left to Character Movement. Leave Spawn Location at zero. Choose a clear path above solid ground.
 4. Add a Function Call with Wait Time Script set to 1. Drag a lamp GameObject into its UnityEvent, choose GameObject.SetActive and leave the checkbox clear. The lamp turns off halfway through the shot.
 5. In segment two check **Start Camera Pos Rot From Last**. Leave Camera Speed at zero to hold the view. Assign the CSV on the parent cutscene and set Dialogue Segment No to the first marked index. Select Speaker Name or drag the speaking NPC component into Actor for its name and animations.
 6. Open the component context menu and choose **Validate cutscenes**. Check the Console, then enter Play Mode and walk onto the trigger.
 
 ## Timing and movement
 
-All waits are seconds from the start of that segment. The first camera pose and immediate spawn locations are staged under black. Timing begins after the opening fade. Independent tracks run together. Entries for the same actor run in list order, waiting until both their scheduled time and the preceding path's completion. The next segment starts when every track finishes, including the player's last dialogue confirmation.
+All waits are seconds from the start of that segment. During the opening blackout, the manager applies the first camera pose and each actor's first spawn position and rotation in segment one. Wait Time Movement delays the actor's actions until after the opening fade. Later spawn entries keep their scheduled timing. Independent tracks run together. Entries for the same actor run in list order, waiting until both their scheduled time and the preceding path's completion. The next segment starts when every track finishes, including the player's last dialogue confirmation.
 
 Camera speed is blocks per second. Rotation finishes with translation. A stationary pan uses degrees per second. A blank camera entry holds the view. To continue a shot, check Start Camera Pos Rot From Last and supply the new end pose and speed.
 
-Moveable Entity uses a zero-based slot in Moveable Entities In Cut Scene. Use Player resolves the spawned player automatically. Nonzero Spawn Location is an absolute world position. Each direction advances one world unit along +Z, −Z, −X or +X for Forward, Backward, Left or Right. These are authored paths without pathfinding, terrain following or step costs. Use a safe endpoint. Additional actors without Movement follow the transform path. Use events for their custom animation controllers.
+Moveable Entity 0 always controls the spawned player. In Moveable Entities In Cut Scene, Element 0 is entity 1, Element 1 is entity 2, and so on. Leave the list empty for player-only sequences. Nonzero Spawn Location is an absolute world position. Spawn Rotation sets the world direction before the first action, including for player 0. Forward faces +Z, Backward faces −Z, Left faces −X and Right faces +X. None preserves the current facing. Position and rotation work independently. Each action uses the facing left by the previous action. Each step finishes at its destination before the next action starts. The player uses the walking speed of the block beneath them. Other entities and paths over empty space use five blocks per second. Forward, Backward, Left and Right face that direction and walk one block. Turn Left, Turn Right and Turn Around rotate in place by 90°, 90° and 180° respectively. Left is equivalent to Turn Left followed by Forward. These are authored paths without pathfinding, terrain following or step costs. Use a safe endpoint. Additional actors without Movement follow the transform path. Use events for their custom animation controllers.
 
 A function call completes when its UnityEvent returns. For an animation or coroutine started by an event, add a second empty function call at the intended finish time to hold the segment. Avoid disabling the manager or freezing game time in an event.
 
@@ -40,6 +40,10 @@ Enable **Wait For Completion** for a sound-only segment or to hold the shot unti
 Clips play in 2D through the MapInfo Sound Output, set to Master by default. Spatial sounds and block ambience follow CM_Cutscene during playback. Both camera switches happen at silence under black. The closing fade stops all remaining cutscene clips before gameplay audio returns.
 
 ## Dialogue
+
+Drag the speaking NPC from the scene hierarchy into **Cutscene Dialogue → Actor** on each segment. The NPC's Character Name sets the displayed name and name-box color. Its Animator handles the talking animation during typing. Column I supplies the facial animation sequence and column J supplies the body animation, using the same numbers as regular NPC dialogue. Keep the NPC active while speaking.
+
+All lines and choices from E through F use that actor. To change speakers, start another segment with a different Actor. Leave Actor empty to use **Speaker Name** for a text-only line. The cutscene uses its own CSV and camera throughout.
 
 Copy an NPC document, preserving the header and all 63 semicolon-separated columns. Use consecutive column A indices starting at 1. The first data row is index 1. Index 0 in the Inspector disables dialogue. Keep M and N as empty columns. Avoid embedded semicolons and line breaks.
 

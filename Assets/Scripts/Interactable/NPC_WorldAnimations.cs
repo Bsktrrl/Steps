@@ -60,10 +60,15 @@ public class NPC_WorldAnimations : MonoBehaviour
     private void OnDialogueFinished()
     {
         if (DialogueManager.ExistingInstance?.npcObject == interactable_NPC)
-        {
-            pendingDialogueAnimation = null;
-            replayAfterDialogue = true;
-        }
+            RestoreAfterDialogue();
+        else
+            RequestAnimationRefresh();
+    }
+
+    internal void RestoreAfterDialogue()
+    {
+        pendingDialogueAnimation = null;
+        replayAfterDialogue = true;
         RequestAnimationRefresh();
     }
 
