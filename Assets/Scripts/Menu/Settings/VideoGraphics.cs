@@ -25,11 +25,6 @@ internal sealed class VideoGraphics
         public int quality;
         public float contrastAdaptiveSharpening;
     }
-    private FullScreenPassRendererFeature depthOfField;
-    private Material originalMaterial, blurMaterial;
-    private bool originalActive;
-    private int originalMipLimit;
-    private AnisotropicFiltering originalFiltering;
     private GraphicsLevels previous;
     private bool applied;
 
@@ -89,38 +84,6 @@ internal sealed class VideoGraphics
             }
         }
 
-        if (!applied)
-        {
-            originalMipLimit = QualitySettings.globalTextureMipmapLimit;
-            originalFiltering = QualitySettings.anisotropicFiltering;
-            var menu = MenuManager.ExistingInstance;
-            if (menu && menu.videoMenuParent && menu.videoMenuParent.TryGetComponent(out VideoOptions options))
-                depthOfField = options.depthOfField;
-            if (depthOfField && depthOfField.passMaterial)
-            {
-                originalActive = depthOfField.isActive;
-                originalMaterial = depthOfField.passMaterial;
-                blurMaterial = new Material(originalMaterial) { hideFlags = HideFlags.DontSave };
-                depthOfField.passMaterial = blurMaterial;
-            }
-        }
-
-        // Keep gameplay overlays, fog and occlusion independent from cosmetic blur.
-        if (blurMaterial && (!applied || previous.post != levels.post))
-        {
-            depthOfField.SetActive(levels.post > 0);
-            blurMaterial.SetFloat("_BlurOffset", originalMaterial.GetFloat("_BlurOffset") * levels.post / 10f);
-        }
-
-        if (!applied || previous.textures != levels.textures)
-        {
-            if (QualitySettings.globalTextureMipmapLimit != levels.MipLimit)
-                QualitySettings.globalTextureMipmapLimit = levels.MipLimit;
-            QualitySettings.anisotropicFiltering = levels.Anisotropy == 1
-                ? AnisotropicFiltering.Disable : AnisotropicFiltering.ForceEnable;
-            Texture.SetGlobalAnisotropicFilteringLimits(levels.Anisotropy, levels.Anisotropy);
-        }
-
         previous = levels;
         applied = true;
     }
@@ -136,19 +99,9 @@ internal sealed class VideoGraphics
                 JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(previousTemporal), camera);
         }
         previousTemporal = null;
-        if (depthOfField && depthOfField.passMaterial == blurMaterial && originalMaterial)
-        {
-            depthOfField.passMaterial = originalMaterial;
-            depthOfField.SetActive(originalActive);
-        }
-        if (blurMaterial) Object.Destroy(blurMaterial);
         if (pipeline && QualitySettings.renderPipeline == pipeline)
             QualitySettings.renderPipeline = previousOverride;
         if (pipeline) Object.Destroy(pipeline);
-        if (QualitySettings.globalTextureMipmapLimit != originalMipLimit)
-            QualitySettings.globalTextureMipmapLimit = originalMipLimit;
-        Texture.SetGlobalAnisotropicFilteringLimits(1, 16);
-        QualitySettings.anisotropicFiltering = originalFiltering;
         applied = false;
     }
 }

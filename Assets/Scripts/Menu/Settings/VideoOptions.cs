@@ -12,13 +12,12 @@ public struct VideoSettings
     public Quality quality;
     public int diameter, fogBlend;
     public float lodBias;
-    public int shadowDistance, shadowCascades, lightDistance, lightFade;
+    public int shadowDistance, shadowCascades, lightDistance;
     public GraphicsLevels graphics;
 
     // Keep the original preset values on the track, with finer steps at short distances.
     private static readonly int[] Diameters = { 10, 20, 30, 45, 60, 70, 80, 90, 105, 120, 150 };
     private static readonly int[] FogPercentages = { 0, 5, 10, 15, 20, 30, 40, 55, 70, 85, 100 };
-    private static readonly int[] Percentages = { 0, 5, 10, 15, 20, 25, 40, 55, 70, 85, 100 };
     private static readonly float[] Biases = { 0.5f, 1f, 1.5f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 10f };
     private static readonly int[] Shadows = { 0, 5, 10, 15, 18, 25, 30, 40, 50, 60, 75 };
     private static readonly int[] Lights = { 1, 5, 10, 15, 20, 25, 30, 35, 45, 60, 75 };
@@ -37,7 +36,6 @@ public struct VideoSettings
         cascadeTickPlusOne = cascades;
         shadowCascades = cascades;
         lightDistance = lights;
-        lightFade = 25;
         graphics = GraphicsLevels.Preset(quality);
     }
 
@@ -84,7 +82,6 @@ public struct VideoSettings
         shadowDistance = Shadows[Nearest(Shadows, shadowDistance)];
         cascadeTickPlusOne = shadowCascades;
         lightDistance = Lights[Nearest(Lights, lightDistance)];
-        lightFade = Percentages[Nearest(Percentages, lightFade)];
         return this;
     }
 
@@ -96,13 +93,9 @@ public struct VideoSettings
         SettingState.Video_ShadowDistance => Array.IndexOf(Shadows, shadowDistance),
         SettingState.Video_ShadowCascades => shadowCascades - 1,
         SettingState.Video_LightDistance => Array.IndexOf(Lights, lightDistance),
-        SettingState.Video_LightFade => Array.IndexOf(Percentages, lightFade),
         SettingState.Video_RenderScale => graphics.scale,
         SettingState.Video_AntiAliasing => graphics.aa,
         SettingState.Video_ShadowQuality => graphics.shadows,
-        SettingState.Video_PostProcessing => graphics.post,
-        SettingState.Video_Particles => graphics.particles,
-        SettingState.Video_Textures => graphics.textures,
         _ => 0
     };
 
@@ -125,13 +118,9 @@ public struct VideoSettings
                 cascadeTickPlusOne = shadowCascades;
                 break;
             case SettingState.Video_LightDistance: lightDistance = Lights[tick]; break;
-            case SettingState.Video_LightFade: lightFade = Percentages[tick]; break;
             case SettingState.Video_RenderScale: graphics.scale = tick; break;
             case SettingState.Video_AntiAliasing: graphics.aa = tick; break;
             case SettingState.Video_ShadowQuality: graphics.shadows = tick; break;
-            case SettingState.Video_PostProcessing: graphics.post = tick; break;
-            case SettingState.Video_Particles: graphics.particles = tick; break;
-            case SettingState.Video_Textures: graphics.textures = tick; break;
         }
     }
 }
@@ -146,7 +135,6 @@ public sealed class VideoOptions : MonoBehaviour, IScrollHandler
     [SerializeField] private RectTransform[] markers;
     [SerializeField] private TMP_Text[] values;
     [SerializeField] private GridLayoutGroup list;
-    [SerializeField] internal FullScreenPassRendererFeature depthOfField;
     private float scrollTarget;
     private float scrollVelocity;
     private RectTransform Content => (RectTransform)list.transform;
@@ -207,7 +195,7 @@ public sealed class VideoOptions : MonoBehaviour, IScrollHandler
     private void Adjust(int direction)
     {
         var row = SettingsManager.Instance.settingState;
-        if (row < SettingState.Video_Quality || row > SettingState.Video_Textures ||
+        if (row < SettingState.Video_Quality || row > SettingState.Video_ShadowQuality ||
             row is SettingState.Video_Diameter or SettingState.Video_FogBlend)
             return;
 
@@ -250,14 +238,10 @@ public sealed class VideoOptions : MonoBehaviour, IScrollHandler
         SetSlider(SettingState.Video_ShadowDistance, video.shadowDistance);
         SetSlider(SettingState.Video_ShadowCascades, video.shadowCascades);
         SetSlider(SettingState.Video_LightDistance, video.lightDistance);
-        SetSlider(SettingState.Video_LightFade, video.lightFade, "%");
         var graphics = video.graphics;
         SetSlider(SettingState.Video_RenderScale, graphics.ScalePercent, "%");
         SetText(SettingState.Video_AntiAliasing, graphics.AALabel);
         SetText(SettingState.Video_ShadowQuality, graphics.ShadowLabel);
-        SetText(SettingState.Video_PostProcessing, graphics.post == 0 ? "Off" : graphics.post * 10 + "%");
-        SetSlider(SettingState.Video_Particles, graphics.ParticlePercent, "%");
-        SetText(SettingState.Video_Textures, graphics.TextureLabel);
 
         void SetSlider(SettingState row, float value, string suffix = "") =>
             SetText(row, value.ToString("0.#") + suffix);
@@ -265,6 +249,9 @@ public sealed class VideoOptions : MonoBehaviour, IScrollHandler
         void SetText(SettingState row, string label)
         {
             int index = row - SettingState.Video_Diameter;
+            // Light Fade's old enum value is reserved for serialized prefab compatibility.
+            if (row >= SettingState.Video_RenderScale)
+                index--;
             var marker = markers[index];
             float x = Mathf.Lerp(-257.5f, 257.5f, video.Tick(row) / (float)VideoSettings.LastTick(row));
             marker.anchoredPosition = new Vector2(x, marker.anchoredPosition.y);

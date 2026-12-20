@@ -109,7 +109,6 @@ public sealed class RenderDistance : MonoBehaviour
         shadowDistance = video.shadowDistance;
         shadowCascades = video.shadowCascades;
         lightDistance = video.lightDistance;
-        lightFadePercent = video.lightFade;
     }
 
     private void BeforeCamera(ScriptableRenderContext context, Camera camera)

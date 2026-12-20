@@ -52,7 +52,7 @@ public class MenuCategorySelected : MonoBehaviour, IPointerDownHandler, ISelectH
     void ChangeSelectedSettingsButtonSegment()
     {
         SettingsManager.Instance.settingState = settingState;
-        if (settingState >= SettingState.Video_Quality && settingState <= SettingState.Video_Textures)
+        if (settingState >= SettingState.Video_Quality && settingState <= SettingState.Video_ShadowQuality)
             GetComponentInParent<VideoOptions>()?.Reveal(transform);
     }
 }

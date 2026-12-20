@@ -286,13 +286,9 @@ public enum SettingState
     Video_ShadowDistance,
     Video_ShadowCascades,
     Video_LightDistance,
-    Video_LightFade,
-    Video_RenderScale,
+    Video_RenderScale = Video_LightDistance + 2, // Preserve serialized values after removing Light Fade.
     Video_AntiAliasing,
     Video_ShadowQuality,
-    Video_PostProcessing,
-    Video_Particles,
-    Video_Textures,
 }
 public enum Languages
 {
