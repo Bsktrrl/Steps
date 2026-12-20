@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class GlueplantStandManager : Singleton<GlueplantStandManager>
 {
+    [SerializeField] CutscenesTriggerPoints cutsceneOnCompletion = CutscenesTriggerPoints.None;
+
     internal bool TryPlaceGlueplant(int standNumber)
     {
         MapManager map = MapManager.Instance;
@@ -21,6 +23,8 @@ public class GlueplantStandManager : Singleton<GlueplantStandManager>
         stats.TryPlace(standNumber);
         if (completed)
         {
+            if (!map.mapInfo_ToSave.isCompleted && DataPersistanceManager.instance)
+                DataPersistanceManager.instance.gameData?.SetCutscenePending(cutsceneOnCompletion);
             map.mapInfo_ToSave.isCompleted = true;
             Player_Statistics_Manager.Active?.RecordLevelCompletion();
         }

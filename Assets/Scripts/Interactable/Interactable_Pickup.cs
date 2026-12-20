@@ -33,6 +33,7 @@ public class Interactable_Pickup : MonoBehaviour
     [Header("Glueplant Versions")]
     [SerializeField] GameObject glueplant;
     [SerializeField] GameObject glueplantPicked;
+    [SerializeField] CutscenesTriggerPoints cutsceneOnPickup = CutscenesTriggerPoints.None;
 
     //--------------------
 
@@ -175,6 +176,8 @@ public class Interactable_Pickup : MonoBehaviour
             if (GlueplantStandStats.IsMetalworks(mapManager.levelName) || !mapManager.TryBeginLevelCompletion())
                 return false;
 
+            if (!mapInfo.isCompleted && DataPersistanceManager.instance)
+                DataPersistanceManager.instance.gameData?.SetCutscenePending(cutsceneOnPickup);
             mapInfo.isCompleted = true;
             Action_PickupGot_isActive();
             Player_Statistics_Manager.Active?.RecordLevelCompletion();

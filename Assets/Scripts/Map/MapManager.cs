@@ -278,6 +278,15 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
         if (introCamera && introCamera.gameObject.scene != gameObject.scene)
             introCamera = null;
 
+        var cutscenes = CutSceneManager.ExistingInstance;
+        if (cutscenes && cutscenes.TryStartQueuedOnEntry(this))
+        {
+            if (introCamera) introCamera.UsePlayerView();
+            while (cutscenes && CutSceneManager.Playing) yield return null;
+            FinishLevelIntro();
+            yield break;
+        }
+
         bool playIntro = levelName != LevelNames.HUB &&
             DataManager.Instance.settingData_StoreList?.currentSkipIntro == SkipIntro.No;
         introSequence = playIntro && introCamera && introCamera.TryStartTravel(SpawnedPlayer);
@@ -291,15 +300,45 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
         while (introCamera && introCamera.IsTravelingThisIntro)
             yield return null;
 
-        if (arrivedByPortal && SpawnedPlayer && SpawnedPlayer.TryGetComponent(out Movement movement))
+        if (arrivedByPortal) yield return FinishPlayerArrival();
+        FinishLevelIntro();
+    }
+
+    internal IEnumerator PrepareCutsceneArrival()
+    {
+        if (SpawnedPlayer && SpawnedPlayer.TryGetComponent(out Movement player))
+            while (player && player.isRespawning) yield return null;
+
+        if (blackScreen)
+        {
+            // Leave the loading images transparent for the next level-exit fade.
+            if (blackScreen.TryGetComponent(out Image image))
+            {
+                Color clear = image.color;
+                clear.a = 0f;
+                image.color = clear;
+                if (blackScreen.TryGetComponent(out LoadingIcon icon) && icon.loadingIcon &&
+                    icon.loadingIcon.TryGetComponent(out Image iconImage)) iconImage.color = clear;
+            }
+            blackScreen.SetActive(false);
+        }
+        yield return FinishPlayerArrival();
+    }
+
+    private IEnumerator FinishPlayerArrival()
+    {
+        if (SpawnedPlayer && SpawnedPlayer.TryGetComponent(out Movement movement))
         {
             PlayerSpawnScript spawnEffect = SpawnedPlayer.GetComponentInChildren<PlayerSpawnScript>();
             while (spawnEffect && spawnEffect.playerIsSpawning)
                 yield return null;
 
-            yield return movement.PerformPortalArrivalStep();
+            if (arrivedByPortal) yield return movement.PerformPortalArrivalStep();
         }
+    }
 
+    private void FinishLevelIntro()
+    {
         blackScreenFadeRoutine = null;
         introSequence = false;
         introSequence_Finished = true;

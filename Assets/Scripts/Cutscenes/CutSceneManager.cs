@@ -121,12 +121,32 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         StartCoroutine(Run());
     }
 
+    internal bool TryStartQueuedOnEntry(MapManager map)
+    {
+        if (!isActiveAndEnabled || running || gameObject.scene != map.gameObject.scene ||
+            Save?.cutsceneFlags == null || !MapManager.SpawnedPlayer ||
+            !MapManager.SpawnedPlayer.TryGetComponent(out player)) return false;
+        foreach (var flag in Save.cutsceneFlags)
+        {
+            if (flag == null || !flag.pending || BlockedBySave(flag.trigger)) continue;
+            var scene = FindScene(flag.trigger);
+            if (scene == null || failed.Contains(scene)) continue;
+            brain = CameraController.ExistingInstance?.CM_Brain;
+            if (!brain || !brain.isActiveAndEnabled || !cutsceneCamera) return false;
+            current = scene;
+            running = true;
+            StartCoroutine(Run(map));
+            return running;
+        }
+        return false;
+    }
+
     // Drive each track once per frame. A failed event or destroyed actor must never strand input.
-    private IEnumerator Run()
+    private IEnumerator Run(MapManager entryMap = null)
     {
         var save = Save;
         var key = current.TriggerPoint_ToStartCutscene;
-        var sequence = Sequence();
+        var sequence = Sequence(entryMap);
         bool complete = false;
         try
         {
@@ -146,7 +166,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         }
     }
 
-    private IEnumerator Sequence()
+    private IEnumerator Sequence(MapManager entryMap)
     {
         ValidateScene(current, validateDialogue: false);
         // Build a fresh runtime list without modifying the authored prefab or scene.
@@ -155,6 +175,16 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         runtimeEntities.AddRange(current.moveableEntitiesInCutScene);
         PrepareDialogue();
         Player_KeyInputs.Instance.ClearCutsceneInput();
+        if (entryMap)
+        {
+            CreateOverlay();
+            listenerVolume = AudioListener.volume;
+            fadingAudio = true;
+            if (audioSettings) audioSettings.PrepareMasterVolumeFadeUp();
+            SetFade(1f);
+            // The opaque cutscene canvas now covers spawn and portal arrival.
+            yield return entryMap.PrepareCutsceneArrival();
+        }
         float settleDeadline = Time.unscaledTime + 15f;
         while (player.isMoving || player.GetMovementState() != MovementStates.Still ||
                CameraController.Instance.isRotating || Player_Animations.Instance.IsPickupAnimationPending)
@@ -164,12 +194,11 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             yield return null;
         }
         player.SetDialoguePreviewsHidden(this, true);
-        overlay = new GameObject("Cutscene overlay", typeof(Canvas)).GetComponent<Canvas>();
-        overlay.renderMode = RenderMode.ScreenSpaceOverlay;
-        overlay.sortingOrder = 32767;
-        black = Panel(0, 1);
-        audioSettings = FindFirstObjectByType<AudioSettingsManager>();
-        foreach (var frame in Fade(0, 1)) yield return frame;
+        if (!entryMap)
+        {
+            CreateOverlay();
+            foreach (var frame in Fade(0, 1)) yield return frame;
+        }
 
         var root = MapManager.SpawnedPlayer ? MapManager.SpawnedPlayer : player.gameObject;
         playerStepSound = root.GetComponentInChildren<Player_StepSound>();
@@ -234,6 +263,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
                 cutsceneCamera.transform.SetPositionAndRotation(opening.position, opening.rotation);
             }
         }
+        if (entryMap) yield return null; // Let Cinemachine evaluate the opening pose under black.
         foreach (var frame in Fade(1, 0)) yield return frame;
 
         dialogueEndRow = 0;
@@ -366,6 +396,15 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         image.raycastTarget = false;
         image.color = Color.black;
         return image;
+    }
+
+    private void CreateOverlay()
+    {
+        overlay = new GameObject("Cutscene overlay", typeof(Canvas)).GetComponent<Canvas>();
+        overlay.renderMode = RenderMode.ScreenSpaceOverlay;
+        overlay.sortingOrder = 32767;
+        black = Panel(0, 1);
+        audioSettings = FindFirstObjectByType<AudioSettingsManager>();
     }
 
     private IEnumerable Fade(float from, float to)
