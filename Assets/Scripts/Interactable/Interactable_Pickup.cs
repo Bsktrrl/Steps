@@ -28,9 +28,7 @@ public class Interactable_Pickup : MonoBehaviour
     public GlueplantType glueplantType;
 
     internal bool IsNumberedPickup => !goal && (itemReceived != Items.None || abilityReceived != Abilities.None);
-    private bool KeepGlueplantVisible => mapManager
-        ? mapManager.levelName == LevelNames.HUB
-        : glueplantType == GlueplantType.HUB;
+    private bool KeepGlueplantVisible => goal && glueplantType == GlueplantType.HUB;
 
     [Header("Glueplant Versions")]
     [SerializeField] GameObject glueplant;
@@ -51,6 +49,8 @@ public class Interactable_Pickup : MonoBehaviour
     private void OnEnable()
     {
         DataManager.Action_dataHasLoaded += RefreshGlueplantVisuals;
+        if (KeepGlueplantVisible)
+            RefreshGlueplantVisuals();
     }
     private void OnDisable()
     {
@@ -413,9 +413,15 @@ public class Interactable_Pickup : MonoBehaviour
     {
         if (!goal) return;
 
+        if (KeepGlueplantVisible)
+        {
+            if (glueplant) glueplant.SetActive(true);
+            if (glueplantPicked) glueplantPicked.SetActive(false);
+            return;
+        }
+
         if (!mapManager) mapManager = MapManager.Instance;
-        bool showPicked = !KeepGlueplantVisible && mapManager &&
-            mapManager.mapInfo_ToSave?.isCompleted == true;
+        bool showPicked = mapManager && mapManager.mapInfo_ToSave?.isCompleted == true;
         if (glueplant) glueplant.SetActive(!showPicked);
         if (glueplantPicked) glueplantPicked.SetActive(showPicked);
     }

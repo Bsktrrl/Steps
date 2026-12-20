@@ -587,14 +587,6 @@ PrefabInstance:
       propertyPath: gatherEffectObject
       value: 
       objectReference: {fileID: 1363870151978335643}
-    - target: {fileID: 4216336072970703508, guid: b350c77698839624a9bfe5a34e5af802, type: 3}
-      propertyPath: glueplant
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 4216336072970703508, guid: b350c77698839624a9bfe5a34e5af802, type: 3}
-      propertyPath: glueplantPicked
-      value: 
-      objectReference: {fileID: 0}
     - target: {fileID: 4543496842754891630, guid: b350c77698839624a9bfe5a34e5af802, type: 3}
       propertyPath: m_Layer
       value: 13
@@ -635,7 +627,8 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 13
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 4216336072970703508, guid: b350c77698839624a9bfe5a34e5af802, type: 3}
     m_RemovedGameObjects:
     - {fileID: 8922341991950255566, guid: b350c77698839624a9bfe5a34e5af802, type: 3}
     - {fileID: 4943209975316468438, guid: b350c77698839624a9bfe5a34e5af802, type: 3}
