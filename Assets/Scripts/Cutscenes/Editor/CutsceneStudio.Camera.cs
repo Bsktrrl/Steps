@@ -1,0 +1,256 @@
+using UnityEditor;
+using UnityEngine;
+using static UnityEngine.GUILayout;
+
+namespace Steps.EditorTools
+{
+    public sealed partial class CutsceneStudio
+    {
+        float scrub;
+        bool showPath = true;
+        bool previewing;
+        double started;
+        SceneView previewView;
+        Vector3 savedPivot;
+        Quaternion savedRotation;
+        float savedSize;
+
+        static Pose CameraPose(CutSceneCamera pose) => new Pose(pose.cameraPos,Quaternion.Euler(pose.cameraRot));
+
+        // A carried pose can depend on player camera state or a preceding dialogue choice.
+        // Use the default route and stop when there is no authored starting point.
+        bool CameraStart(out Pose pose)
+        {
+            pose = default;
+            for (int i = segmentIndex; i >= 0; i--)
+            {
+                var s = SceneData.cutsceneSegmentList[i];
+                var cam = s.cutSceneCameraMovement;
+                if (i < segmentIndex && cam.cameraSpeed > 0)
+                {
+                    pose = CameraPose(cam.cutsceneCameraEnd);
+                    return true;
+                }
+                var start = cam.cutsceneCameraStart;
+                if (!cam.startCameraPosRotFromLast &&
+                    (cam.cameraSpeed > 0 || start.cameraPos != Vector3.zero || start.cameraRot != Vector3.zero))
+                {
+                    pose = CameraPose(start);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static float Duration(Pose from, Pose to, float speed)
+        {
+            if (speed <= 0) return 0;
+            float distance = Vector3.Distance(from.position,to.position);
+            return (distance > 0 ? distance : Quaternion.Angle(from.rotation,to.rotation)) / speed;
+        }
+
+        static Pose Sample(Pose from, Pose to, float t, CutSceneCameraMovement camera)
+        {
+            float u = t;
+            if (camera.smoothStart) u -= t*(1-t)*(1-t);
+            if (camera.smoothEnd) u += t*t*(1-t);
+            return new Pose(Vector3.Lerp(from.position,to.position,u), Quaternion.Slerp(from.rotation,to.rotation,u));
+        }
+
+        void DrawCamera()
+        {
+            var cam = SegmentField.FindPropertyRelative("cutSceneCameraMovement");
+            using (new VerticalScope(card))
+            {
+                Section("Camera motion", Track.Camera);
+                Field(cam,"waitTime_Camera","Start delay (s)");
+                Field(cam,"cameraSpeed","Speed");
+                using (new HorizontalScope())
+                {
+                    Field(cam,"smoothStart","Smooth start");
+                    Field(cam,"smoothEnd","Smooth end");
+                }
+                Field(cam,"startCameraPosRotFromLast","Continue last pose");
+                if (Segment.cutSceneCameraMovement.cameraSpeed <= 0)
+                    Note("Speed 0 holds the opening pose. Use blocks per second for travel or degrees per second for a pure rotation.");
+            }
+            using (new VerticalScope(card))
+            {
+                bool carry = cam.FindPropertyRelative("startCameraPosRotFromLast").boolValue;
+                using (new EditorGUI.DisabledScope(carry))
+                    PoseFields(cam.FindPropertyRelative("cutsceneCameraStart"),"Start");
+                if (carry) Label("Playback inherits the previous pose. Preview follows the default route.", muted);
+                Space(7);
+                PoseFields(cam.FindPropertyRelative("cutsceneCameraEnd"),"End");
+            }
+            using (new VerticalScope(card))
+            {
+                Section("Scene view rehearsal", Track.Camera);
+                var motion = Segment.cutSceneCameraMovement;
+                var end = CameraPose(motion.cutsceneCameraEnd);
+                bool known = CameraStart(out var from);
+                float duration = known ? Duration(from,end,motion.cameraSpeed) : 0;
+                if (!known) Note("The starting camera pose is supplied at runtime.");
+                var view = SceneView.lastActiveSceneView;
+                if (!view || view.in2DMode || view.orthographic) Note("Open a perspective Scene view to rehearse and capture poses.");
+                using (new HorizontalScope())
+                {
+                    using (new EditorGUI.DisabledScope(!known || duration <= 0 || !view || view.in2DMode || view.orthographic))
+                    {
+                        if (Button(previewing ? "Pause" : "Play",Width(61)))
+                        {
+                            if (previewing) StopPreview();
+                            else
+                            {
+                                if (scrub >= 1) scrub = 0;
+                                started = EditorApplication.timeSinceStartup - scrub*duration;
+                                previewing = true;
+                                FramePose(Sample(from,end,scrub,motion));
+                            }
+                        }
+                        EditorGUI.BeginChangeCheck();
+                        scrub = HorizontalSlider(scrub,0,1);
+                        if (EditorGUI.EndChangeCheck())
+                        {
+                            StopPreview();
+                            FramePose(Sample(from,end,scrub,motion));
+                        }
+                    }
+                    Label($"{duration*scrub:0.00} / {duration:0.00} s",muted,Width(98));
+                }
+                using (new HorizontalScope())
+                {
+                    EditorGUI.BeginChangeCheck();
+                    showPath = Toggle(showPath,"Draw path in Scene view");
+                    if (EditorGUI.EndChangeCheck()) SceneView.RepaintAll();
+                    FlexibleSpace();
+                    using (new EditorGUI.DisabledScope(!previewView))
+                        if (Button("Restore view",Width(110))) RestoreView();
+                }
+            }
+
+            var branches = cam.FindPropertyRelative("dialogueEndOverrides");
+            Section($"Dialogue end overrides   /   {branches.arraySize}",Track.Camera);
+            for (int i = 0; i < branches.arraySize; i++)
+            {
+                var entry = branches.GetArrayElementAtIndex(i);
+                using (new VerticalScope(card))
+                {
+                    using (new HorizontalScope())
+                    {
+                        Label($"Override {i:00}",strong);
+                        FlexibleSpace();
+                        ListTools(branches,i);
+                    }
+                    Field(entry,"dialogueRow","Previous end row");
+                    PoseFields(entry.FindPropertyRelative("destination"),"Alternate destination");
+                }
+            }
+            if (Button("+ Camera override",Height(24)))
+                Change("Add camera override", () => Segment.cutSceneCameraMovement.dialogueEndOverrides.Add(new CutSceneCameraBranch()));
+            Note("Use the previous dialogue's final row number, counting from 1. A match replaces this segment's end pose.");
+        }
+
+        void PoseFields(SerializedProperty pose, string name)
+        {
+            var pos = pose.FindPropertyRelative("cameraPos");
+            var rot = pose.FindPropertyRelative("cameraRot");
+            var view = SceneView.lastActiveSceneView;
+            using (new HorizontalScope())
+            {
+                Label(name,strong);
+                FlexibleSpace();
+                using (new EditorGUI.DisabledScope(!view || !view.camera || view.in2DMode || view.orthographic))
+                {
+                    if (Button("Capture Scene view",Width(140)))
+                    {
+                        StopPreview();
+                        var camera = view.camera.transform;
+                        pos.vector3Value = camera.position;
+                        rot.vector3Value = camera.eulerAngles;
+                    }
+                    if (Button("View pose",Width(90)))
+                    {
+                        StopPreview();
+                        FramePose(new Pose(pos.vector3Value,Quaternion.Euler(rot.vector3Value)));
+                    }
+                }
+            }
+            Field(pose,"cameraPos","Position");
+            Field(pose,"cameraRot","Rotation");
+        }
+
+        void FramePose(Pose pose)
+        {
+            var view = previewing && previewView ? previewView : SceneView.lastActiveSceneView;
+            if (!view || view.orthographic || view.in2DMode) return;
+            if (previewView != view)
+            {
+                if (previewView) previewView.LookAtDirect(savedPivot,savedRotation,savedSize);
+                previewView = view;
+                savedPivot = view.pivot;
+                savedRotation = view.rotation;
+                savedSize = view.size;
+            }
+            view.LookAtDirect(pose.position + pose.rotation*Vector3.forward*view.cameraDistance, pose.rotation);
+            view.Repaint();
+        }
+
+        void RestoreView()
+        {
+            StopPreview();
+            if (previewView) previewView.LookAtDirect(savedPivot,savedRotation,savedSize);
+            previewView = null;
+        }
+
+        void StopPreview() => previewing = false;
+
+        bool CanPreview => manager && !EditorApplication.isPlayingOrWillChangePlaymode && page == Page.Segment &&
+            track == Track.Camera && sceneIndex >= 0 && sceneIndex < manager.cutScenesList.Count &&
+            segmentIndex >= 0 && segmentIndex < SceneData.cutsceneSegmentList.Count;
+
+        void UpdatePreview()
+        {
+            if (!previewing) return;
+            if (!CanPreview || !previewView || previewView.orthographic || !CameraStart(out var from))
+            {
+                StopPreview();
+                return;
+            }
+            var cam = Segment.cutSceneCameraMovement;
+            var to = CameraPose(cam.cutsceneCameraEnd);
+            float duration = Duration(from,to,cam.cameraSpeed);
+            scrub = duration > 0 ? Mathf.Clamp01((float)(EditorApplication.timeSinceStartup-started)/duration) : 1;
+            FramePose(Sample(from,to,scrub,cam));
+            if (scrub >= 1) StopPreview();
+            Repaint();
+        }
+
+        void DrawScenePath(SceneView view)
+        {
+            if (!showPath || !CanPreview || previewing || !CameraStart(out var start)) return;
+            var cam = Segment.cutSceneCameraMovement;
+            using (new Handles.DrawingScope(Hues[(int)Track.Camera]))
+            {
+                Mark(start,"Start");
+                if (cam.cameraSpeed <= 0) return;
+                var end = CameraPose(cam.cutsceneCameraEnd);
+                Handles.DrawAAPolyLine(3, start.position,end.position);
+                Mark(end,"End");
+                foreach (var branch in cam.dialogueEndOverrides)
+                {
+                    var to = CameraPose(branch.destination);
+                    Handles.DrawDottedLine(start.position,to.position,6);
+                    Mark(to,$"Row {branch.dialogueRow}");
+                }
+            }
+
+            void Mark(Pose pose, string label)
+            {
+                float size = HandleUtility.GetHandleSize(pose.position);
+                Handles.ArrowHandleCap(0,pose.position,pose.rotation,size*.8f,EventType.Repaint);
+                Handles.Label(pose.position + Vector3.up*size*.14f,label);
+            }
+        }
+    }
+}
