@@ -201,8 +201,11 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         cameraOverride = brain.SetCameraOverride(-1, 100, null, cutsceneCamera, 1f, Time.deltaTime);
         var top = Panel(1 - letterboxHeight, 1);
         var bottom = Panel(0, letterboxHeight);
-        var first = current.cutsceneSegmentList[0].cutSceneCameraMovement;
-        if (HasCamera(first) && !first.startCameraPosRotFromLast) SetPose(first.cutsceneCameraStart);
+        var firstSegment = current.cutsceneSegmentList[0];
+        var first = firstSegment.cutSceneCameraMovement;
+        var openingOrbit = StudioShot.OrbitFor(firstSegment);
+        if (!openingOrbit && HasCamera(first) && !first.startCameraPosRotFromLast)
+            SetPose(first.cutsceneCameraStart);
         var listener = root.GetComponentInChildren<AudioListener>();
         if (listener)
         {
@@ -221,6 +224,16 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         }
         foreach (var actor in runtimeEntities)
             if (actor && !actor.activeSelf) actor.SetActive(true);
+        if (openingOrbit && first != null && first.waitTime_Camera <= 0f)
+        {
+            var subject = openingOrbit.TargetObject(root.GetComponent<PlayerManager>()?.playerBody);
+            if (subject)
+            {
+                var pivot = new Pose(subject.transform.position, subject.transform.rotation);
+                var opening = openingOrbit.Evaluate(Pose.identity, Pose.identity, pivot, 0f);
+                cutsceneCamera.transform.SetPositionAndRotation(opening.position, opening.rotation);
+            }
+        }
         foreach (var frame in Fade(1, 0)) yield return frame;
 
         dialogueEndRow = 0;
@@ -229,7 +242,8 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             float start = Time.time;
             var camera = segment.cutSceneCameraMovement;
             // Resolve before starting concurrent dialogue, even for delayed camera moves.
-            if (camera != null && (HasCamera(camera) || camera.waitTime_Camera > 0f))
+            if (camera != null && !StudioShot.OrbitFor(segment) &&
+                (HasCamera(camera) || camera.waitTime_Camera > 0f || camera.endDelay > 0f))
                 tracks.Add(CameraTrack(camera, camera.EndForRow(dialogueEndRow), start));
             dialogueEndRow = 0;
             var actors = new HashSet<GameObject>();
@@ -450,13 +464,17 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private IEnumerator CameraTrack(CutSceneCameraMovement c, CutSceneCamera target, float start)
     {
         while (Time.time < start + c.waitTime_Camera) yield return null;
-        if (!HasCamera(c)) yield break;
-        if (!c.startCameraPosRotFromLast) SetPose(c.cutsceneCameraStart);
-        if (c.cameraSpeed > 0f)
+        if (HasCamera(c))
         {
-            var motion = MoveCamera(c, target);
-            while (motion.MoveNext()) yield return null;
+            if (!c.startCameraPosRotFromLast) SetPose(c.cutsceneCameraStart);
+            if (c.cameraSpeed > 0f)
+            {
+                var motion = MoveCamera(c, target);
+                while (motion.MoveNext()) yield return null;
+            }
         }
+        float releaseAt = Time.time + c.endDelay;
+        while (Time.time < releaseAt) yield return null;
     }
 
     private IEnumerator MoveCamera(CutSceneCameraMovement c, CutSceneCamera target)
@@ -751,6 +769,8 @@ public class CutsceneSound
 public class CutSceneCameraMovement
 {
     public float waitTime_Camera;
+    [Min(0f), Tooltip("Hold the final camera pose before the camera track completes. Other segment tracks keep running.")]
+    public float endDelay;
     [Tooltip("Accelerate smoothly from rest.")] public bool smoothStart;
     [Tooltip("Slow smoothly to a stop at the destination.")] public bool smoothEnd;
     public bool startCameraPosRotFromLast;

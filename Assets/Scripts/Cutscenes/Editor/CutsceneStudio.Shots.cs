@@ -170,22 +170,41 @@ namespace Steps.EditorTools
                     Option("incoming","Incoming handle");
                     Note("Uses the default end position and two world-space handle offsets. Edit the handles in Scene view.");
                 }
-                if(shot.path==StudioShot.Motion.Orbit)
+                if(shot.IsOrbit)
                 {
+                    Option("orbitRadius","Radius (world units)");
+                    Option("orbitStartAngle","Start angle (degrees)");
                     Option("orbitDegrees","Arc (degrees)");
                     Option("orbitAxis","World axis");
+                    Note("Orbit faces its target and uses its own radius, angle and duration.");
+                }
+                if(shot.path==StudioShot.Motion.Circle)
+                {
+                    Option("circleAxis","World axis");
+                    Option("circleDiameter","Diameter (world units)");
+                    Note("Adds one full loop while the camera moves toward its end pose. The loop starts and ends on the base path.");
                 }
                 if(shot.path==StudioShot.Motion.Follow)
                 {
                     Option("followOffset","Follow offset");
                     Option("localOffset","Rotate with actor");
                 }
-                Option("lookAt","Look at subject");
+                if(!shot.IsOrbit) Option("lookAt","Look at subject");
                 if(shot.NeedsTarget)
                 {
                     Option("target","Subject");
                     if(shot.target==StudioShot.Focus.Object) Option("subject","Scene object");
-                    if(shot.target==StudioShot.Focus.None) Warn("Choose Player or Object for this move.");
+                    if(shot.target==StudioShot.Focus.Entity)
+                    {
+                        var entities = SceneData.moveableEntitiesInCutScene;
+                        var reference = settings.FindProperty("subject");
+                        int selected = entities.IndexOf(reference.objectReferenceValue as GameObject) + 1;
+                        var names = new[] { "None" }.Concat(entities.Select((entity, i) =>
+                            entity ? $"{i + 1}. {entity.name}" : $"{i + 1}. Unassigned")).ToArray();
+                        int chosen = EditorGUILayout.Popup("Cutscene entity", selected, names);
+                        if(chosen != selected) reference.objectReferenceValue = chosen == 0 ? null : entities[chosen - 1];
+                    }
+                    if(shot.target==StudioShot.Focus.None) Warn("Choose Player, Entity or Object for this move.");
                     Option("aimOffset","Aim / pivot offset");
                 }
                 Option("zoom","Animate lens");

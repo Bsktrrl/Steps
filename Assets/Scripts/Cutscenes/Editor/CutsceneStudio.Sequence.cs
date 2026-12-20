@@ -116,9 +116,10 @@ namespace Steps.EditorTools
                     from=c.startCameraPosRotFromLast || (c.cameraSpeed<=0 && c.cutsceneCameraStart.cameraPos==Vector3.zero &&
                         c.cutsceneCameraStart.cameraRot==Vector3.zero) ? prior : CameraPose(c.cutsceneCameraStart),
                     to=CameraPose(branch?.destination ?? c.cutsceneCameraEnd) };
-                b.travel=Duration(b.from,b.to,c.cameraSpeed);
+                if (b.shot && b.shot.IsOrbit) b.from = prior;
+                b.travel=b.shot && b.shot.IsOrbit ? 0 : Duration(b.from,b.to,c.cameraSpeed);
                 if (Active(s,Track.Camera) || b.shot)
-                    b.Add(Track.Camera,c.waitTime_Camera,Mathf.Max(b.travel,b.shot ? b.shot.Length : 0),"cutSceneCameraMovement.waitTime_Camera");
+                    b.Add(Track.Camera,c.waitTime_Camera,CameraTrackDuration(b),"cutSceneCameraMovement.waitTime_Camera");
                 if(b.shot)
                     foreach(var cue in b.shot.cues) b.Add(Track.Functions,cue.delay,cue.End-cue.delay);
                 lastRow=0;
@@ -207,13 +208,14 @@ namespace Steps.EditorTools
             tint=Color.clear;
             t-=c.waitTime_Camera;
             if (t<0) return b.index==0 ? b.from : b.prior;
-            var pose=c.cameraSpeed>0 ? Sample(b.from,b.to,b.travel<=0?1:Mathf.Clamp01(t/b.travel),c):b.from;
             var shot=b.shot;
+            var pose=c.cameraSpeed>0 && !(shot && shot.IsOrbit)
+                ? Sample(b.from,b.to,b.travel<=0?1:Mathf.Clamp01(t/b.travel),c) : b.from;
             if (!shot) return pose;
             t=Mathf.Min(t,shot.Length);
             tint=shot.fadeColor;
             tint.a*=shot.Opacity(t);
-            int slot=shot.target==StudioShot.Focus.Player?0:shot.target==StudioShot.Focus.Object && shot.subject?
+            int slot=shot.target==StudioShot.Focus.Player?0:(shot.target is StudioShot.Focus.Object or StudioShot.Focus.Entity) && shot.subject?
                 SceneData.moveableEntitiesInCutScene.IndexOf(shot.subject)+1:-1;
             Pose? focus=null;
             if(slot==0 && shot.target==StudioShot.Focus.Object)

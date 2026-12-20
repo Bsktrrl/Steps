@@ -76,7 +76,7 @@ namespace Steps.EditorTools
             var cam = s.cutSceneCameraMovement;
             switch (t)
             {
-                case Track.Camera: return cam.cameraSpeed > 0 || cam.waitTime_Camera > 0 || cam.startCameraPosRotFromLast ||
+                case Track.Camera: return cam.cameraSpeed > 0 || cam.waitTime_Camera > 0 || cam.endDelay > 0 || cam.startCameraPosRotFromLast ||
                     cam.cutsceneCameraStart.cameraPos != Vector3.zero || cam.cutsceneCameraStart.cameraRot != Vector3.zero;
                 case Track.Movement: return s.characterMovementList.Count > 0;
                 case Track.Dialogue: return s.cutsceneDialogue.speakerName != NPCs.None;

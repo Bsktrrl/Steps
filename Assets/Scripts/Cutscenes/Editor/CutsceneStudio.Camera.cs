@@ -69,20 +69,34 @@ namespace Steps.EditorTools
                 if(GUI.changed) SceneView.RepaintAll();
             }
             var cam = SegmentField.FindPropertyRelative("cutSceneCameraMovement");
+            var shot = StudioShot.Find(Segment);
+            bool orbit = shot && shot.IsOrbit;
             using (new VerticalScope(card))
             {
                 Section("Camera motion", Track.Camera);
-                Field(cam,"waitTime_Camera","Start delay (s)");
-                Field(cam,"cameraSpeed","Speed");
                 using (new HorizontalScope())
                 {
-                    Field(cam,"smoothStart","Smooth start");
-                    Field(cam,"smoothEnd","Smooth end");
+                    float labelWidth = EditorGUIUtility.labelWidth;
+                    EditorGUIUtility.labelWidth = 92f;
+                    Field(cam,"waitTime_Camera","Start delay (s)");
+                    Field(cam,"endDelay","End delay (s)");
+                    EditorGUIUtility.labelWidth = labelWidth;
                 }
-                Field(cam,"startCameraPosRotFromLast","Continue last pose");
-                if (Segment.cutSceneCameraMovement.cameraSpeed <= 0)
-                    Note("Speed 0 holds the opening pose. Use blocks per second for travel or degrees per second for a pure rotation.");
+                if (orbit) Note("Orbit uses the target and motion settings below.");
+                else
+                {
+                    Field(cam,"cameraSpeed","Speed");
+                    using (new HorizontalScope())
+                    {
+                        Field(cam,"smoothStart","Smooth start");
+                        Field(cam,"smoothEnd","Smooth end");
+                    }
+                    Field(cam,"startCameraPosRotFromLast","Continue last pose");
+                    if (Segment.cutSceneCameraMovement.cameraSpeed <= 0)
+                        Note("Speed 0 holds the opening pose. Use blocks per second for travel or degrees per second for a pure rotation.");
+                }
             }
+            if (!orbit)
             using (new VerticalScope(card))
             {
                 bool carry = cam.FindPropertyRelative("startCameraPosRotFromLast").boolValue;
@@ -94,17 +108,16 @@ namespace Steps.EditorTools
             }
             using (new VerticalScope(card))
             {
-                Section("Base camera rehearsal   /   use Timeline for effects", Track.Camera);
-                var motion = Segment.cutSceneCameraMovement;
-                var end = CameraPose(motion.cutsceneCameraEnd);
-                bool known = CameraStart(out var from);
-                float duration = known ? Duration(from,end,motion.cameraSpeed) : 0;
-                if (!known) Note("The starting camera pose is supplied at runtime.");
+                Section("Base camera rehearsal", Track.Camera);
+                var beat = segmentIndex < beats.Count ? beats[segmentIndex] : null;
+                float duration = beat == null ? 0 : CameraRehearsalDuration(beat);
+                if (!orbit && !CameraStart(out _) && beat != null)
+                    Note("Preview uses the Studio's starting pose. The live camera supplies the pose during gameplay.");
                 var view = SceneView.lastActiveSceneView;
                 if (!view || view.in2DMode || view.orthographic) Note("Open a perspective Scene view to rehearse and capture poses.");
                 using (new HorizontalScope())
                 {
-                    using (new EditorGUI.DisabledScope(!known || duration <= 0 || !view || view.in2DMode || view.orthographic))
+                    using (new EditorGUI.DisabledScope(duration <= 0 || !view || view.in2DMode || view.orthographic))
                     {
                         if (Button(previewing ? "Pause" : "Play",Width(61)))
                         {
@@ -114,7 +127,7 @@ namespace Steps.EditorTools
                                 if (scrub >= 1) scrub = 0;
                                 started = EditorApplication.timeSinceStartup - scrub*duration;
                                 previewing = true;
-                                FramePose(Sample(from,end,scrub,motion));
+                                FrameRehearsal(beat, scrub * duration);
                             }
                         }
                         EditorGUI.BeginChangeCheck();
@@ -122,7 +135,7 @@ namespace Steps.EditorTools
                         if (EditorGUI.EndChangeCheck())
                         {
                             StopPreview();
-                            FramePose(Sample(from,end,scrub,motion));
+                            FrameRehearsal(beat, scrub * duration);
                         }
                     }
                     Label($"{duration*scrub:0.00} / {duration:0.00} s",muted,Width(98));
@@ -139,6 +152,7 @@ namespace Steps.EditorTools
             }
 
             DrawEffects();
+            if (orbit) return;
             var branches = cam.FindPropertyRelative("dialogueEndOverrides");
             Section($"Dialogue end overrides   /   {branches.arraySize}",Track.Camera);
             for (int i = 0; i < branches.arraySize; i++)
@@ -219,19 +233,30 @@ namespace Steps.EditorTools
             track == Track.Camera && sceneIndex >= 0 && sceneIndex < manager.cutScenesList.Count &&
             segmentIndex >= 0 && segmentIndex < SceneData.cutsceneSegmentList.Count;
 
+        static float CameraMotionDuration(Beat beat) =>
+            Mathf.Max(beat.travel, beat.shot ? beat.shot.Length : 0);
+
+        static float CameraTrackDuration(Beat beat) =>
+            CameraMotionDuration(beat) + Mathf.Max(0f, beat.segment.cutSceneCameraMovement.endDelay);
+
+        static float CameraRehearsalDuration(Beat beat) =>
+            Mathf.Max(0f, beat.segment.cutSceneCameraMovement.waitTime_Camera) + CameraTrackDuration(beat);
+
+        void FrameRehearsal(Beat beat, float time) =>
+            FramePose(SampleBeat(beat, time, out _, out _));
+
         void UpdatePreview()
         {
             if (!previewing) return;
-            if (!CanPreview || !previewView || previewView.orthographic || !CameraStart(out var from))
+            if (!CanPreview || !previewView || previewView.orthographic || previewView.in2DMode || segmentIndex >= beats.Count)
             {
                 StopPreview();
                 return;
             }
-            var cam = Segment.cutSceneCameraMovement;
-            var to = CameraPose(cam.cutsceneCameraEnd);
-            float duration = Duration(from,to,cam.cameraSpeed);
+            var beat = beats[segmentIndex];
+            float duration = CameraRehearsalDuration(beat);
             scrub = duration > 0 ? Mathf.Clamp01((float)(EditorApplication.timeSinceStartup-started)/duration) : 1;
-            FramePose(Sample(from,to,scrub,cam));
+            FrameRehearsal(beat, scrub * duration);
             if (scrub >= 1) StopPreview();
             Repaint();
         }
@@ -256,14 +281,19 @@ namespace Steps.EditorTools
             var cam = Segment.cutSceneCameraMovement;
             using (new Handles.DrawingScope(Hues[(int)Track.Camera]))
             {
-                Mark(start,"Start");
-                InteractivePath(start,cam);
+                bool orbit = beat.shot && beat.shot.IsOrbit;
+                if (!orbit)
+                {
+                    Mark(start,"Start");
+                    InteractivePath(start,cam);
+                }
                 if (cam.cameraSpeed <= 0 && !beat.shot) return;
                 var end = CameraPose(cam.cutsceneCameraEnd);
                 var points=new Vector3[49];
                 for(int i=0;i<points.Length;i++)
-                    points[i]=SampleBeat(beat,cam.waitTime_Camera+Mathf.Max(beat.travel,beat.shot?beat.shot.Length:0)*i/48f,out _,out _).position;
+                    points[i]=SampleBeat(beat,cam.waitTime_Camera+CameraMotionDuration(beat)*i/48f,out _,out _).position;
                 Handles.DrawAAPolyLine(3,points);
+                if (orbit) return;
                 if(cam.cameraSpeed>0) Mark(end,"End");
                 foreach (var branch in cam.dialogueEndOverrides)
                 {

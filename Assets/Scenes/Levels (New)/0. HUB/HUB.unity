@@ -450674,6 +450674,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6179135107867351059, guid: bd7daa670481ba34698345658f45b38e, type: 3}
   m_PrefabInstance: {fileID: 457746822}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &457746824 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6259948166859808141, guid: bd7daa670481ba34698345658f45b38e, type: 3}
+  m_PrefabInstance: {fileID: 457746822}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ea42fec06f64e449acf0bbeb834651d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &457854532
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1369654,7 +1369665,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2692438615465330640, guid: 6fd3cd46a5359ed40b2346bd080a8116, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -1
+      value: -3
       objectReference: {fileID: 0}
     - target: {fileID: 2692438615465330640, guid: 6fd3cd46a5359ed40b2346bd080a8116, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1369662,7 +1369673,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2692438615465330640, guid: 6fd3cd46a5359ed40b2346bd080a8116, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -4
+      value: -3.9999998
       objectReference: {fileID: 0}
     - target: {fileID: 2692438615465330640, guid: 6fd3cd46a5359ed40b2346bd080a8116, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1629183,10 +1629194,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.size
-      value: 1
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].entitySpawnList.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].entitySpawnList.Array.size
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
@@ -1629194,19 +1629209,39 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].TriggerPoint_ToStartCutscene
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.size
       value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.size
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneDocument_ToUseInCutscene
       value: 
       objectReference: {fileID: 4900000, guid: e35015bcdd5c21e47bee40c355baa8e1, type: 3}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneDocument_ToUseInCutscene
+      value: 
+      objectReference: {fileID: 4900000, guid: 739428c8b15d4ef4395ec273ba2ee090, type: 3}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].moveableEntitiesInCutScene.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].moveableEntitiesInCutScene.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].moveableEntitiesInCutScene.Array.data[0]
+      value: 
+      objectReference: {fileID: 9176528431}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].moveableEntitiesInCutScene.Array.data[0]
       value: 
       objectReference: {fileID: 9176528431}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
@@ -1629218,11 +1629253,23 @@ PrefabInstance:
       value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].entitySpawnList.Array.data[0].spawnRotation
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].entitySpawnList.Array.data[0].moveableEntity
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].entitySpawnList.Array.data[1].moveableEntity
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].entitySpawnList.Array.data[0].moveableEntity
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].entitySpawnList.Array.data[1].moveableEntity
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
@@ -1629247,6 +1629294,30 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].entitySpawnList.Array.data[1].spawnLocation.z
+      value: -4
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].entitySpawnList.Array.data[0].spawnLocation.x
+      value: -2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].entitySpawnList.Array.data[0].spawnLocation.y
+      value: 17
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].entitySpawnList.Array.data[0].spawnLocation.z
+      value: -4
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].entitySpawnList.Array.data[1].spawnLocation.x
+      value: -3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].entitySpawnList.Array.data[1].spawnLocation.y
+      value: 17
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].entitySpawnList.Array.data[1].spawnLocation.z
       value: -4
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
@@ -1629278,6 +1629349,18 @@ PrefabInstance:
       value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].waitTimeAfter
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].waitTimeAfter
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].waitTimeAfter
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[0].cutsceneDialogue.actor
       value: 
       objectReference: {fileID: 1380873683}
@@ -1629301,6 +1629384,30 @@ PrefabInstance:
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[5].cutsceneDialogue.actor
       value: 
       objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutsceneDialogue.actor
+      value: 
+      objectReference: {fileID: 1380873683}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutsceneDialogue.actor
+      value: 
+      objectReference: {fileID: 1380873683}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutsceneDialogue.actor
+      value: 
+      objectReference: {fileID: 1380873683}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutsceneDialogue.actor
+      value: 
+      objectReference: {fileID: 1380873683}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutsceneDialogue.actor
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutsceneDialogue.actor
+      value: 
+      objectReference: {fileID: 1380873683}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[0].cutsceneDialogue.speakerName
       value: 7
@@ -1629336,6 +1629443,58 @@ PrefabInstance:
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[6].functionCall_List.Array.size
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].functionCall_List.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutsceneDialogue.speakerName
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutsceneDialogue.speakerName
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutsceneDialogue.speakerName
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutsceneDialogue.speakerName
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutsceneDialogue.speakerName
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].functionCall_List.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutsceneDialogue.speakerName
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.endDelay
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.endDelay
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.endDelay
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.endDelay
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.endDelay
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[0].characterMovementList.Array.size
@@ -1629375,6 +1629534,34 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.smoothEnd
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.smoothEnd
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.smoothEnd
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.smoothEnd
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.smoothEnd
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.smoothEnd
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.smoothEnd
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.smoothEnd
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
@@ -1629478,6 +1629665,90 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cameraSpeed
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.smoothStart
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cameraSpeed
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.smoothStart
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cameraSpeed
+      value: 0.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.smoothStart
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutsceneDialogue.dialogueSegmentNo
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cameraSpeed
+      value: 0.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.smoothStart
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutsceneDialogue.dialogueSegmentNo
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cameraSpeed
+      value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.smoothStart
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutsceneDialogue.dialogueSegmentNo
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cameraSpeed
+      value: 0.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.smoothStart
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutsceneDialogue.dialogueSegmentNo
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cameraSpeed
+      value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.smoothStart
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutsceneDialogue.dialogueSegmentNo
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cameraSpeed
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutsceneDialogue.dialogueSegmentNo
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.waitTime_Camera
       value: 0.2
       objectReference: {fileID: 0}
@@ -1629524,6 +1629795,10 @@ PrefabInstance:
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.startCameraPosRotFromLast
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.startCameraPosRotFromLast
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[0].characterMovementList.Array.data[0].moveableEntity
@@ -1629676,6 +1629951,198 @@ PrefabInstance:
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.x
+      value: 26.145014
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.y
+      value: 18.052834
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.z
+      value: -7.078147
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.x
+      value: 8.526448
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.y
+      value: 89.811844
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.z
+      value: 0.47859052
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.x
+      value: 25.103725
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.y
+      value: 19.588448
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.z
+      value: -7.60536
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.x
+      value: 21.457054
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.y
+      value: 181.92297
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.z
+      value: 1.3752652
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.x
+      value: -0.9906781
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.y
+      value: 16.80354
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.z
+      value: -5.4554715
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.x
+      value: 5.4328375
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.y
+      value: 317.0733
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.z
+      value: 0.10340877
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.x
+      value: -1.7809917
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.y
+      value: 16.79154
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.z
+      value: -2.2413042
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.x
+      value: 1.7060452
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.y
+      value: 200.97012
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.z
+      value: 0.31294465
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.x
+      value: 25.034266
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.y
+      value: 19.739922
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.z
+      value: -7.763735
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.x
+      value: 34.00081
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.y
+      value: 181.76767
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.z
+      value: 1.5439485
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.x
+      value: -2.829058
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.y
+      value: 18.05141
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.z
+      value: -6.048754
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.x
+      value: 5.303939
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.y
+      value: 272.29523
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.z
+      value: 1.2854611
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.x
+      value: -3.7518334
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.y
+      value: 18.596565
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.z
+      value: -7.554928
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.x
+      value: 19.18391
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.y
+      value: 321.0332
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.z
+      value: 0.050030813
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.x
+      value: -3.1590545
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.y
+      value: 20.390839
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cutsceneCameraEnd.cameraPos.z
+      value: -3.9319296
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.x
+      value: 81.56567
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.y
+      value: 93.27813
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cutsceneCameraEnd.cameraRot.z
+      value: 3.22826
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[0].characterMovementList.Array.data[0].waitTime_Movement
@@ -1629846,6 +1630313,198 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.x
+      value: 26.183004
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.y
+      value: 20.054186
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.z
+      value: -7.061054
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.x
+      value: 1.3074301
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.y
+      value: 89.23603
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.z
+      value: 0.47343132
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.x
+      value: 25.103725
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.y
+      value: 19.588448
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.z
+      value: -7.60536
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.x
+      value: 21.457054
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.y
+      value: 181.92297
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[1].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.z
+      value: 1.3752652
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.x
+      value: -2.4429321
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.y
+      value: 16.800613
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.z
+      value: -6.1098847
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.x
+      value: 3.370192
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.y
+      value: 3.1353936
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[2].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.z
+      value: 0.10312284
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.x
+      value: -4.394781
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.y
+      value: 16.73462
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.z
+      value: -2.2193766
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.x
+      value: 359.298
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.y
+      value: 179.807
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[3].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.z
+      value: 0.31258595
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.x
+      value: 25.098469
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.y
+      value: 19.02649
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.z
+      value: -7.3950906
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.x
+      value: 19.910507
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.y
+      value: 182.39915
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[4].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.z
+      value: 1.3613174
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.x
+      value: -2.6663704
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.y
+      value: 16.31449
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.z
+      value: -6.0161004
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.x
+      value: 5.4757833
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.y
+      value: 272.29907
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[5].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.z
+      value: 1.2858242
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.x
+      value: -3.4223776
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.y
+      value: 18.840715
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.z
+      value: -5.4324493
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.x
+      value: 25.715517
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.y
+      value: 256.26492
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.z
+      value: 0.114315145
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.x
+      value: -2.473208
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.y
+      value: 27.560915
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cutsceneCameraStart.cameraPos.z
+      value: -3.9689143
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.x
+      value: 88.541695
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.y
+      value: 290
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[7].cutSceneCameraMovement.cutsceneCameraStart.cameraRot.z
+      value: 19.615929
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[0].characterMovementList.Array.data[0].characterMovement.Array.size
       value: 9
       objectReference: {fileID: 0}
@@ -1630010,11 +1630669,23 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[5].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[6].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
@@ -1630030,6 +1630701,14 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 9176528432}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 457746824}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[1].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
       objectReference: {fileID: 0}
@@ -1630039,6 +1630718,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[6].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
@@ -1630054,6 +1630741,14 @@ PrefabInstance:
       value: TeleportAway
       objectReference: {fileID: 0}
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: Play
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: SetAbilityVisibility
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[1].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
       value: StudioShot, Assembly-CSharp
       objectReference: {fileID: 0}
@@ -1630064,6 +1630759,18 @@ PrefabInstance:
     - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
       propertyPath: cutScenesList.Array.data[0].cutsceneSegmentList.Array.data[6].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
       value: StepellierCutsceneShell, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[0].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: StudioShot, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: AbilityStand, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 7419636922478443633, guid: abcd84855173f5b41b1f1359f4c3446f, type: 3}
+      propertyPath: cutScenesList.Array.data[1].cutsceneSegmentList.Array.data[6].functionCall_List.Array.data[0].functionToActivate.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

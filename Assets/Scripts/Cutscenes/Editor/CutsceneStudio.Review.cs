@@ -65,8 +65,9 @@ namespace Steps.EditorTools
                 var shot=StudioShot.Find(s);
                 if(shot)
                 {
-                    if(shot.NeedsTarget && (shot.target==StudioShot.Focus.None || shot.target==StudioShot.Focus.Object && !shot.subject))
-                        Check("Select Player or a scene subject for this shot.",Track.Camera);
+                    if(shot.NeedsTarget && (shot.target==StudioShot.Focus.None ||
+                        (shot.target is StudioShot.Focus.Object or StudioShot.Focus.Entity) && !shot.subject))
+                        Check("Select Player, a cutscene entity or a scene object for this shot.",Track.Camera);
                     if(!shot.enabled || shot.gameObject!=manager.gameObject)
                         Check("Studio Shot must be enabled on this manager.",Track.Camera);
                     if(i<beats.Count && shot.Length+.01f<beats[i].travel)
@@ -88,7 +89,7 @@ namespace Steps.EditorTools
                     Check("This segment has no measurable duration.",Track.Overview);
                 if(i<beats.Count && beats[i].lines.Count>0 && !EndRow(beats[i].lines.Last().row))
                     Check("The preview route loops or ends without F.",Track.Dialogue);
-                if (cam.cameraSpeed <= 0 && (!shot || shot.path!=StudioShot.Motion.Bezier) && (cam.cutsceneCameraEnd.cameraPos != Vector3.zero ||
+                if (cam.cameraSpeed <= 0 && (!shot || !shot.IsOrbit && shot.path!=StudioShot.Motion.Bezier) && (cam.cutsceneCameraEnd.cameraPos != Vector3.zero ||
                         cam.cutsceneCameraEnd.cameraRot != Vector3.zero || cam.dialogueEndOverrides.Count > 0))
                     Check("Speed is zero. Camera destinations will be ignored.",Track.Camera);
                 var ends = new HashSet<int>();

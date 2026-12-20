@@ -470,9 +470,15 @@ namespace Steps.EditorTools
         {
             int to = index;
             using (new EditorGUI.DisabledScope(index == 0))
-                if (Button("Up", EditorStyles.miniButtonLeft, Width(35))) to--;
+            {
+                if (isSegment && Button("Top", EditorStyles.miniButtonLeft, Width(40))) to = 0;
+                if (Button("Up", isSegment ? EditorStyles.miniButtonMid : EditorStyles.miniButtonLeft, Width(35))) to = index - 1;
+            }
             using (new EditorGUI.DisabledScope(index >= list.arraySize-1))
-                if (Button("Down", EditorStyles.miniButtonRight, Width(48))) to++;
+            {
+                if (Button("Down", isSegment ? EditorStyles.miniButtonMid : EditorStyles.miniButtonRight, Width(48))) to = index + 1;
+                if (isSegment && Button("Bottom", EditorStyles.miniButtonRight, Width(57))) to = list.arraySize - 1;
+            }
             if (to != index)
             {
                 if(isSegment) ShiftNotes(false,index,to);

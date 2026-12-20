@@ -7,8 +7,9 @@ using UnityEngine.UI;
 [AddComponentMenu("Steps/Cutscene Studio/Studio Shot")]
 public sealed class StudioShot : MonoBehaviour
 {
-    public enum Motion { Straight, Curve, Orbit, Follow, Bezier }
-    public enum Focus { None, Player, Object }
+    public enum Motion { Straight, Curve, Orbit, Follow, Bezier, Circle }
+    public enum CircleAxis { X, Y, Z }
+    public enum Focus { None, Player, Object, Entity }
     public Motion path;
     public Vector3 curveOffset = Vector3.up * 2;
     public Vector3 outgoing = Vector3.forward*2, incoming = Vector3.back*2;
@@ -18,6 +19,10 @@ public sealed class StudioShot : MonoBehaviour
     public bool lookAt;
     public float orbitDegrees = 90;
     public Vector3 orbitAxis = Vector3.up;
+    [Min(.01f)] public float orbitRadius = 4f;
+    public float orbitStartAngle;
+    public CircleAxis circleAxis = CircleAxis.Y;
+    [Min(0)] public float circleDiameter = 2f;
     public Vector3 followOffset = new Vector3(0,2,-4);
     public bool localOffset;
     [Min(.01f)] public float seconds = 2;
@@ -33,7 +38,8 @@ public sealed class StudioShot : MonoBehaviour
     [Min(0)] public float fadeDelay, fadeOut = .3f, hold = .2f, fadeIn = .3f;
 
     public List<Cue> cues = new();
-    public bool NeedsTarget => lookAt || path == Motion.Orbit || path == Motion.Follow || (zoom && dollyZoom);
+    public bool IsOrbit => path == Motion.Orbit;
+    public bool NeedsTarget => lookAt || IsOrbit || path == Motion.Follow || (zoom && dollyZoom);
     public float Length => Mathf.Max(.01f, seconds, fade ? fadeDelay + fadeOut + hold + fadeIn : 0);
     public float Progress(float time)
     {
@@ -56,6 +62,8 @@ public sealed class StudioShot : MonoBehaviour
         float u = Progress(time);
         var result = straight;
         if (path == Motion.Curve) result.position += curveOffset * (4*u*(1-u));
+        if (path == Motion.Circle && circleDiameter > 0f && time > 0f && time < Mathf.Max(.01f, seconds))
+            result.position += CircleOffset(u);
         if (path == Motion.Bezier && destination.HasValue)
         {
             var end=destination.Value;
@@ -66,12 +74,19 @@ public sealed class StudioShot : MonoBehaviour
         if (focus.HasValue)
         {
             var pivot = focus.Value.position + aimOffset;
-            if (path == Motion.Orbit)
-                result.position = pivot + Quaternion.AngleAxis(orbitDegrees*u,orbitAxis.sqrMagnitude>.0001f?orbitAxis.normalized:Vector3.up)*(origin.position-pivot);
+            if (IsOrbit)
+            {
+                var axis = orbitAxis.sqrMagnitude > .0001f ? orbitAxis.normalized : Vector3.up;
+                var reference = Mathf.Abs(Vector3.Dot(axis, Vector3.back)) > .99f ? Vector3.right : Vector3.back;
+                var radial = Vector3.ProjectOnPlane(reference, axis).normalized;
+                var offset = Quaternion.AngleAxis(orbitStartAngle + orbitDegrees * u, axis) * radial;
+                result.position = pivot + offset * Mathf.Max(.01f, orbitRadius);
+                result.rotation = Quaternion.LookRotation(-offset, axis);
+            }
             if (path == Motion.Follow)
                 result.position = focus.Value.position + (localOffset ? focus.Value.rotation*followOffset : followOffset);
             var direction = pivot-result.position;
-            if (lookAt && direction.sqrMagnitude > .000001f) result.rotation = Quaternion.LookRotation(direction);
+            if (!IsOrbit && lookAt && direction.sqrMagnitude > .000001f) result.rotation = Quaternion.LookRotation(direction);
         }
         if (shakeDegrees > 0 && time < seconds)
         {
@@ -80,6 +95,19 @@ public sealed class StudioShot : MonoBehaviour
             result.rotation *= Quaternion.Euler(Mathf.Sin(phase)*amplitude,Mathf.Sin(phase*1.37f)*amplitude,0);
         }
         return result;
+    }
+
+    private Vector3 CircleOffset(float progress)
+    {
+        var axis = circleAxis switch
+        {
+            CircleAxis.X => Vector3.right,
+            CircleAxis.Z => Vector3.forward,
+            _ => Vector3.up
+        };
+        var radius = (circleAxis == CircleAxis.X ? Vector3.up : Vector3.right) * (circleDiameter * 0.5f);
+        // Subtract the starting radius so the loop begins and ends on the authored path.
+        return Quaternion.AngleAxis(360f * progress, axis) * radius - radius;
     }
 
     public float LensAt(float initial,float time,Pose camera,Pose? focus)
@@ -110,15 +138,17 @@ public sealed class StudioShot : MonoBehaviour
         if (motion == null) return;
         var body = MapManager.SpawnedPlayer && MapManager.SpawnedPlayer.TryGetComponent<PlayerManager>(out var player)
             ? player.playerBody : null;
-        var subjectObject = target == Focus.Player ? body : target == Focus.Object ? subject : null;
+        var subjectObject = TargetObject(body);
         foreach(var cue in cues) cue.Schedule(manager,body);
         float start = Time.time + motion.waitTime_Camera;
         bool first = true;
         Pose origin = default, straight = default, previous = default;
         float initial = camera.Lens.FieldOfView;
+        float? releaseAt = null;
         manager.WaitForFunctionCompletion(() =>
         {
             if (!this || !isActiveAndEnabled || !camera) return true;
+            if (releaseAt.HasValue) return Time.time >= releaseAt.Value;
             float elapsed = Time.time - start;
             if (elapsed < 0) return false;
             var tr = camera.transform;
@@ -141,8 +171,23 @@ public sealed class StudioShot : MonoBehaviour
             tr.SetPositionAndRotation(previous.position,previous.rotation);
             if (zoom) camera.Lens.FieldOfView = LensAt(initial,elapsed,previous,focus);
             if (fade) ApplyFade(Opacity(elapsed));
-            return elapsed >= Length;
+            if (elapsed < Length) return false;
+            releaseAt = Time.time + motion.endDelay;
+            return Time.time >= releaseAt.Value;
         });
+    }
+
+    internal GameObject TargetObject(GameObject playerBody) => target switch
+    {
+        Focus.Player => playerBody,
+        Focus.Entity or Focus.Object => subject,
+        _ => null
+    };
+
+    internal static StudioShot OrbitFor(CutSceneSegment segment)
+    {
+        var shot = Find(segment);
+        return shot && shot.isActiveAndEnabled && shot.IsOrbit ? shot : null;
     }
 
     public static StudioShot Find(CutSceneSegment segment)
