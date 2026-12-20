@@ -39,7 +39,7 @@ public class MoveOutFromPauseMenu : MonoBehaviour
 
         if (!buttons)
             buttons = FindAnyObjectByType<ActionButtonsManager>();
-        if (!buttons || !buttons.cancel_Button || buttons.cancel_Button.action?.WasPressedThisFrame() != true)
+        if (!buttons || !buttons.TryConsumeMenuBack(gameObject))
             return;
 
         StartCoroutine(CloseMenuDelay(closingMenuDelay));

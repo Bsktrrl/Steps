@@ -147,7 +147,10 @@ public class SkinWardrobeManager : Singleton<SkinWardrobeManager>
     private Vector3 previewCameraStartPosition;
     private Quaternion previewCameraStartRotation;
     private float previewYaw;
+    [SerializeField] private RuntimeAnimatorController previewIdleController;
     private GameObject visibleSkin;
+    private Animator previewAnimator;
+    private float previewIdlePhase;
     private GameObject visibleHat;
     private bool initializedSkinPreview;
     private bool initializedHatPreview;
@@ -438,9 +441,33 @@ public class SkinWardrobeManager : Singleton<SkinWardrobeManager>
         }
 
         if (visibleSkin == skin) return;
+        if (previewAnimator && previewAnimator.isInitialized && previewAnimator.isActiveAndEnabled)
+            previewIdlePhase = Mathf.Repeat(previewAnimator.GetCurrentAnimatorStateInfo(0).normalizedTime, 1f);
         if (visibleSkin) visibleSkin.SetActive(false);
         visibleSkin = skin;
-        if (visibleSkin) visibleSkin.SetActive(true);
+        previewAnimator = null;
+        if (!visibleSkin) return;
+
+        // Preview skins only need the idle state. Keep the same point in the loop across swaps.
+        var animators = visibleSkin.GetComponentsInChildren<Animator>(true);
+        foreach (var animator in animators)
+        {
+            if (!previewIdleController) continue;
+            animator.runtimeAnimatorController = previewIdleController;
+            animator.applyRootMotion = false;
+            // Evaluate the preview pose even before the wardrobe camera renders the new skin.
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+        }
+
+        visibleSkin.SetActive(true);
+        foreach (var animator in animators)
+        {
+            if (!previewIdleController || !animator.isActiveAndEnabled) continue;
+            animator.Play("Base Layer.Idle", 0, previewIdlePhase);
+            animator.Update(0f);
+            if (!previewAnimator) previewAnimator = animator;
+        }
     }
     void HideAllSkins()
     {

@@ -23,6 +23,7 @@ internal sealed class VideoGraphics
     private class TemporalFields
     {
         public int quality;
+        public float frameInfluence = 0.1f;
         public float contrastAdaptiveSharpening;
     }
     private GraphicsLevels previous;
@@ -77,8 +78,12 @@ internal sealed class VideoGraphics
             {
                 previousTemporal ??= JsonUtility.FromJson<CameraFields>(JsonUtility.ToJson(camera));
                 var fields = new CameraFields();
-                fields.m_TaaSettings.quality = Mathf.Min(4, levels.aa - 5);
-                fields.m_TaaSettings.contrastAdaptiveSharpening = levels.aa == 10 ? 0.6f : 0f;
+                fields.m_TaaSettings.quality = levels.TAAQuality;
+                float originalFrameInfluence = previousTemporal.m_TaaSettings.frameInfluence;
+                fields.m_TaaSettings.frameInfluence = levels.PrioritizeTAAMotion
+                    ? Mathf.Lerp(originalFrameInfluence, 1f, 0.15f)
+                    : originalFrameInfluence;
+                fields.m_TaaSettings.contrastAdaptiveSharpening = 0f;
                 JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(fields), camera);
                 camera.resetHistory = true;
             }

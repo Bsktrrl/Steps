@@ -2,8 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class CancelPauseMenuByButtonPress : MonoBehaviour
@@ -37,7 +35,6 @@ public class CancelPauseMenuByButtonPress : MonoBehaviour
     float closingMenuDelay = 0.2f;
 
     Action beforeLocalCancelSelection;
-    int ignoreCancelFrame = -1;
 
 
     //--------------------
@@ -57,16 +54,9 @@ public class CancelPauseMenuByButtonPress : MonoBehaviour
 
     void Update()
     {
-        if (ignoreCancelFrame == Time.frameCount)
-            return;
-
-        if (ActionButtonsManager.Instance.cancel_Button.action.WasPressedThisFrame() && /*RememberCurrentlySelectedUIElement.Instance.currentSelectedUIElement == gameObject*/ ActionButtonsManager.Instance.eventSystem.currentSelectedGameObject == gameObject
-            /*&& !PauseMenuManager.Instance.pauseMenu_Parent*/)
-        {
-            SelectCancelTarget();
-
-            //print("1. CloseWindow");
-        }
+        var buttons = ActionButtonsManager.ExistingInstance;
+        if (buttons && buttons.TryConsumeMenuBack(gameObject))
+            CancelMenu();
     }
 
 
@@ -80,48 +70,43 @@ public class CancelPauseMenuByButtonPress : MonoBehaviour
         beforeLocalCancelSelection = beforeSelection;
     }
 
-    private void SelectCancelTarget()
+    private bool IsLocalCancelLink => selectLocallyOnCancel ||
+        (selectOnCancel && !transitionOnCancel && !menuToClose && !closingMenuAnimator &&
+         (!menuToOpen || menuToOpen.activeInHierarchy));
+
+    internal void CancelMenu()
     {
-        if (ActionButtonsManager.Instance.eventSystem == null)
+        var exit = this;
+        Action beforeExit = null;
+        var visited = new HashSet<CancelPauseMenuByButtonPress>();
+        while (exit.IsLocalCancelLink)
         {
-            Debug.Log("This item has no EventSystem referenced yet.");
-
-            return;
-        }
-
-        if (selectLocallyOnCancel)
-        {
-            if (!selectOnCancel || !selectOnCancel.IsActive())
+            // Some panels link to a header whose cancel action closes the page.
+            // Resolve the exit without changing selection along the way.
+            if (!visited.Add(exit) || !exit.selectOnCancel || !exit.selectOnCancel.IsActive() ||
+                !exit.selectOnCancel.TryGetComponent(out CancelPauseMenuByButtonPress target) ||
+                !target.isActiveAndEnabled)
                 return;
 
-            Action_BackButton_IsPressed?.Invoke();
-            beforeLocalCancelSelection?.Invoke();
-            // The new selection may run its Update later in the same frame.
-            if (selectOnCancel.TryGetComponent(out CancelPauseMenuByButtonPress targetCancel))
-                targetCancel.ignoreCancelFrame = Time.frameCount;
-            ActionButtonsManager.Instance.eventSystem.SetSelectedGameObject(selectOnCancel.gameObject);
-            return;
+            beforeExit += exit.beforeLocalCancelSelection;
+            exit = target;
         }
 
+        if (!exit.transitionOnCancel && !exit.selectOnCancel)
+            return;
+
+        Action_BackButton_IsPressed?.Invoke();
+        beforeExit?.Invoke();
+        exit.RunExit();
+    }
+
+    private void RunExit()
+    {
         if (transitionOnCancel)
         {
-            Action_BackButton_IsPressed?.Invoke();
             transitionOnCancel.StartMenuTransition();
             return;
         }
-
-        if (selectOnCancel == null)
-        {
-            Debug.Log("No place to jump? ", this);
-
-            return;
-        }
-
-
-        //-----
-
-
-        Action_BackButton_IsPressed?.Invoke();
 
         if (closingMenuAnimator)
         {

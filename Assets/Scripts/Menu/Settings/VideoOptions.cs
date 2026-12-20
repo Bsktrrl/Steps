@@ -7,7 +7,9 @@ using UnityEngine.EventSystems;
 [Serializable]
 public struct VideoSettings
 {
-    public enum Quality { Low, Medium, High, Ultra }
+    public enum Quality { Low, Medium, High, Ultra, Max }
+
+    private const int QualityCount = (int)Quality.Max + 1;
 
     public Quality quality;
     public int diameter, fogBlend;
@@ -44,6 +46,7 @@ public struct VideoSettings
         Quality.Low => new VideoSettings(Quality.Low, 60, 4f, 10, 1, 10),
         Quality.Medium => new VideoSettings(Quality.Medium, 70, 5f, 15, 2, 15),
         Quality.Ultra => new VideoSettings(Quality.Ultra, 90, 7f, 30, 4, 45),
+        Quality.Max => new VideoSettings(Quality.Max, Diameters[^1], Biases[^1], Shadows[^1], 4, Lights[^1]),
         _ => new VideoSettings(Quality.High, 80, 6f, 18, 2, 20)
     };
 
@@ -57,7 +60,7 @@ public struct VideoSettings
 
     internal VideoSettings OnTicks()
     {
-        if ((uint)quality > (uint)Quality.Ultra || Equals(default(VideoSettings)))
+        if ((uint)quality >= QualityCount || Equals(default(VideoSettings)))
             return Preset(Quality.High);
         // Visibility is preset-only. Old saves can still contain manual slider values.
         var preset = Preset(quality);
@@ -99,7 +102,12 @@ public struct VideoSettings
         _ => 0
     };
 
-    internal static int LastTick(SettingState row) => row == SettingState.Video_ShadowCascades ? 3 : 10;
+    internal static int LastTick(SettingState row) => row switch
+    {
+        SettingState.Video_ShadowCascades => 3,
+        SettingState.Video_AntiAliasing => GraphicsLevels.LastAATick,
+        _ => 10
+    };
 
     internal void Step(SettingState row, int direction)
     {
@@ -107,7 +115,7 @@ public struct VideoSettings
         switch (row)
         {
             case SettingState.Video_Quality:
-                this = Preset((Quality)(((int)quality + direction + 4) % 4));
+                this = Preset((Quality)(((int)quality + direction + QualityCount) % QualityCount));
                 break;
             case SettingState.Video_Diameter: diameter = Diameters[tick]; break;
             case SettingState.Video_FogBlend: fogBlend = FogPercentages[tick]; break;
@@ -228,7 +236,7 @@ public sealed class VideoOptions : MonoBehaviour, IScrollHandler
                 VideoSettings.Quality.Low => "Lav",
                 VideoSettings.Quality.Medium => "Middels",
                 VideoSettings.Quality.High => "Høy",
-                _ => "Ultra"
+                _ => video.quality.ToString()
             }
             : video.quality.ToString();
         qualityLabel.text = label + (video.Equals(VideoSettings.Preset(video.quality)) ? "" : " *");

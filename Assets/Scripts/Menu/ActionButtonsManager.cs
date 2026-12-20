@@ -27,10 +27,24 @@ public class ActionButtonsManager : Singleton<ActionButtonsManager>
     private InputActionReference originalMove;
     private InputActionReference menuMove;
     private int rightStickBindingIndex;
-    private Vector2 lastMousePosition;
+    private const float HoverThresholdPixels = 4f;
+    private Vector2 mouseHoverAnchor;
     private bool drawMenuCursor;
     private static bool menuCursorRequested;
     private int controllerInputFrame = -1;
+    private int menuBackFrame = -1;
+
+    internal bool TryConsumeMenuBack(GameObject selectedButton)
+    {
+        if (menuBackFrame == Time.frameCount || !eventSystem || !eventSystem.isActiveAndEnabled ||
+            eventSystem.currentSelectedGameObject != selectedButton ||
+            !cancel_Button || cancel_Button.action?.WasPressedThisFrame() != true)
+            return false;
+
+        // The destination can become selected before its Update runs this frame.
+        menuBackFrame = Time.frameCount;
+        return true;
+    }
 
 
     //--------------------
@@ -58,7 +72,7 @@ public class ActionButtonsManager : Singleton<ActionButtonsManager>
             ResetCursorInput();
 
         Cursor.lockState = CursorLockMode.None;
-        lastMousePosition = Mouse.current?.position.ReadValue() ?? Vector2.zero;
+        mouseHoverAnchor = Mouse.current?.position.ReadValue() ?? Vector2.zero;
         UpdateCursorVisibility(Mouse.current);
 
         if (eventSystem && eventSystem.TryGetComponent(out InputSystemUIInputModule inputModule))
@@ -81,20 +95,25 @@ public class ActionButtonsManager : Singleton<ActionButtonsManager>
             menuCursorRequested = false;
 
         bool cursorVisible = UpdateCursorVisibility(mouse);
-        if (mouse == null || !Application.isFocused) return;
+        if (mouse == null) return;
 
         Vector2 position = mouse.position.ReadValue();
-        bool moved = position != lastMousePosition || mouse.delta.ReadValue() != Vector2.zero;
-        lastMousePosition = position;
-        // Consume the pointer position even when controller input wins this frame.
-        if (controllerNavigating || !cursorVisible ||
+        if (controllerNavigating || !cursorVisible || !Application.isFocused ||
             (DataPersistanceManager.GameplayInputBlocked && !DataPersistanceManager.SaveDialogOpen))
+        {
+            mouseHoverAnchor = position;
             return;
+        }
+
+        // Measure displacement so slow deliberate movement counts, while jitter near the anchor does not.
+        bool moved = (position - mouseHoverAnchor).sqrMagnitude >= HoverThresholdPixels * HoverThresholdPixels;
 
         bool clicked = mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame ||
                        mouse.middleButton.wasPressedThisFrame;
 
         bool released = mouse.leftButton.wasReleasedThisFrame;
+        if (moved || clicked || released)
+            mouseHoverAnchor = position;
         if ((!moved && !clicked && !released) ||
             !uiInputModule || !uiInputModule.isActiveAndEnabled || eventSystem.currentInputModule != uiInputModule)
             return;
@@ -166,6 +185,9 @@ public class ActionButtonsManager : Singleton<ActionButtonsManager>
 
     private void OnMenuInputUsed(InputDevice device)
     {
+        if (device is Keyboard or Gamepad or Joystick && Mouse.current is Mouse mouse)
+            mouseHoverAnchor = mouse.position.ReadValue();
+
         if (device is Gamepad || device is Joystick)
         {
             controllerInputFrame = Time.frameCount;
