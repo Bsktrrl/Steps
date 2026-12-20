@@ -258,6 +258,9 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         foreach (var frame in Fade(0, 1)) yield return frame;
         top.enabled = bottom.enabled = false;
         RestoreAudio();
+        var controller = CameraController.ExistingInstance;
+        if (cameraOwned && controller && player)
+            controller.FacePlayerAfterCutscene(player.CutsceneForward);
         RestoreCamera();
         RestoreInterface();
         yield return null;
