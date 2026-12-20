@@ -59,6 +59,15 @@ namespace Steps.EditorTools
 
         void DrawCamera()
         {
+            DrawPresets();
+            using(new HorizontalScope())
+            {
+                editHandles=Toggle(editHandles,"Edit Scene handles",EditorStyles.miniButton);
+                rotateHandles=Toggle(rotateHandles,rotateHandles?"Rotate":"Move",EditorStyles.miniButton,Width(74));
+                if(Button("Rehearse shot",Width(115)) && segmentIndex<beats.Count)
+                { cursor=beats[segmentIndex].start;Navigate(Page.Timeline);GUIUtility.ExitGUI(); }
+                if(GUI.changed) SceneView.RepaintAll();
+            }
             var cam = SegmentField.FindPropertyRelative("cutSceneCameraMovement");
             using (new VerticalScope(card))
             {
@@ -85,7 +94,7 @@ namespace Steps.EditorTools
             }
             using (new VerticalScope(card))
             {
-                Section("Scene view rehearsal", Track.Camera);
+                Section("Base camera rehearsal   /   use Timeline for effects", Track.Camera);
                 var motion = Segment.cutSceneCameraMovement;
                 var end = CameraPose(motion.cutsceneCameraEnd);
                 bool known = CameraStart(out var from);
@@ -129,6 +138,7 @@ namespace Steps.EditorTools
                 }
             }
 
+            DrawEffects();
             var branches = cam.FindPropertyRelative("dialogueEndOverrides");
             Section($"Dialogue end overrides   /   {branches.arraySize}",Track.Camera);
             for (int i = 0; i < branches.arraySize; i++)
@@ -228,15 +238,33 @@ namespace Steps.EditorTools
 
         void DrawScenePath(SceneView view)
         {
-            if (!showPath || !CanPreview || previewing || !CameraStart(out var start)) return;
+            if(page==Page.Timeline && stage && trail && CurrentBeat!=null)
+            {
+                var b=CurrentBeat;
+                using(new Handles.DrawingScope(Hues[(int)Track.Movement]))
+                    foreach(var actor in actors)
+                        foreach(var step in actor.steps)
+                            if(step.at>=b.start && step.at<b.End)
+                            {
+                                Handles.DrawDottedLine(step.a.position,step.b.position,4);
+                                Handles.DrawWireDisc(step.b.position,Vector3.up,.16f);
+                            }
+            }
+            if (!showPath || !CanPreview || previewing || segmentIndex>=beats.Count) return;
+            var beat=beats[segmentIndex];
+            var start=beat.from;
             var cam = Segment.cutSceneCameraMovement;
             using (new Handles.DrawingScope(Hues[(int)Track.Camera]))
             {
                 Mark(start,"Start");
-                if (cam.cameraSpeed <= 0) return;
+                InteractivePath(start,cam);
+                if (cam.cameraSpeed <= 0 && !beat.shot) return;
                 var end = CameraPose(cam.cutsceneCameraEnd);
-                Handles.DrawAAPolyLine(3, start.position,end.position);
-                Mark(end,"End");
+                var points=new Vector3[49];
+                for(int i=0;i<points.Length;i++)
+                    points[i]=SampleBeat(beat,cam.waitTime_Camera+Mathf.Max(beat.travel,beat.shot?beat.shot.Length:0)*i/48f,out _,out _).position;
+                Handles.DrawAAPolyLine(3,points);
+                if(cam.cameraSpeed>0) Mark(end,"End");
                 foreach (var branch in cam.dialogueEndOverrides)
                 {
                     var to = CameraPose(branch.destination);

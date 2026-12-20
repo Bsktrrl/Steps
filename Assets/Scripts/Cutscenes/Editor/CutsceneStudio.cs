@@ -12,7 +12,7 @@ namespace Steps.EditorTools
 {
     public sealed partial class CutsceneStudio : EditorWindow
     {
-        enum Page { Setup, Cast, Segment, Review }
+        enum Page { Setup, Cast, Segment, Review, Timeline, Storyboard, Conversations, History, Library }
         enum Track { Overview, Camera, Movement, Dialogue, Sound, Functions }
 
         [SerializeField] CutSceneManager manager;
@@ -69,9 +69,12 @@ namespace Steps.EditorTools
 
         void OnEnable()
         {
-            minSize = new Vector2(760, 460);
+            minSize = new Vector2(870, 610);
+            EditorApplication.playModeStateChanged += OnPlayState;
+            EditorSceneManager.sceneSaving += BeforeSave;
+            EditorApplication.update += UpdateLive;
             titleContent = new GUIContent("Cutscene Studio", EditorGUIUtility.IconContent("AnimationClip Icon").image);
-            Undo.undoRedoPerformed += Refresh;
+            Undo.undoRedoPerformed += AfterUndo;
             EditorApplication.hierarchyChanged += OnHierarchyChanged;
             EditorApplication.projectChanged += ProjectChanged;
             SceneView.duringSceneGui += DrawScenePath;
@@ -82,8 +85,15 @@ namespace Steps.EditorTools
 
         void OnDisable()
         {
-            if (previewing) RestoreView();
-            Undo.undoRedoPerformed -= Refresh;
+            if(dock) dock.Close();
+            DisposeStage();
+            EditorApplication.update -= UpdateLive;
+            EditorApplication.playModeStateChanged -= OnPlayState;
+            EditorSceneManager.sceneSaving -= BeforeSave;
+            EditorApplication.update -= ScanNext;
+            if (previewView) RestoreView();
+            ClearBoard();
+            Undo.undoRedoPerformed -= AfterUndo;
             EditorApplication.hierarchyChanged -= OnHierarchyChanged;
             EditorApplication.projectChanged -= ProjectChanged;
             SceneView.duringSceneGui -= DrawScenePath;
@@ -105,21 +115,37 @@ namespace Steps.EditorTools
         void OnHierarchyChanged()
         {
             triggers = null;
-            if (!manager) FindManager();
+            // Creating hidden preview transforms also posts a hierarchy event.
+            // Rebuilding them here would stop playback and post another event.
+            if (stage && manager && (page==Page.Timeline || DockPreview) &&
+                !doubles.Values.Any(d=>!d.original || !d.root)) return;
+            if (!manager && page!=Page.Library) FindManager();
             else Refresh();
         }
 
         void OnInspectorUpdate()
         {
             if (manager && data != null && !data.hasModifiedProperties && data.UpdateIfRequiredOrScript())
-                Repaint();
+            {
+                if(page==Page.Timeline && !running && movingBar==0 && EditorUtility.GetDirtyCount(manager)!=plannedRevision)
+                    Refresh();
+                else Repaint();
+            }
         }
 
         void Refresh()
         {
+            DisposeStage();
+            beats.Clear();
             StopPreview();
             Repaint();
             SceneView.RepaintAll();
+        }
+        void AfterUndo()
+        {
+            Book.Persist();
+            ClearBoard();
+            Refresh();
         }
 
         void FindManager()
@@ -142,6 +168,7 @@ namespace Steps.EditorTools
                 return;
             }
             data?.Dispose();
+            ResetProjectView();
             triggers = null;
             trigger = null;
             manager = target;
@@ -153,8 +180,11 @@ namespace Steps.EditorTools
 
         void Navigate(Page next, Track tab = Track.Overview)
         {
+            if(next==Page.Timeline && page!=Page.Timeline && page!=Page.Storyboard && page!=Page.Segment)
+                cursor=0;
             page = next;
             track = tab;
+            shotCursor=0;
             details = Vector2.zero;
             scrub = 0;
             if (Event.current != null) GUI.FocusControl(null);
@@ -186,8 +216,15 @@ namespace Steps.EditorTools
                 if (target != manager) { Bind(target); GUIUtility.ExitGUI(); }
                 if (Button("Find in level", EditorStyles.toolbarButton)) { FindManager(); GUIUtility.ExitGUI(); }
                 if (manager && Button("Locate", EditorStyles.toolbarButton)) EditorGUIUtility.PingObject(manager);
+                if (Button("Library", EditorStyles.toolbarButton)) { Navigate(Page.Library); GUIUtility.ExitGUI(); }
+                if (manager && Button(dock?"Close monitor":"Pop out monitor",EditorStyles.toolbarButton)) ToggleDock();
                 FlexibleSpace();
                 if (manager) Label(manager.gameObject.scene.name + (manager.gameObject.scene.isDirty ? "  *" : ""), EditorStyles.miniLabel);
+            }
+            if (page == Page.Library && !EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                DrawLibrary();
+                return;
             }
             if (!manager)
             {
@@ -207,13 +244,21 @@ namespace Steps.EditorTools
             data ??= new SerializedObject(manager);
             data.UpdateIfRequiredOrScript();
             sceneIndex = Mathf.Clamp(sceneIndex, 0, Mathf.Max(0, Scenes.arraySize - 1));
-            if (Scenes.arraySize == 0) page = Page.Setup;
+            if (Scenes.arraySize == 0)
+            {
+                if(page!=Page.History) page=Page.Setup;
+                beats.Clear();
+            }
             else
             {
                 segmentIndex = Mathf.Clamp(segmentIndex, 0, Mathf.Max(0, Segments.arraySize - 1));
                 if (Segments.arraySize == 0 && page == Page.Segment) page = Page.Setup;
                 ReadDocument(SceneData.cutsceneDocument_ToUseInCutscene);
+                if (beats.Count!=Segments.arraySize || plannedRevision!=EditorUtility.GetDirtyCount(manager) ||
+                    (page!=Page.Timeline && Event.current.type==EventType.Layout)) Plan();
             }
+            if(dock && Event.current.type==EventType.Repaint) dock.Repaint();
+            PrimeHistory();
 
             float previousWidth = EditorGUIUtility.labelWidth;
             try
@@ -234,12 +279,17 @@ namespace Steps.EditorTools
                                 case Page.Cast: DrawCast(); break;
                                 case Page.Segment: DrawSegment(); break;
                                 case Page.Review: DrawReview(); break;
+                                case Page.Timeline: DrawTimeline(); break;
+                                case Page.Storyboard: DrawBoard(); break;
+                                case Page.Conversations: DrawConversations(); break;
+                                case Page.History: DrawHistory(); break;
                             }
                             Space(25);
                         }
                         EditorGUILayout.EndScrollView();
                     }
                 }
+                if (data.hasModifiedProperties) BeforeChange();
                 if (data.ApplyModifiedProperties()) Refresh();
             }
             finally { EditorGUIUtility.labelWidth = previousWidth; }
@@ -262,12 +312,19 @@ namespace Steps.EditorTools
                         Change("New cutscene", () => manager.cutScenesList.Add(new CutScenes()));
                     }
                 }
-                if (Scenes.arraySize == 0) { FlexibleSpace(); return; }
+                if (Scenes.arraySize == 0)
+                {
+                    Nav("Setup",Page.Setup);
+                    Nav("History",Page.History);
+                    FlexibleSpace();
+                    return;
+                }
                 string[] names = manager.cutScenesList.Select((s,i) =>
                     $"{i:00}   {ObjectNames.NicifyVariableName(s.TriggerPoint_ToStartCutscene.ToString())}").ToArray();
                 int chosen = EditorGUILayout.Popup(sceneIndex, names);
                 if (chosen != sceneIndex)
                 {
+                    ResetProjectView();
                     sceneIndex = chosen;
                     segmentIndex = 0;
                     sidebar = Vector2.zero;
@@ -277,7 +334,22 @@ namespace Steps.EditorTools
                 Space(7);
                 Nav("Setup & triggers", Page.Setup);
                 Nav("Cast & spawn", Page.Cast);
-                Nav("Review", Page.Review);
+                Space(5);
+                Label($"  DIRECT    /    ~{Total:0.0} s",caption);
+                var original=GUI.backgroundColor;
+                GUI.backgroundColor=Color.Lerp(original,Hues[0],.52f);
+                Nav("Timeline & live preview",Page.Timeline);
+                GUI.backgroundColor=original;
+                using(new HorizontalScope())
+                {
+                    Nav("Storyboard",Page.Storyboard);
+                    Nav("Dialogue tree",Page.Conversations);
+                }
+                using(new HorizontalScope())
+                {
+                    Nav("Review", Page.Review);
+                    Nav("History",Page.History);
+                }
                 Space(12);
                 using (new HorizontalScope())
                 {
@@ -335,6 +407,7 @@ namespace Steps.EditorTools
                 ListTools(Segments, segmentIndex, true);
             }
             Field(SegmentField, "waitTimeAfter", "Wait after all (s)");
+            if(track==Track.Overview) DrawNotes();
             Space(8);
             using (new HorizontalScope())
             {
@@ -373,6 +446,7 @@ namespace Steps.EditorTools
         // Create fresh list entries with the runtime defaults. Unity's resize copies the last entry.
         void Change(string label, Action operation)
         {
+            BeforeChange();
             data.ApplyModifiedProperties();
             Undo.RegisterCompleteObjectUndo(manager, label);
             operation();
@@ -385,6 +459,7 @@ namespace Steps.EditorTools
 
         void FinishEdit()
         {
+            BeforeChange();
             data.ApplyModifiedProperties();
             GUI.FocusControl(null);
             Refresh();
@@ -400,19 +475,22 @@ namespace Steps.EditorTools
                 if (Button("Down", EditorStyles.miniButtonRight, Width(48))) to++;
             if (to != index)
             {
+                if(isSegment) ShiftNotes(false,index,to);
                 list.MoveArrayElement(index, to);
                 if (isSegment) segmentIndex = to;
                 FinishEdit();
             }
             if (Button("Duplicate", EditorStyles.miniButton, Width(72)))
             {
+                if(isSegment) ShiftNotes(false,index,index+1,true);
                 list.GetArrayElementAtIndex(index).DuplicateCommand();
-                if (isSegment) segmentIndex = index+1;
+                if (isSegment) {segmentIndex = index+1; SplitShots(segmentIndex,1);}
                 FinishEdit();
             }
             if (Button("Remove", EditorStyles.miniButton, Width(61)) &&
                 (!isSegment || EditorUtility.DisplayDialog("Remove segment", $"Remove segment {index:00} and all its tracks?", "Remove", "Cancel")))
             {
+                if(isSegment) ShiftNotes(false,index,-1);
                 list.DeleteArrayElementAtIndex(index);
                 FinishEdit();
             }

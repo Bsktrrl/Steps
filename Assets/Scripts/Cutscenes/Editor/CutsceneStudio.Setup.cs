@@ -16,7 +16,13 @@ namespace Steps.EditorTools
 
         void DrawSetup()
         {
-            Heading("Cutscene setup");
+            using(new HorizontalScope())
+            {
+                Heading("Cutscene setup");
+                FlexibleSpace();
+                if(Button("Studio guide",Width(106)))
+                    EditorUtility.OpenWithDefaultApp(System.IO.Path.GetFullPath("Cutscene Studio.md"));
+            }
             if (Scenes.arraySize == 0)
             {
                 Note("Use + New to create the first cutscene in this level.");
@@ -72,8 +78,10 @@ namespace Steps.EditorTools
                 FlexibleSpace();
                 if (Button("Duplicate cutscene", Width(140)))
                 {
+                    ShiftNotes(true,sceneIndex,sceneIndex+1,true);
                     SceneField.DuplicateCommand();
                     sceneIndex++;
+                    SplitShots(0,Segments.arraySize);
                     SceneField.FindPropertyRelative("TriggerPoint_ToStartCutscene").intValue = 0;
                     segmentIndex = 0;
                     FinishEdit();
@@ -81,6 +89,7 @@ namespace Steps.EditorTools
                 if (Button("Remove cutscene", Width(132)) &&
                     EditorUtility.DisplayDialog("Remove cutscene", $"Remove {SceneData.TriggerPoint_ToStartCutscene} and all {Segments.arraySize} segments from {manager.gameObject.scene.name}?", "Remove", "Cancel"))
                 {
+                    ShiftNotes(true,sceneIndex,-1);
                     Scenes.DeleteArrayElementAtIndex(sceneIndex);
                     segmentIndex = 0;
                     FinishEdit();
@@ -90,6 +99,7 @@ namespace Steps.EditorTools
 
         void MoveCutscene(int to)
         {
+            ShiftNotes(true,sceneIndex,to);
             Scenes.MoveArrayElement(sceneIndex, to);
             sceneIndex = to;
             FinishEdit();

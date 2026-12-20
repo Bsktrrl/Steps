@@ -35,6 +35,7 @@ namespace Steps.EditorTools
             else if (manager.cutScenesList.Count(s => s.TriggerPoint_ToStartCutscene == key) > 1)
                 Issue("This trigger key is used by another cutscene in this level.",Page.Setup);
             if (sheetError != null) Issue(sheetError,Page.Setup);
+            foreach(string problem in DialogueChecks()) Issue(problem,Page.Conversations);
             if (scene.cutsceneSegmentList.Count == 0) Issue("Add at least one segment.",Page.Setup);
             var cast = scene.moveableEntitiesInCutScene;
             bool Missing(int slot) => slot < 0 || slot > cast.Count || (slot > 0 && !cast[slot-1]);
@@ -61,7 +62,33 @@ namespace Steps.EditorTools
                     if (path.characterMovement.Count == 0) Check("A movement path has no actions.",Track.Movement);
                 }
                 var cam = s.cutSceneCameraMovement;
-                if (cam.cameraSpeed <= 0 && (cam.cutsceneCameraEnd.cameraPos != Vector3.zero ||
+                var shot=StudioShot.Find(s);
+                if(shot)
+                {
+                    if(shot.NeedsTarget && (shot.target==StudioShot.Focus.None || shot.target==StudioShot.Focus.Object && !shot.subject))
+                        Check("Select Player or a scene subject for this shot.",Track.Camera);
+                    if(!shot.enabled || shot.gameObject!=manager.gameObject)
+                        Check("Studio Shot must be enabled on this manager.",Track.Camera);
+                    if(i<beats.Count && shot.Length+.01f<beats[i].travel)
+                        Check("Extend the effect to cover the full camera move.",Track.Camera);
+                    if(shot.path==StudioShot.Motion.Bezier && cam.dialogueEndOverrides.Count>0)
+                        Check("Bezier uses the default end position, including after a choice.",Track.Camera);
+                    foreach(var cue in shot.cues)
+                    {
+                        if(!cue.player && !cue.owner) Check($"Assign a target for {cue.action}.",Track.Camera);
+                        if(cue.condition!=StudioShot.Cue.Gate.Always && !cue.conditionObject)
+                            Check("A conditional stage cue has no object to check.",Track.Camera);
+                        if(cue.action==StudioShot.Cue.Action.Animation && string.IsNullOrWhiteSpace(cue.animatorTrigger))
+                            Check("Choose an Animator trigger for the animation cue.",Track.Camera);
+                        if(cue.action==StudioShot.Cue.Action.FacialExpression && string.IsNullOrWhiteSpace(cue.blendShape))
+                            Check("Choose a blend shape for the expression cue.",Track.Camera);
+                    }
+                }
+                if(i<beats.Count && beats[i].length<=.034f && !s.functionCall_List.Any())
+                    Check("This segment has no measurable duration.",Track.Overview);
+                if(i<beats.Count && beats[i].lines.Count>0 && !EndRow(beats[i].lines.Last().row))
+                    Check("The preview route loops or ends without F.",Track.Dialogue);
+                if (cam.cameraSpeed <= 0 && (!shot || shot.path!=StudioShot.Motion.Bezier) && (cam.cutsceneCameraEnd.cameraPos != Vector3.zero ||
                         cam.cutsceneCameraEnd.cameraRot != Vector3.zero || cam.dialogueEndOverrides.Count > 0))
                     Check("Speed is zero. Camera destinations will be ignored.",Track.Camera);
                 var ends = new HashSet<int>();

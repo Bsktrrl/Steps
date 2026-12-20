@@ -21,6 +21,8 @@ namespace Steps.EditorTools
         {
             if (ReferenceEquals(sheet, cachedSheet) && (sheet || rows.Count == 0)) return;
             cachedSheet = sheet;
+            choices.Clear();
+            omitted.Clear();
             rows.Clear();
             startRows.Clear();
             languages = null;
@@ -84,8 +86,10 @@ namespace Steps.EditorTools
             }
         }
 
-        static string SegmentName(CutSceneSegment s)
+        string SegmentName(CutSceneSegment s)
         {
+            var note=Memo(SceneData.cutsceneSegmentList.IndexOf(s));
+            if(!string.IsNullOrWhiteSpace(note?.title)) return note.title;
             if (Active(s,Track.Dialogue)) return $"{s.cutsceneDialogue.speakerName}   /   {s.cutsceneDialogue.dialogueSegmentNo}";
             if (Active(s,Track.Movement)) return "Movement";
             if (Active(s,Track.Functions)) return "Function call";
@@ -405,6 +409,13 @@ namespace Steps.EditorTools
             var calls = SegmentField.FindPropertyRelative("functionCall_List");
             for (int i = 0; i < calls.arraySize; i++)
             {
+                var evt=Segment.functionCall_List[i].functionToActivate;
+                if(evt.GetPersistentEventCount()==1 && evt.GetPersistentTarget(0) is StudioShot &&
+                    evt.GetPersistentMethodName(0)==nameof(StudioShot.Play))
+                {
+                    if(Button("Studio shot & stage cues   /   Edit in Camera",Height(26))) EditBeat(segmentIndex,Track.Camera);
+                    continue;
+                }
                 using (new VerticalScope(card))
                 {
                     using (new HorizontalScope())
