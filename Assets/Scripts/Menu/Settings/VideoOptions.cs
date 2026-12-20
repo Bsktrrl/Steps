@@ -10,6 +10,7 @@ public struct VideoSettings
     public enum Quality { Low, Medium, High, Ultra, Max }
 
     private const int QualityCount = (int)Quality.Max + 1;
+    private const int UltraAndMaxDiameter = 90;
 
     public Quality quality;
     public int diameter, fogBlend;
@@ -45,8 +46,8 @@ public struct VideoSettings
     {
         Quality.Low => new VideoSettings(Quality.Low, 60, 4f, 10, 1, 10),
         Quality.Medium => new VideoSettings(Quality.Medium, 70, 5f, 15, 2, 15),
-        Quality.Ultra => new VideoSettings(Quality.Ultra, 90, 7f, 30, 4, 45),
-        Quality.Max => new VideoSettings(Quality.Max, Diameters[^1], Biases[^1], Shadows[^1], 4, Lights[^1]),
+        Quality.Ultra => new VideoSettings(Quality.Ultra, UltraAndMaxDiameter, 7f, 40, 4, 45),
+        Quality.Max => new VideoSettings(Quality.Max, UltraAndMaxDiameter, Biases[^1], Shadows[^1], 4, Lights[^1]),
         _ => new VideoSettings(Quality.High, 80, 6f, 18, 2, 20)
     };
 

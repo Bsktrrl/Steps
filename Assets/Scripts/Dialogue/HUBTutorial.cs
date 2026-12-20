@@ -18,6 +18,8 @@ public class HUBTutorial : Singleton<HUBTutorial>
     public TutorialData tutorialData = new TutorialData();
     const int columns = 13;
     const int currentLanguageAmount = 3;
+    static readonly int TalkingParameter = Animator.StringToHash("Talking");
+    bool stepellierIsTalking;
 
     // Guards against events arriving before Start()/data loading is complete.
     bool tutorialDatabaseBuilt;
@@ -96,6 +98,7 @@ public class HUBTutorial : Singleton<HUBTutorial>
     }
     private void OnDisable()
     {
+        SetStepellierTalking(false);
         Movement.ExistingInstance?.SetDialoguePreviewsHidden(this, false);
         DataManager.Action_dataHasLoaded -= SetupTutorialSaveStates;
         DataManager.Action_dataHasLoaded -= SetupDialogueRefferences;
@@ -203,6 +206,7 @@ public class HUBTutorial : Singleton<HUBTutorial>
     {
         if (!tutorialSequenceActive || !dialogueIsVisible) return;
         dialogueIsVisible = false;
+        SetStepellierTalking(false);
         StartCoroutine(EndTutorial_Delay());
     }
 
@@ -730,9 +734,23 @@ public class HUBTutorial : Singleton<HUBTutorial>
     }
     void SetupDialogueText_toDisplay(string _text)
     {
-        TypewriterEffect.Instance.ShowText(_text);
+        TypewriterEffect.Instance.ShowText(_text, this);
     }
 
+    private void LateUpdate()
+    {
+        TypewriterEffect typewriter = DialogueCameraAllowed ? TypewriterEffect.ExistingInstance : null;
+        SetStepellierTalking(typewriter && typewriter.IsTypingFor(this));
+    }
+
+    private void SetStepellierTalking(bool value)
+    {
+        if (stepellierIsTalking == value || !stepellier_Animator || !stepellier_Animator.isInitialized)
+            return;
+
+        stepellier_Animator.SetBool(TalkingParameter, value);
+        stepellierIsTalking = value;
+    }
 
     void ShowArrow()
     {
