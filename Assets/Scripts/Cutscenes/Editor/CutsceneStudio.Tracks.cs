@@ -428,6 +428,16 @@ namespace Steps.EditorTools
                     Field(entry,"waitForDialogue","Wait for dialogue");
                     Field(entry,"waitTime_Script","Delay (s)");
                     Field(entry,"functionToActivate","On cue");
+                    Field(entry,"rehearsalEffect","Rehearsal effect");
+                    var call = Segment.functionCall_List[i];
+                    if (call.rehearsalEffect != FunctionCall.RehearsalEffect.Automatic)
+                    {
+                        Field(entry,"rehearsalTarget","Preview target");
+                        if (call.rehearsalEffect == FunctionCall.RehearsalEffect.PlayAnimation)
+                            Field(entry,"rehearsalClip","Preview clip");
+                    }
+                    else if (evt.GetPersistentEventCount() > Enumerable.Range(0,evt.GetPersistentEventCount()).Count(j=>CanRehearseListener(evt,j)))
+                        Note("For custom gameplay methods, choose a visual rehearsal effect above.");
                 }
             }
             if (Button("+ Function call",Height(26)))

@@ -357,6 +357,15 @@ namespace Steps.EditorTools
                     FlexibleSpace();
                     if (Button("+ Add", EditorStyles.miniButton, Width(60))) AddSegment();
                 }
+                int moveFrom = -1, moveTo = -1;
+                var input = Event.current;
+                bool overList = segmentListViewport.Contains(input.mousePosition);
+                if (overList && input.type == EventType.DragUpdated && CurrentSegmentDrag != null)
+                {
+                    const float edge = 22f;
+                    if (input.mousePosition.y < segmentListViewport.yMin + edge) sidebar.y = Mathf.Max(0f,sidebar.y-12f);
+                    else if (input.mousePosition.y > segmentListViewport.yMax - edge) sidebar.y += 12f;
+                }
                 sidebar = EditorGUILayout.BeginScrollView(sidebar, false, false);
                 var list = SceneData.cutsceneSegmentList;
                 for (int i = 0; i < list.Count; i++)
@@ -368,7 +377,7 @@ namespace Steps.EditorTools
                     EditorGUI.DrawRect(r, active ? Alpha(accent,.17f) : new Color(0,0,0,.09f));
                     if (active) EditorGUI.DrawRect(new Rect(r.x,r.y,3,r.height), accent);
                     string label = SegmentName(s);
-                    GUI.Label(new Rect(r.x+10,r.y+3,r.width-18,20), new GUIContent($"{i:00}    {label}", label), strong);
+                    GUI.Label(new Rect(r.x+10,r.y+3,r.width-39,20), new GUIContent($"{i:00}    {label}", label), strong);
                     string text = Summary(s);
                     GUI.Label(new Rect(r.x+10,r.y+22,r.width-16,18), new GUIContent(text,text), muted);
                     for (int j = 1; j < Tracks.Length; j++)
@@ -377,8 +386,12 @@ namespace Steps.EditorTools
                         EditorGUI.DrawRect(new Rect(r.x+11+(j-1)*22,r.yMax-10,18,3),
                             Active(s,t) ? Hue(t) : new Color(.5f,.5f,.5f,.2f));
                     }
-                    EditorGUIUtility.AddCursorRect(r, MouseCursor.Link);
-                    if (GUI.Button(r, GUIContent.none, GUIStyle.none))
+                    var grip = new Rect(r.xMax-25,r.y+2,24,r.height-4);
+                    var click = new Rect(r.x,r.y,r.width-grip.width,r.height);
+                    GUI.Label(grip, new GUIContent("☰","Drag to reorder segment"), EditorStyles.centeredGreyMiniLabel);
+                    HandleSegmentDrag(i, r, grip, overList, ref moveFrom, ref moveTo);
+                    EditorGUIUtility.AddCursorRect(click, MouseCursor.Link);
+                    if (GUI.Button(click, GUIContent.none, GUIStyle.none))
                     {
                         segmentIndex = i;
                         Navigate(Page.Segment, page == Page.Segment ? track : Track.Overview);
@@ -386,7 +399,80 @@ namespace Steps.EditorTools
                     }
                 }
                 EditorGUILayout.EndScrollView();
+                if (input.type == EventType.Repaint) segmentListViewport = GUILayoutUtility.GetLastRect();
+                if (moveFrom >= 0 && moveFrom != moveTo) MoveSegment(moveFrom, moveTo);
             }
+        }
+
+        sealed class SegmentDrag
+        {
+            public CutsceneStudio studio;
+            public CutSceneManager manager;
+            public int scene, index;
+        }
+
+        const string SegmentDragKey = "Steps.CutsceneStudio.Segment";
+        Rect segmentListViewport;
+
+        SegmentDrag CurrentSegmentDrag =>
+            DragAndDrop.GetGenericData(SegmentDragKey) is SegmentDrag drag &&
+            drag.studio == this && drag.manager == manager && drag.scene == sceneIndex ? drag : null;
+
+        void HandleSegmentDrag(int index, Rect row, Rect grip, bool overList, ref int moveFrom, ref int moveTo)
+        {
+            int control = GUIUtility.GetControlID(FocusType.Passive);
+            var input = Event.current;
+            EditorGUIUtility.AddCursorRect(grip, MouseCursor.Pan);
+            switch (input.GetTypeForControl(control))
+            {
+                case EventType.MouseDown when input.button == 0 && grip.Contains(input.mousePosition):
+                    GUIUtility.hotControl = control;
+                    input.Use();
+                    break;
+                case EventType.MouseDrag when GUIUtility.hotControl == control:
+                    GUIUtility.hotControl = 0;
+                    DragAndDrop.PrepareStartDrag();
+                    DragAndDrop.SetGenericData(SegmentDragKey, new SegmentDrag
+                        { studio = this, manager = manager, scene = sceneIndex, index = index });
+                    DragAndDrop.StartDrag("Move cutscene segment");
+                    input.Use();
+                    break;
+                case EventType.MouseUp when GUIUtility.hotControl == control:
+                    GUIUtility.hotControl = 0;
+                    input.Use();
+                    break;
+            }
+
+            var drag = CurrentSegmentDrag;
+            if (!overList || drag == null || drag.index >= Segments.arraySize || !row.Contains(input.mousePosition))
+                return;
+
+            bool after = input.mousePosition.y >= row.center.y;
+            if (input.type == EventType.Repaint)
+                EditorGUI.DrawRect(new Rect(row.x, after ? row.yMax-2 : row.y, row.width, 2), Hue(Track.Overview));
+            if (input.type == EventType.DragUpdated)
+            {
+                DragAndDrop.visualMode = DragAndDropVisualMode.Move;
+                Repaint();
+                input.Use();
+            }
+            else if (input.type == EventType.DragPerform)
+            {
+                int insertion = index + (after ? 1 : 0);
+                moveFrom = drag.index;
+                moveTo = insertion > moveFrom ? insertion - 1 : insertion;
+                DragAndDrop.AcceptDrag();
+                DragAndDrop.SetGenericData(SegmentDragKey, null);
+                input.Use();
+            }
+        }
+
+        void MoveSegment(int from, int to)
+        {
+            ShiftNotes(false, from, to);
+            Segments.MoveArrayElement(from, to);
+            segmentIndex = to;
+            FinishEdit();
         }
 
         void Nav(string label, Page target)
@@ -481,9 +567,8 @@ namespace Steps.EditorTools
             }
             if (to != index)
             {
-                if(isSegment) ShiftNotes(false,index,to);
+                if (isSegment) { MoveSegment(index, to); return; }
                 list.MoveArrayElement(index, to);
-                if (isSegment) segmentIndex = to;
                 FinishEdit();
             }
             if (Button("Duplicate", EditorStyles.miniButton, Width(72)))

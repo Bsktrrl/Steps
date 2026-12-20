@@ -66,7 +66,21 @@ namespace Steps.EditorTools
                     GUILayout.Label("Timeline",EditorStyles.miniLabel);
                     GUILayout.FlexibleSpace();
                 }
-                else shotCursor=GUILayout.HorizontalSlider(shotCursor,0,1);
+                else
+                {
+                    if (GUILayout.Button(running ? "Pause" : "Play",EditorStyles.toolbarButton,GUILayout.Width(46)))
+                    {
+                        if (running) PauseLive();
+                        else
+                        {
+                            if (shotCursor >= 1f) shotCursor = 0f;
+                            StartRehearsal(b.start+shotCursor*b.length);
+                        }
+                    }
+                    EditorGUI.BeginChangeCheck();
+                    shotCursor=GUILayout.HorizontalSlider(shotCursor,0,1);
+                    if (EditorGUI.EndChangeCheck()) PauseLive();
+                }
                 GUILayout.Label($"{(live?cursor-b.start:shotCursor*b.length):0.00} s",GUILayout.Width(64));
             }
             if(Event.current.type!=EventType.Repaint) return;

@@ -867,11 +867,16 @@ public class CutsceneDialogue
 [Serializable]
 public class FunctionCall
 {
+    public enum RehearsalEffect { Automatic, ShowObject, HideObject, EnableLight, DisableLight, PlayAnimation }
+
     public float waitTime_Script;
     [Tooltip("Start this call's delay after the player closes this segment's dialogue.")]
     public bool waitForDialogue;
     [Tooltip("Synchronous listeners finish on return. Listeners that start asynchronous work can register a completion check with CutSceneManager.")]
     public UnityEvent functionToActivate = new UnityEvent();
+    public RehearsalEffect rehearsalEffect;
+    public GameObject rehearsalTarget;
+    public AnimationClip rehearsalClip;
 }
 
 

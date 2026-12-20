@@ -61,6 +61,7 @@ namespace Steps.EditorTools
         int plannedRevision;
         void Plan()
         {
+            rehearsalCalls.Clear();
             plannedRevision=EditorUtility.GetDirtyCount(manager);
             actors.Clear();
             beats.Clear();
@@ -190,14 +191,20 @@ namespace Steps.EditorTools
                 for(int j=0;j<s.functionCall_List.Count;j++)
                 {
                     var call=s.functionCall_List[j];
-                    if (call.functionToActivate.GetPersistentEventCount()>0 && call.functionToActivate.GetPersistentTarget(0) is StudioShot) continue;
-                    b.Add(Track.Functions,call.waitTime_Script+(call.waitForDialogue?b.speechEnd:0),0,
+                    var evt = call.functionToActivate;
+                    if (evt.GetPersistentEventCount()==1 && evt.GetPersistentTarget(0) is StudioShot &&
+                        evt.GetPersistentMethodName(0)==nameof(StudioShot.Play)) continue;
+                    float at = Mathf.Max(0f,call.waitTime_Script)+(call.waitForDialogue?b.speechEnd:0);
+                    b.Add(Track.Functions,at,PlanFunctionEffect(b,j,at),
                         $"functionCall_List.Array.data[{j}].waitTime_Script");
                 }
                 b.length=Mathf.Max(.033f,b.length+s.waitTimeAfter);
                 beats.Add(b);
                 prior=SampleBeat(b,b.length,out fov,out _);
             }
+            var orderedCalls = rehearsalCalls.OrderBy(call=>call.time).ToArray();
+            rehearsalCalls.Clear();
+            rehearsalCalls.AddRange(orderedCalls);
             cursor=Mathf.Clamp(cursor,0,Total);
         }
 

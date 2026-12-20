@@ -4,10 +4,11 @@ using UnityEngine;
 public class StepellierCutsceneShell : MonoBehaviour
 {
     private const CutscenesTriggerPoints Showcase = CutscenesTriggerPoints.Tutorial_GlueplantShowcase;
-    private const float TeleportDuration = 0.2f;
+    public const float TeleportDuration = 0.2f;
     [SerializeField] private RuntimeAnimatorController teleportController;
     private Animator teleportAnimator;
     private RuntimeAnimatorController dialogueController;
+    public RuntimeAnimatorController TeleportController => teleportController;
 
     public void TeleportAway()
     {

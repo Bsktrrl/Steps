@@ -11,18 +11,19 @@ namespace Steps.EditorTools
 {
     public sealed partial class CutsceneStudio
     {
-        // Build only a visual skeleton. No gameplay scripts, collisions, audio listeners,
-        // animator events or live function calls ever run on the preview cast.
+        // Build only a visual skeleton so rehearsal can sample effects without
+        // invoking gameplay scripts or animation events on the scene objects.
         sealed class Double
         {
             public Transform root, rig;
             public AnimationClip walk,idle,talk;
             public GameObject original;
             public Renderer[] renderers;
+            public bool previewVisibilityApplied;
+            public readonly Dictionary<Transform,Transform> nodes=new();
             public Double(GameObject source, Transform parent,bool ghost)
             {
                 original=source;
-                var nodes=new Dictionary<Transform,Transform>();
                 Transform Copy(Transform src,Transform owner)
                 {
                     var dst=Transient(src.name,owner);
@@ -142,6 +143,8 @@ namespace Steps.EditorTools
             stage=null;
             doubles.Clear();
             ghosts.Clear();
+            rehearsalModels.Clear();
+            rehearsalLights.Clear();
         }
         void OnPlayState(PlayModeStateChange state) { DisposeStage(); StopPreview(); }
         void BeforeSave(UnityEngine.SceneManagement.Scene scene,string path)
@@ -160,7 +163,10 @@ namespace Steps.EditorTools
             if(!running) return;
             var now=EditorApplication.timeSinceStartup;
             if(now-lastTick<1.0/30) return;
-            cursor=Mathf.Min(Total,cursor+(float)(now-lastTick));
+            var dockBeat = DockPreview ? beats[segmentIndex] : null;
+            float limit = dockBeat?.End ?? Total;
+            cursor=Mathf.Min(limit,cursor+(float)(now-lastTick));
+            if (dockBeat != null) shotCursor = Mathf.InverseLerp(dockBeat.start,dockBeat.End,cursor);
             lastTick=now;
             if(audible)
             {
@@ -179,12 +185,19 @@ namespace Steps.EditorTools
                 }
             }
             previousTick=cursor;
-            if(cursor>=Total) PauseLive();
+            if(cursor>=limit) PauseLive();
+            if (dock) dock.Repaint();
             Repaint();
             SceneView.RepaintAll();
         }
         float previousTick;
         void PauseLive(){running=false;Sound();}
+        void StartRehearsal(float time)
+        {
+            previousTick=cursor=time;
+            lastTick=EditorApplication.timeSinceStartup;
+            running=true;
+        }
         void Seek(float time)
         {
             PauseLive();
@@ -203,6 +216,8 @@ namespace Steps.EditorTools
             var d=beat.segment.cutsceneDialogue;
             bool speaking=t>=d.waitTime_Dialogue && line>=0;
             var hidden=new List<Renderer>();
+            var changedLights=new List<(Light light,bool enabled)>();
+            var preview=SampleFunctionEffects(cursor);
             try
             {
                 for(int i=0;i<actors.Count;i++)
@@ -213,6 +228,7 @@ namespace Steps.EditorTools
                         doubles[i]=model=new Double(actor.source,stage,false);
                     bool talks=speaking && d.actor && d.actor.transform.IsChildOf(actor.source.transform);
                     model.Place(actor,cursor,talks);
+                    ApplyFunctionEffects(model,preview,true);
                     if(trail && actor.steps.Count>0)
                     {
                         if(!ghosts.TryGetValue(i,out var ghost)) ghosts[i]=ghost=new Double(actor.source,stage,true);
@@ -223,6 +239,7 @@ namespace Steps.EditorTools
                     if(screen && i!=0) foreach(var r in actor.source.GetComponentsInChildren<Renderer>()) Hide(r);
                 }
                 if(!screen) return;
+                RenderFunctionEffects(preview,Hide,changedLights);
                 if(!monitor)
                 {
                     monitor=Transient("Studio • camera",stage).gameObject.AddComponent<Camera>();
@@ -250,7 +267,11 @@ namespace Steps.EditorTools
                 EditorGUI.DrawRect(new Rect(rect.x,rect.y,rect.width,h),Color.black);
                 EditorGUI.DrawRect(new Rect(rect.x,rect.yMax-h,rect.width,h),Color.black);
             }
-            finally {foreach(var r in hidden) if(r) r.forceRenderingOff=false;}
+            finally
+            {
+                foreach(var r in hidden) if(r) r.forceRenderingOff=false;
+                foreach(var (light,enabled) in changedLights) if(light) light.enabled=enabled;
+            }
             void Hide(Renderer r)
             {
                 if(!r || r.forceRenderingOff) return;
@@ -283,13 +304,7 @@ namespace Steps.EditorTools
                 if(Button(running?"Pause":"Play",Width(60)))
                 {
                     if(running) PauseLive();
-                    else
-                    {
-                        if(cursor>=Total) cursor=0;
-                        previousTick=cursor;
-                        lastTick=EditorApplication.timeSinceStartup;
-                        running=true;
-                    }
+                    else StartRehearsal(cursor>=Total ? 0f : cursor);
                 }
                 EditorGUI.BeginChangeCheck();
                 float time=HorizontalSlider(cursor,0,Total);
