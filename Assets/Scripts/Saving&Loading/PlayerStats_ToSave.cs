@@ -78,6 +78,27 @@ public class AbilitiesGot
 
     internal AbilitiesGot Copy() => (AbilitiesGot)MemberwiseClone();
 
+    internal bool Grant(Abilities ability)
+    {
+        if (HasAbility(ability)) return false;
+
+        switch (ability)
+        {
+            case Abilities.Snorkel: Snorkel = true; break;
+            case Abilities.Flippers: Flippers = true; break;
+            case Abilities.OxygenTank: OxygenTank = true; break;
+            case Abilities.DrillHelmet: DrillHelmet = true; break;
+            case Abilities.DrillBoots: DrillBoots = true; break;
+            case Abilities.HandDrill: HandDrill = true; break;
+            case Abilities.SpringShoes: SpringShoes = true; break;
+            case Abilities.GrapplingHook: GrapplingHook = true; break;
+            case Abilities.ClimingGloves: ClimingGloves = true; break;
+            default: return false;
+        }
+
+        return true;
+    }
+
     public bool HasAbility(Abilities ability)
     {
         return ability switch

@@ -69,6 +69,7 @@ public class RenderHiderOnContact : Singleton<RenderHiderOnContact>
 
     [SerializeField] bool _freeCamActive = false;
     private Coroutine _freeCamCoroutine;
+    private bool cutsceneCameraActive;
 
     private readonly Dictionary<Renderer, float> _lastSeenTime = new Dictionary<Renderer, float>();
 
@@ -97,7 +98,7 @@ public class RenderHiderOnContact : Singleton<RenderHiderOnContact>
 
     void Update()
     {
-        if (_freeCamActive) return;
+        if (_freeCamActive || cutsceneCameraActive) return;
         if (GlueplantCamera.IsTraveling) { RestoreAll(); return; }
 
         RunHideCheck();
@@ -146,9 +147,15 @@ public class RenderHiderOnContact : Singleton<RenderHiderOnContact>
     //--------------------
 
 
+    internal void SetCutsceneCameraActive(bool active)
+    {
+        cutsceneCameraActive = active;
+        if (active) RestoreAll();
+    }
+
     void RunHideCheck()
     {
-        if (targetCamera == null)
+        if (cutsceneCameraActive || targetCamera == null)
             return;
 
         _seenThisFrame.Clear();

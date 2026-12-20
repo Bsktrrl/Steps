@@ -250,6 +250,7 @@ public class HintManager : MonoBehaviour
     void OnEnable()
     {
         Interactable_Pickup.Action_AbilityPickupGot += OnProgressPickup;
+        PlayerStats.PermanentAbilitiesChanged += OnProgressPickup;
         Interactable_Pickup.Action_FootprintPickupGot += OnProgressPickup;
         Interactable_Pickup.Action_goalReached_Early += OnGoalReached;
     }
@@ -257,6 +258,7 @@ public class HintManager : MonoBehaviour
     void OnDisable()
     {
         Interactable_Pickup.Action_AbilityPickupGot -= OnProgressPickup;
+        PlayerStats.PermanentAbilitiesChanged -= OnProgressPickup;
         Interactable_Pickup.Action_FootprintPickupGot -= OnProgressPickup;
         Interactable_Pickup.Action_goalReached_Early -= OnGoalReached;
         StopHint();

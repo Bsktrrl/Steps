@@ -27,11 +27,13 @@ public class Block_Ladder : MonoBehaviour
     private void OnEnable()
     {
         Interactable_Pickup.Action_AbilityPickupGot += SetupLadder;
+        PlayerStats.PermanentAbilitiesChanged += SetupLadder;
         DataManager.Action_dataHasLoaded += SetupLadder;
     }
     private void OnDisable()
     {
         Interactable_Pickup.Action_AbilityPickupGot -= SetupLadder;
+        PlayerStats.PermanentAbilitiesChanged -= SetupLadder;
         DataManager.Action_dataHasLoaded -= SetupLadder;
     }
 

@@ -1,253 +1,89 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class AbilityStand : MonoBehaviour
 {
-    [SerializeField] Abilities ability;
+    [SerializeField] List<Abilities> abilities = new();
     [SerializeField] GameObject Ability;
 
-    [Header("Show Animation")]
-    float showDelay = 0f;
-    float zoomOutTime = 3.25f;
-    float settleTime = 0.8f;
-
+    private const float GrowDuration = 6.5f;
+    private const float SettleDuration = 1.6f;
     [SerializeField] float overshootMultiplier = 1.2f;
 
-    Coroutine showRoutine;
-    Vector3 initialScale;
-    bool hasStoredInitialScale = false;
+    private Coroutine showRoutine;
+    private Vector3 initialScale;
 
-
-    //--------------------
-
-
-    /* HUB ability stand test shortcuts.
-    private void Update()
+    private void Awake()
     {
-        if (!Input.GetKey(KeyCode.G))
-            return;
-
-        bool unlockedAbility = false;
-
-        switch (ability)
-        {
-            case Abilities.None:
-                break;
-
-            case Abilities.Snorkel:
-            case Abilities.OxygenTank:
-            case Abilities.Flippers:
-                if (Input.GetKeyDown(KeyCode.Alpha1))
-                {
-                    DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Rivregreen = true;
-                    unlockedAbility = true;
-                }
-                break;
-
-            case Abilities.DrillHelmet:
-            case Abilities.DrillBoots:
-                if (Input.GetKeyDown(KeyCode.Alpha2))
-                {
-                    DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Sandlands = true;
-                    unlockedAbility = true;
-                }
-                break;
-
-            case Abilities.GrapplingHook:
-                if (Input.GetKeyDown(KeyCode.Alpha3))
-                {
-                    DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Firevein = true;
-                    unlockedAbility = true;
-                }
-                break;
-
-            case Abilities.HandDrill:
-                if (Input.GetKeyDown(KeyCode.Alpha4))
-                {
-                    DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Frostfield = true;
-                    unlockedAbility = true;
-                }
-                break;
-
-            case Abilities.SpringShoes:
-                if (Input.GetKeyDown(KeyCode.Alpha5))
-                {
-                    DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Witchmire = true;
-                    unlockedAbility = true;
-                }
-                break;
-
-            case Abilities.ClimingGloves:
-                if (Input.GetKeyDown(KeyCode.Alpha6))
-                {
-                    DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Metalworks = true;
-                    unlockedAbility = true;
-                }
-                break;
-        }
-
-        if (unlockedAbility)
-        {
-            DataPersistanceManager.instance.SaveGame();
-            SetAbilityVisibility();
-        }
+        if (Ability) initialScale = Ability.transform.localScale;
     }
-    */
-
-
-    //--------------------
-
 
     private void OnEnable()
     {
         DataManager.Action_dataHasLoaded += SetAbilityVisibility;
     }
+
     private void OnDisable()
     {
         DataManager.Action_dataHasLoaded -= SetAbilityVisibility;
+        if (showRoutine == null) return;
+
+        StopCoroutine(showRoutine);
+        showRoutine = null;
+        if (Ability) Ability.transform.localScale = initialScale;
     }
-
-
-    //--------------------
-
 
     public void SetAbilityVisibility()
     {
-        switch (ability)
+        if (!Ability || showRoutine != null) return;
+
+        var owned = DataManager.ExistingInstance?.playerStats_Store?.abilitiesGot_Permanent;
+        bool hasReward = false;
+        foreach (var ability in abilities)
         {
-            case Abilities.None:
-                break;
-
-            case Abilities.Snorkel:
-                if (DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Rivregreen)
-                    ShowAbility();
-                else
-                    HideAbility();
-                break;
-            case Abilities.OxygenTank:
-                if (DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Rivregreen)
-                    ShowAbility();
-                else
-                    HideAbility();
-                break;
-            case Abilities.Flippers:
-                if (DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Rivregreen)
-                    ShowAbility();
-                else
-                    HideAbility();
-                break;
-            case Abilities.DrillHelmet:
-                if (DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Sandlands)
-                    ShowAbility();
-                else
-                    HideAbility();
-                break;
-            case Abilities.DrillBoots:
-                if (DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Sandlands)
-                    ShowAbility();
-                else
-                    HideAbility();
-                break;
-            case Abilities.HandDrill:
-                if (DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Frostfield)
-                    ShowAbility();
-                else
-                    HideAbility();
-                break;
-            case Abilities.SpringShoes:
-                if (DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Witchmire)
-                    ShowAbility();
-                else
-                    HideAbility();
-                break;
-            case Abilities.ClimingGloves:
-                if (DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Metalworks)
-                    ShowAbility();
-                else
-                    HideAbility();
-                break;
-            case Abilities.GrapplingHook:
-                if (DataManager.Instance.permanentAbilitiesReceived_Store.permanentAbility_Firevein)
-                    ShowAbility();
-                else
-                    HideAbility();
-                break;
-
-            default:
-                break;
-        }
-    }
-
-    void ShowAbility()
-    {
-        if (!hasStoredInitialScale)
-        {
-            initialScale = Ability.transform.localScale;
-            hasStoredInitialScale = true;
+            if (ability == Abilities.None) continue;
+            if (owned?.HasAbility(ability) != true)
+            {
+                Ability.SetActive(false);
+                return;
+            }
+            hasReward = true;
         }
 
-        // Already visible and not currently animating
-        if (Ability.activeSelf && showRoutine == null)
-            return;
-
-        if (showRoutine != null)
-            StopCoroutine(showRoutine);
-
-        showRoutine = StartCoroutine(ShowAbilityRoutine());
+        Ability.SetActive(hasReward);
     }
 
-    IEnumerator ShowAbilityRoutine()
+    public void RevealAbility()
     {
-        Vector3 hiddenScale = Vector3.zero;
-        Vector3 overshootScale = initialScale * overshootMultiplier;
-        Vector3 finalScale = initialScale;
+        if (!isActiveAndEnabled || !Ability) return;
 
-        Ability.SetActive(false);
-        Ability.transform.localScale = hiddenScale;
+        if (showRoutine == null) showRoutine = StartCoroutine(RevealRoutine());
+        var cutscene = CutSceneManager.ExistingInstance;
+        if (cutscene && cutscene.IsInvokingFunctionCall)
+            cutscene.WaitForFunctionCompletion(() => !this || !isActiveAndEnabled || showRoutine == null);
+    }
 
-        yield return new WaitForSeconds(showDelay);
-
+    private IEnumerator RevealRoutine()
+    {
+        Ability.transform.localScale = Vector3.zero;
         Ability.SetActive(true);
+        yield return ScaleAbility(Vector3.zero, initialScale * overshootMultiplier, GrowDuration);
+        yield return ScaleAbility(initialScale * overshootMultiplier, initialScale, SettleDuration);
 
-        // Scale from 0% to 120% of whatever its original scale was
-        yield return ScaleAbility(hiddenScale, overshootScale, zoomOutTime);
-
-        // Scale from 120% back to 100% of whatever its original scale was
-        yield return ScaleAbility(overshootScale, finalScale, settleTime);
-
-        Ability.transform.localScale = finalScale;
         showRoutine = null;
+        var player = PlayerStats.ExistingInstance;
+        if (player) player.GrantPermanentAbilities(abilities);
     }
 
-    IEnumerator ScaleAbility(Vector3 from, Vector3 to, float duration)
+    private IEnumerator ScaleAbility(Vector3 from, Vector3 to, float duration)
     {
-        float timer = 0f;
-
-        while (timer < duration)
+        for (float time = 0f; time < duration; time += Time.deltaTime)
         {
-            timer += Time.deltaTime;
-
-            float t = timer / duration;
-
-            // Smooth easing
-            t = Mathf.SmoothStep(0f, 1f, t);
-
-            Ability.transform.localScale = Vector3.LerpUnclamped(from, to, t);
-
+            float progress = Mathf.SmoothStep(0f, 1f, time / duration);
+            Ability.transform.localScale = Vector3.LerpUnclamped(from, to, progress);
             yield return null;
         }
-
         Ability.transform.localScale = to;
-    }
-
-    void HideAbility()
-    {
-        if (showRoutine != null)
-        {
-            StopCoroutine(showRoutine);
-            showRoutine = null;
-        }
-
-        Ability.SetActive(false);
     }
 }

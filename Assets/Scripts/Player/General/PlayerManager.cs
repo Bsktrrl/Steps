@@ -290,10 +290,12 @@ public class PlayerManager : Singleton<PlayerManager>
 
     private string GetLevelExitScene(bool completed)
     {
-        if (!completed)
+        var map = MapManager.Instance;
+        // The exit is reserved before the pickup marks this level complete.
+        if (!completed || !map || map.mapInfo_ToSave?.isCompleted != false)
             return mainMenu_Name;
 
-        switch (MapManager.Instance.levelName)
+        switch (map.levelName)
         {
             case LevelNames.Rivergreen_Lv5:
             case LevelNames.Sandlands_Lv5:

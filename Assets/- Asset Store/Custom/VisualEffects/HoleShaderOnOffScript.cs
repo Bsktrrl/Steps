@@ -12,9 +12,9 @@ public class HoleShaderOnOffScript : Singleton<HoleShaderOnOffScript>
     public float PlayerBody_offset;
 
     private bool holeShaderIsOn;
+    private bool cutsceneCameraActive;
     private FreeCam freeCam;
     private RaycastHit[] obstacleHits = new RaycastHit[16];
-    bool transitionBool;
 
 
     //--------------------
@@ -37,7 +37,7 @@ public class HoleShaderOnOffScript : Singleton<HoleShaderOnOffScript>
 
     private void Update()
     {
-        if (checkEveryFrame && !GlueplantCamera.IsTraveling && !AncientTablet.ActiveTablet &&
+        if (checkEveryFrame && !cutsceneCameraActive && !GlueplantCamera.IsTraveling && !AncientTablet.ActiveTablet &&
             !(freeCam && freeCam._isActive))
         {
             CheckForBlockInfoBetweenPlayerAndCamera();
@@ -124,16 +124,25 @@ public class HoleShaderOnOffScript : Singleton<HoleShaderOnOffScript>
         if (AncientTablet.ActiveTablet || (freeCam && freeCam._isActive)) return;
 
         holeShaderIsOn = true;
-        transitionBool = true;
-        Shader.SetGlobalFloat("_HoleShaderEnabled", 1);
-        Shader.SetGlobalFloat("_CameraHoleEnabled", 1);
+        ApplyShaderState();
     }
     public void HoleShader_Off()
     {
         holeShaderIsOn = false;
-        transitionBool = false;
-        Shader.SetGlobalFloat("_HoleShaderEnabled", 0);
-        Shader.SetGlobalFloat("_CameraHoleEnabled", 0);
+        ApplyShaderState();
+    }
+
+    internal void SetCutsceneCameraActive(bool active)
+    {
+        cutsceneCameraActive = active;
+        ApplyShaderState();
+    }
+
+    private void ApplyShaderState()
+    {
+        float enabled = holeShaderIsOn && !cutsceneCameraActive ? 1f : 0f;
+        Shader.SetGlobalFloat("_HoleShaderEnabled", enabled);
+        Shader.SetGlobalFloat("_CameraHoleEnabled", enabled);
     }
 
     public void SetHullShaderPosY(float y)

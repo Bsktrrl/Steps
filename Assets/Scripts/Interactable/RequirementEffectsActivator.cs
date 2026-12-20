@@ -13,6 +13,7 @@ public abstract class RequirementEffectsActivator : MonoBehaviour
     {
         DataManager.Action_dataHasLoaded += RefreshAfterLoad;
         Interactable_Pickup.Action_AbilityPickupGot += RefreshEffects;
+        PlayerStats.PermanentAbilitiesChanged += RefreshEffects;
         Interactable_Pickup.Action_FootprintPickupGot += RefreshEffects;
 
         if (DataManager.ExistingInstance is { dataHasLoaded_Check: true })
@@ -23,6 +24,7 @@ public abstract class RequirementEffectsActivator : MonoBehaviour
     {
         DataManager.Action_dataHasLoaded -= RefreshAfterLoad;
         Interactable_Pickup.Action_AbilityPickupGot -= RefreshEffects;
+        PlayerStats.PermanentAbilitiesChanged -= RefreshEffects;
         Interactable_Pickup.Action_FootprintPickupGot -= RefreshEffects;
 
         if (loadRefresh != null)

@@ -398,7 +398,9 @@ public class Movement : Singleton<Movement>
         SFX_Respawn.Action_RespawnPlayer += RespawnPlayer;
 
         Interactable_Pickup.Action_AbilityPickupGot += UpdateLookDir;
+        PlayerStats.PermanentAbilitiesChanged += UpdateLookDir;
         Interactable_Pickup.Action_AbilityPickupGot += RefreshAvailableMovementBlocksSmooth;
+        PlayerStats.PermanentAbilitiesChanged += RefreshAvailableMovementBlocksSmooth;
 
         Action_RespawnPlayerEarly += ResetGrapplingHookMovementState;
     }
@@ -435,7 +437,9 @@ public class Movement : Singleton<Movement>
         SFX_Respawn.Action_RespawnPlayer -= RespawnPlayer;
 
         Interactable_Pickup.Action_AbilityPickupGot -= UpdateLookDir;
+        PlayerStats.PermanentAbilitiesChanged -= UpdateLookDir;
         Interactable_Pickup.Action_AbilityPickupGot -= RefreshAvailableMovementBlocksSmooth;
+        PlayerStats.PermanentAbilitiesChanged -= RefreshAvailableMovementBlocksSmooth;
 
         Action_RespawnPlayerEarly -= ResetGrapplingHookMovementState;
     }

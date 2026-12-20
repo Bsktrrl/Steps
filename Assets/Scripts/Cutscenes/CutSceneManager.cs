@@ -30,6 +30,8 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private bool fadingAudio;
     private int cameraOverride = -1;
     private Unity.Cinemachine.CinemachineBrain brain;
+    private HoleShaderOnOffScript cameraCutout;
+    private RenderHiderOnContact cameraBlockHider;
     private Canvas overlay;
     private UnityEngine.UI.Image black;
     private Interactable_NPC speaker;
@@ -44,6 +46,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private readonly HashSet<CutScenes> failed = new();
     private readonly List<IEnumerator> tracks = new();
     private List<Func<bool>> functionCompletionChecks;
+    internal bool IsInvokingFunctionCall => functionCompletionChecks != null;
 
     private void Awake() => RegisterSceneInstance();
     private void OnEnable()
@@ -227,6 +230,10 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         cutsceneCamera.transform.SetPositionAndRotation(brain.transform.position, brain.transform.rotation);
         cutsceneCamera.enabled = true;
         cameraOwned = true;
+        cameraCutout = root.GetComponentInChildren<HoleShaderOnOffScript>(true);
+        cameraBlockHider = root.GetComponentInChildren<RenderHiderOnContact>(true);
+        if (cameraCutout) cameraCutout.SetCutsceneCameraActive(true);
+        if (cameraBlockHider) cameraBlockHider.SetCutsceneCameraActive(true);
         cameraOverride = brain.SetCameraOverride(-1, 100, null, cutsceneCamera, 1f, Time.deltaTime);
         var top = Panel(1 - letterboxHeight, 1);
         var bottom = Panel(0, letterboxHeight);
@@ -333,6 +340,10 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         }
         cameraOverride = -1;
         if (cutsceneCamera) cutsceneCamera.enabled = false;
+        if (cameraCutout) cameraCutout.SetCutsceneCameraActive(false);
+        if (cameraBlockHider) cameraBlockHider.SetCutsceneCameraActive(false);
+        cameraCutout = null;
+        cameraBlockHider = null;
     }
 
     private void RestoreInterface()

@@ -43,6 +43,7 @@ public class Player_AbilityButtonDisplay : MonoBehaviour
         //    DataManager.Action_dataHasLoaded += UpdateDisplay;
 
         Interactable_Pickup.Action_AbilityPickupGot += UpdateDisplay;
+        PlayerStats.PermanentAbilitiesChanged += UpdateDisplay;
 
         Movement.Action_StepTaken += CheckIfStandingInWater;
         Movement.Action_LandedFromFalling += CheckIfStandingInWater;
@@ -78,6 +79,7 @@ public class Player_AbilityButtonDisplay : MonoBehaviour
         //    DataManager.Action_dataHasLoaded -= UpdateDisplay;
 
         Interactable_Pickup.Action_AbilityPickupGot -= UpdateDisplay;
+        PlayerStats.PermanentAbilitiesChanged -= UpdateDisplay;
 
         Movement.Action_StepTaken -= CheckIfStandingInWater;
         Movement.Action_LandedFromFalling -= CheckIfStandingInWater;

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Unity.VisualScripting.Antlr3.Runtime.Misc;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -6,6 +7,23 @@ using UnityEngine.SceneManagement;
 public class PlayerStats : Singleton<PlayerStats>
 {
     public Stats stats = new Stats();
+    internal static event System.Action PermanentAbilitiesChanged;
+
+    internal void GrantPermanentAbilities(IEnumerable<Abilities> abilities)
+    {
+        var data = DataManager.ExistingInstance;
+        if (!data || !data.dataHasLoaded_Check || stats == null) return;
+
+        var permanent = stats.abilitiesGot_Permanent ??= new AbilitiesGot();
+        bool changed = false;
+        foreach (var ability in abilities)
+            changed |= permanent.Grant(ability);
+
+        if (!changed) return;
+        data.playerStats_Store = stats;
+        if (DataPersistanceManager.instance) DataPersistanceManager.instance.SaveGame();
+        PermanentAbilitiesChanged?.Invoke();
+    }
 
     //--------------------
 
