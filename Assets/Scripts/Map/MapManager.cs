@@ -50,6 +50,8 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
     [SerializeField] BlockInfo[] blockInfoList;
     private Block_Falling[] fallingBlocks;
 
+    internal bool IntroDecisionMade { get; private set; }
+    internal bool OpenedWithCutscene { get; private set; }
     public bool introSequence;
     public bool introSequence_Finished;
 
@@ -279,7 +281,9 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
             introCamera = null;
 
         var cutscenes = CutSceneManager.ExistingInstance;
-        if (cutscenes && cutscenes.TryStartQueuedOnEntry(this))
+        OpenedWithCutscene = cutscenes && cutscenes.TryStartQueuedOnEntry(this);
+        IntroDecisionMade = true;
+        if (OpenedWithCutscene)
         {
             if (introCamera) introCamera.UsePlayerView();
             while (cutscenes && CutSceneManager.Playing) yield return null;

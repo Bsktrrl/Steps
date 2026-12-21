@@ -306,6 +306,9 @@ public class PopUpManager : Singleton<PopUpManager>
     IEnumerator LevelNameRoutine()
     {
         yield return null;
+        var map = MapManager.ExistingInstance;
+        while (map && map.isActiveAndEnabled && !map.IntroDecisionMade) yield return null;
+        if (!map || map.OpenedWithCutscene) yield break;
         ShowDisplay(popupManager, popup_LevelName_Parent, popup_LevelName_Children);
 
         if (MapManager.Instance.gameObject.GetComponent<TMPro_TextDisplay>())

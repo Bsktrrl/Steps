@@ -7077,62 +7077,6 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 7569002106724044432, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
   m_PrefabInstance: {fileID: 449832086}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &450201191
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 450201192}
-  - component: {fileID: 450201193}
-  m_Layer: 0
-  m_Name: PermanentAbilities
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &450201192
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 450201191}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1504297653}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &450201193
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 450201191}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9a301bbbb36496246964d19339517a50, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  rivergreenStats: {fileID: 316011517}
-  abilityToGetInRivergreenList: 010000000200000003000000
-  sandlandsStats: {fileID: 276213994}
-  abilityToGetInSandlandsList: 0400000005000000
-  frostfieldStats: {fileID: 906535816}
-  abilityToGetInFrostfieldList: 06000000
-  fireveinStats: {fileID: 426286488}
-  abilityToGetInFireveinList: 09000000
-  witchmireStats: {fileID: 2144671350}
-  abilityToGetInWitchmireList: 07000000
-  metalworksStats: {fileID: 420988075}
-  abilityToGetInMetalworksList: 08000000
 --- !u!1 &467432731
 GameObject:
   m_ObjectHideFlags: 0
@@ -22831,7 +22775,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 190281229}
-  - {fileID: 450201192}
   m_Father: {fileID: 987133965}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1504297654

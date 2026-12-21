@@ -82,6 +82,9 @@ namespace Steps.EditorTools
                     Field(cam,"endDelay","End delay (s)");
                     EditorGUIUtility.labelWidth = labelWidth;
                 }
+                Field(cam,"advanceWhenCameraLast","Cut when camera is last");
+                if (cam.FindPropertyRelative("advanceWhenCameraLast").boolValue)
+                    Note("Advance 0.5 s after all other tracks finish. Skip remaining camera and segment waits.");
                 if (orbit) Note("Orbit uses the target and motion settings below.");
                 else
                 {

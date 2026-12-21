@@ -145,7 +145,7 @@ public sealed class StudioShot : MonoBehaviour
         Pose origin = default, straight = default, previous = default;
         float initial = camera.Lens.FieldOfView;
         float? releaseAt = null;
-        manager.WaitForFunctionCompletion(() =>
+        manager.WaitForShot(() =>
         {
             if (!this || !isActiveAndEnabled || !camera) return true;
             if (releaseAt.HasValue) return Time.time >= releaseAt.Value;
@@ -308,7 +308,7 @@ public sealed class StudioShot : MonoBehaviour
         curtain.color = tint;
     }
 
-    void ClearFade()
+    internal void ClearFade()
     {
         if (curtain) Destroy(curtain.transform.parent.gameObject);
         curtain = null;

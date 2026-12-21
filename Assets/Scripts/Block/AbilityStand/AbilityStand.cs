@@ -9,6 +9,7 @@ public class AbilityStand : MonoBehaviour
 
     private const float GrowDuration = 6.5f;
     private const float SettleDuration = 1.6f;
+    public const float RevealDuration = GrowDuration + SettleDuration;
     [SerializeField] float overshootMultiplier = 1.2f;
 
     private Coroutine showRoutine;
@@ -54,6 +55,13 @@ public class AbilityStand : MonoBehaviour
         Ability.SetActive(hasReward);
     }
 
+    internal void PrepareEntryReveal()
+    {
+        var data = DataManager.ExistingInstance;
+        if (Ability && data && data.recoveredAbilities.Overlaps(abilities))
+            Ability.SetActive(false);
+    }
+
     public void RevealAbility()
     {
         if (!isActiveAndEnabled || !Ability) return;
@@ -74,6 +82,7 @@ public class AbilityStand : MonoBehaviour
         showRoutine = null;
         var player = PlayerStats.ExistingInstance;
         if (player) player.GrantPermanentAbilities(abilities);
+        if (CutSceneManager.Playing) CutSceneManager.Instance.RecordStandReveal(abilities);
     }
 
     private IEnumerator ScaleAbility(Vector3 from, Vector3 to, float duration)

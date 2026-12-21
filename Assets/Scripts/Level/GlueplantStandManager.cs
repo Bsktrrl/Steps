@@ -1,10 +1,16 @@
 using System.Collections;
-using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Utilities;
 
 public class GlueplantStandManager : Singleton<GlueplantStandManager>
 {
     [SerializeField] CutscenesTriggerPoints cutsceneOnCompletion = CutscenesTriggerPoints.None;
+    [Header("Metalworks Level 1")]
+    [Tooltip("Wait for the player to dismiss the demo thank-you message after filling the last stand.")]
+    [SerializeField] bool showDemoCompletionMessage = true;
+    [SerializeField] Canvas demoCompletionPopup;
 
     internal bool TryPlaceGlueplant(int standNumber)
     {
@@ -59,12 +65,52 @@ public class GlueplantStandManager : Singleton<GlueplantStandManager>
 
         yield return new WaitForSeconds(waitTime);
 
+        if (showDemoCompletionMessage && MapManager.Instance.levelName == LevelNames.Metalworks_Lv1)
+            yield return ShowDemoMessage();
+
         MapManager.Instance.FadeInBlackScreen();
 
         yield return new WaitForSeconds(1f);
 
         PlayerManager.Instance.FinishLevelExit();
     }
+
+    private IEnumerator ShowDemoMessage()
+    {
+        Canvas popup = Instantiate(demoCompletionPopup);
+        var panel = popup.GetComponentInChildren<CanvasGroup>();
+        var label = popup.GetComponentInChildren<TextMeshProUGUI>();
+        bool norwegian = DataManager.Instance.settingData_StoreList.currentLanguage == Languages.Norwegian;
+        label.text = norwegian
+            ? "Takk for at du har spilt demoen av Steps\n<size=60%>Trykk på en knapp for å fortsette</size>"
+            : "Thank you for playing the demo of Steps\n<size=60%>Press a button to continue</size>";
+
+        try
+        {
+            yield return FadePanel(panel, 0f, 1f, 0.35f);
+            bool dismissed = false;
+            using (InputSystem.onAnyButtonPress.CallOnce(_ => dismissed = true))
+            {
+                while (!dismissed) yield return null;
+            }
+            yield return FadePanel(panel, 1f, 0f, 0.75f);
+        }
+        finally
+        {
+            if (popup) Destroy(popup.gameObject);
+        }
+    }
+
+    private static IEnumerator FadePanel(CanvasGroup panel, float from, float to, float duration)
+    {
+        for (float elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
+        {
+            panel.alpha = Mathf.SmoothStep(from, to, elapsed / duration);
+            yield return null;
+        }
+        panel.alpha = to;
+    }
+
     void PlayPickupSound()
     {
         AudioSource audioSource = GetComponent<AudioSource>();

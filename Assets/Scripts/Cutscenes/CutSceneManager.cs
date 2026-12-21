@@ -37,6 +37,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private Interactable_NPC speaker;
     private Movement player;
     private readonly List<GameObject> runtimeEntities = new();
+    private readonly HashSet<AbilityStand> entryStands = new();
     private StepsDisplay stepsDisplay;
     private Player_AbilityButtonDisplay abilityDisplay;
     private RectTransform dialogueRoot;
@@ -46,6 +47,14 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private readonly HashSet<CutScenes> failed = new();
     private readonly List<IEnumerator> tracks = new();
     private List<Func<bool>> functionCompletionChecks;
+    private readonly List<Func<bool>> shotChecks = new();
+    private bool allowCameraCut;
+
+    internal void WaitForShot(Func<bool> complete)
+    {
+        if (allowCameraCut && IsInvokingFunctionCall) shotChecks.Add(complete);
+        else WaitForFunctionCompletion(complete);
+    }
     internal bool IsInvokingFunctionCall => functionCompletionChecks != null;
 
     private void Awake() => RegisterSceneInstance();
@@ -209,6 +218,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         abilityDisplay = root.GetComponentInChildren<Player_AbilityButtonDisplay>(true);
         if (stepsDisplay) stepsDisplay.SetCutsceneHidden(true);
         if (abilityDisplay) abilityDisplay.SetCutsceneHidden(true);
+        if (entryMap) PrepareEntryStands();
         if (speaker)
         {
             dialogueRoot = DialogueManager.Instance.dialogueCanvas.GetComponent<RectTransform>();
@@ -278,10 +288,15 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         {
             float start = Time.time;
             var camera = segment.cutSceneCameraMovement;
+            allowCameraCut = camera != null && camera.advanceWhenCameraLast;
+            IEnumerator cameraTrack = null;
             // Resolve before starting concurrent dialogue, even for delayed camera moves.
             if (camera != null && !StudioShot.OrbitFor(segment) &&
                 (HasCamera(camera) || camera.waitTime_Camera > 0f || camera.endDelay > 0f))
-                tracks.Add(CameraTrack(camera, camera.EndForRow(dialogueEndRow), start));
+            {
+                cameraTrack = CameraTrack(camera, camera.EndForRow(dialogueEndRow), start);
+                tracks.Add(cameraTrack);
+            }
             dialogueEndRow = 0;
             var actors = new HashSet<GameObject>();
             foreach (var move in segment.characterMovementList)
@@ -300,7 +315,35 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
                 segment.sound.waitForCompletion))
                 tracks.Add(PlaySound(segment.sound, start));
             foreach (var call in segment.functionCall_List) tracks.Add(InvokeAt(call, start, dialogueTrack));
-            while (AdvanceTracks(tracks)) yield return null;
+            // Studio shots layer on top of the base pose. Their light, animation and
+            // other cues remain ordinary function waits, even on a shortened shot.
+            float? cutAt = null;
+            while (true)
+            {
+                AdvanceTracks(tracks);
+                shotChecks.RemoveAll(done => done());
+                if (tracks.Count == 0 && shotChecks.Count == 0) break;
+                if (allowCameraCut && (tracks.Count == 0 ||
+                    (tracks.Count == 1 && tracks[0] == cameraTrack)))
+                {
+                    cutAt ??= Time.time + CutSceneCameraMovement.CutDelay;
+                    if (Time.time >= cutAt.Value)
+                    {
+                        tracks.Clear();
+                        shotChecks.Clear();
+                        var shot = StudioShot.Find(segment);
+                        if (shot) shot.ClearFade();
+                        break;
+                    }
+                }
+                yield return null;
+            }
+            allowCameraCut = false;
+            if (cutAt.HasValue)
+            {
+                while (Time.time < cutAt.Value) yield return null;
+                continue;
+            }
 
             float nextSegmentAt = Time.time + segment.waitTimeAfter;
             while (Time.time < nextSegmentAt) yield return null;
@@ -346,6 +389,32 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         cameraBlockHider = null;
     }
 
+    // Recovery has already saved the reward. Keep its visual reveal on the authored cue.
+    private void PrepareEntryStands()
+    {
+        foreach (var segment in current.cutsceneSegmentList)
+        foreach (var call in segment.functionCall_List)
+        {
+            var evt = call.functionToActivate;
+            if (evt == null) continue;
+            for (int i = 0; i < evt.GetPersistentEventCount(); i++)
+            {
+                if (evt.GetPersistentTarget(i) is AbilityStand stand && stand &&
+                    evt.GetPersistentMethodName(i) == nameof(AbilityStand.RevealAbility) &&
+                    evt.GetPersistentListenerState(i) != UnityEventCallState.Off && entryStands.Add(stand))
+                    stand.PrepareEntryReveal();
+            }
+        }
+    }
+
+    internal void RecordStandReveal(IEnumerable<Abilities> abilities)
+    {
+        var data = DataManager.ExistingInstance;
+        if (!data || !abilityDisplay || entryStands.Count == 0) return;
+        foreach (var ability in abilities)
+            if (data.recoveredAbilities.Remove(ability)) abilityDisplay.MarkNewReward(ability);
+    }
+
     private void RestoreInterface()
     {
         if (dialogueOffset)
@@ -360,6 +429,9 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             dialogueOffset = null;
         }
         dialogueRoot = null;
+        foreach (var stand in entryStands)
+            if (stand) stand.SetAbilityVisibility();
+        entryStands.Clear();
         if (stepsDisplay) stepsDisplay.SetCutsceneHidden(false);
         if (abilityDisplay) abilityDisplay.SetCutsceneHidden(false);
         stepsDisplay = null;
@@ -369,6 +441,8 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private void Release()
     {
         running = false;
+        allowCameraCut = false;
+        shotChecks.Clear();
         tracks.Clear();
         runtimeEntities.Clear();
         if (overlay) Destroy(overlay.gameObject);
@@ -821,6 +895,9 @@ public class CutSceneCameraMovement
     public float waitTime_Camera;
     [Min(0f), Tooltip("Hold the final camera pose before the camera track completes. Other segment tracks keep running.")]
     public float endDelay;
+    public const float CutDelay = 0.5f;
+    [Tooltip("Once only the camera remains, advance after 0.5 seconds and skip the remaining camera and segment waits.")]
+    public bool advanceWhenCameraLast;
     [Tooltip("Accelerate smoothly from rest.")] public bool smoothStart;
     [Tooltip("Slow smoothly to a stop at the destination.")] public bool smoothEnd;
     public bool startCameraPosRotFromLast;

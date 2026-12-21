@@ -40,6 +40,7 @@ public class AbilityUIAnimator : MonoBehaviour
     private RectTransform _rt;
     private Image _overlay;
     private Coroutine _co;
+    internal bool IsAnimating => _co != null;
 
     public bool isActive;
 

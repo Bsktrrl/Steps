@@ -195,10 +195,26 @@ namespace Steps.EditorTools
                     if (evt.GetPersistentEventCount()==1 && evt.GetPersistentTarget(0) is StudioShot &&
                         evt.GetPersistentMethodName(0)==nameof(StudioShot.Play)) continue;
                     float at = Mathf.Max(0f,call.waitTime_Script)+(call.waitForDialogue?b.speechEnd:0);
-                    b.Add(Track.Functions,at,PlanFunctionEffect(b,j,at),
+                    float duration = PlanFunctionEffect(b,j,at);
+                    for (int k = 0; k < evt.GetPersistentEventCount(); k++)
+                        if (evt.GetPersistentTarget(k) is AbilityStand &&
+                            evt.GetPersistentMethodName(k) == nameof(AbilityStand.RevealAbility) &&
+                            evt.GetPersistentListenerState(k) != UnityEngine.Events.UnityEventCallState.Off)
+                            duration = Mathf.Max(duration, AbilityStand.RevealDuration);
+                    b.Add(Track.Functions,at,duration,
                         $"functionCall_List.Array.data[{j}].waitTime_Script");
                 }
-                b.length=Mathf.Max(.033f,b.length+s.waitTimeAfter);
+                float otherEnd = b.bars.Where(bar => bar.track != Track.Camera)
+                    .Select(bar => bar.at + bar.duration).DefaultIfEmpty(0f).Max();
+                if (c.advanceWhenCameraLast && b.length > otherEnd)
+                {
+                    b.length = otherEnd + CutSceneCameraMovement.CutDelay;
+                    int index = b.bars.FindIndex(bar => bar.track == Track.Camera);
+                    var bar = b.bars[index];
+                    b.bars[index] = (bar.track, Mathf.Min(bar.at, b.length),
+                        Mathf.Clamp(b.length - bar.at, 0, bar.duration), bar.path);
+                }
+                else b.length=Mathf.Max(.033f,b.length+s.waitTimeAfter);
                 beats.Add(b);
                 prior=SampleBeat(b,b.length,out fov,out _);
             }

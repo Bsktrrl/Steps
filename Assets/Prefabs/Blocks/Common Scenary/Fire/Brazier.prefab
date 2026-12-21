@@ -75,5 +75,33 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6136217043742303505, guid: 95cc38297a8d635408d6116c860aac95, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4023435940301440922}
   m_SourcePrefab: {fileID: 100100000, guid: 95cc38297a8d635408d6116c860aac95, type: 3}
+--- !u!1 &6752451038451456799 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6136217043742303505, guid: 95cc38297a8d635408d6116c860aac95, type: 3}
+  m_PrefabInstance: {fileID: 620861859580935694}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4023435940301440922
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6752451038451456799}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1381b4b32eae704b976b004b026fd6d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  flameIsOut: 0
+  flame: {fileID: 8095860935760653988}
+  ignitionSound: {fileID: 8300000, guid: bfe35b18e73edb74c8aa8043b697791a, type: 3}
+--- !u!1 &8095860935760653988 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8703197702710710442, guid: 95cc38297a8d635408d6116c860aac95, type: 3}
+  m_PrefabInstance: {fileID: 620861859580935694}
+  m_PrefabAsset: {fileID: 0}

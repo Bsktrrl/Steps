@@ -139,6 +139,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 90e0cac619ba582408c183c7809892fc, type: 3}
       insertIndex: -1
       addedObject: {fileID: 9182965838325951772}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 90e0cac619ba582408c183c7809892fc, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 385456345103105618}
   m_SourcePrefab: {fileID: 100100000, guid: 90e0cac619ba582408c183c7809892fc, type: 3}
 --- !u!4 &8099362043385520679 stripped
 Transform:
@@ -258,3 +261,18 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &385456345103105618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8875863076771395741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1381b4b32eae704b976b004b026fd6d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  flameIsOut: 0
+  flame: {fileID: 0}
+  ignitionSound: {fileID: 8300000, guid: bfe35b18e73edb74c8aa8043b697791a, type: 3}

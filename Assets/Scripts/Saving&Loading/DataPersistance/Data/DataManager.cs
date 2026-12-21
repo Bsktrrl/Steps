@@ -83,9 +83,14 @@ public class DataManager : Singleton<DataManager>, IDataPersistance
     //--------------------
 
 
+    internal readonly HashSet<Abilities> recoveredAbilities = new();
+
     public void LoadData(GameData gameData)
     {
         GetSavedDataFromFile(gameData);
+        playerStats_Store ??= new Stats();
+        ActivatePermanentAbilities.Recover(mapInfo_StoreList?.map_SaveInfo_List,
+            playerStats_Store.abilitiesGot_Permanent ??= new AbilitiesGot(), recoveredAbilities);
         var textData = FindAnyObjectByType<TextData>();
         bool hasSceneText = textData && textData.gameObject.scene == gameObject.scene && textData.HasSource;
         localizationFromAsset = hasSceneText || localizationSource;
@@ -106,6 +111,8 @@ public class DataManager : Singleton<DataManager>, IDataPersistance
         print("------------------------------");
 
         dataHasLoaded_Check = true;
+        if (recoveredAbilities.Count > 0 && DataPersistanceManager.instance)
+            DataPersistanceManager.instance.SaveGame();
         Action_dataHasLoaded?.Invoke();
     }
 
@@ -256,6 +263,7 @@ public class DataManager : Singleton<DataManager>, IDataPersistance
 
     internal void ApplyNewGameData(GameData newData)
     {
+        recoveredAbilities.Clear();
         GetSavedDataFromFile(newData);
         PlayerStats playerStats = FindAnyObjectByType<PlayerStats>();
         if (playerStats)
@@ -266,6 +274,7 @@ public class DataManager : Singleton<DataManager>, IDataPersistance
 [Serializable]
 public class OneTimeRunData
 {
+    public List<string> litTorches = new List<string>();
     public List<CutscenesTriggerPoints> completedCutscenes = new List<CutscenesTriggerPoints>();
 
     //English Start Language

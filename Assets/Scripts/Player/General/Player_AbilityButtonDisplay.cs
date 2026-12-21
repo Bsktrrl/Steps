@@ -70,6 +70,11 @@ public class Player_AbilityButtonDisplay : MonoBehaviour
     }
     private void OnDisable()
     {
+        if (rewardReveal != null)
+        {
+            StopCoroutine(rewardReveal);
+            rewardReveal = null;
+        }
         MapManager.Action_EndIntroSequence -= UpdateDisplay;
         SettingsManager.Action_SetNewStepDisplay -= ApplyStepsDisplaySetting;
 
@@ -160,6 +165,7 @@ public class Player_AbilityButtonDisplay : MonoBehaviour
 
     public void UpdateDisplay()
     {
+        if (rewardReveal != null) return;
         if (abilityParent)
         {
             ApplyStepsDisplaySetting();
@@ -181,6 +187,60 @@ public class Player_AbilityButtonDisplay : MonoBehaviour
     {
         cutsceneHidden = hidden;
         ApplyStepsDisplaySetting();
+        var owned = PlayerStats.ExistingInstance?.stats?.abilitiesGot_Permanent;
+        if (hidden)
+        {
+            CancelRewardReveal();
+            beforeCutscene = owned?.Copy();
+            newRewards.Clear();
+            return;
+        }
+
+        if (beforeCutscene == null || owned == null || !abilityParent || !isActiveAndEnabled) return;
+        foreach (Abilities ability in System.Enum.GetValues(typeof(Abilities)))
+            if (owned.HasAbility(ability) && !beforeCutscene.HasAbility(ability))
+                newRewards.Add(ability);
+        beforeCutscene = null;
+        if (newRewards.Count == 0 || abilityVisibility.alpha == 0f) return;
+
+        HideDisplay();
+        swimHighlighted = freeSwimHighlighted = false;
+        rewardReveal = StartCoroutine(RevealRewards());
+    }
+
+    private AbilitiesGot beforeCutscene;
+    private readonly HashSet<Abilities> newRewards = new();
+    private Coroutine rewardReveal;
+
+    internal void MarkNewReward(Abilities ability) => newRewards.Add(ability);
+
+    private void CancelRewardReveal()
+    {
+        if (rewardReveal == null) return;
+        StopCoroutine(rewardReveal);
+        rewardReveal = null;
+        if (abilityParent && abilityParent.activeInHierarchy)
+        {
+            foreach (var icon in abilityParent.GetComponentsInChildren<AbilityUIAnimator>(true))
+                icon.isActive = false;
+            Ability_Appearances_Setup();
+        }
+    }
+
+    private IEnumerator RevealRewards()
+    {
+        // RestoreInterface runs under black. Wait for the return fade before animating.
+        yield return null;
+        while (CutSceneManager.Playing) yield return null;
+        abilityParent.SetActive(true);
+        var icons = abilityParent.GetComponentsInChildren<AbilityUIAnimator>(true);
+        foreach (var icon in icons) icon.isActive = false;
+        Ability_Appearances_Setup(newRewards);
+        while (System.Array.Exists(icons, icon => icon && icon.isActiveAndEnabled && icon.IsAnimating))
+            yield return null;
+        yield return new WaitForSeconds(0.35f);
+        rewardReveal = null;
+        UpdateDisplay();
     }
 
     private void ApplyStepsDisplaySetting()
@@ -199,22 +259,27 @@ public class Player_AbilityButtonDisplay : MonoBehaviour
     {
         yield return new WaitForSeconds(waitTime);
 
-        Ability_Appearances_Setup();
+        if (rewardReveal == null) Ability_Appearances_Setup();
     }
-    void Ability_Appearances_Setup()
+    void Ability_Appearances_Setup(HashSet<Abilities> deferred = null)
     {
+        var stats = PlayerStats.Instance.stats;
+        void Show(GameObject icon, Abilities ability)
+        {
+            if (deferred != null && deferred.Contains(ability)) return;
+            Ability_Appearance(icon, stats.abilitiesGot_Temporary.HasAbility(ability),
+                stats.abilitiesGot_Permanent.HasAbility(ability));
+        }
 
-        Ability_Appearance(abilitySprite_Swim, PlayerStats.Instance.stats.abilitiesGot_Temporary.Snorkel, PlayerStats.Instance.stats.abilitiesGot_Permanent.Snorkel);
-        Ability_Appearance(abilitySprite_SwiftSwim, PlayerStats.Instance.stats.abilitiesGot_Temporary.OxygenTank, PlayerStats.Instance.stats.abilitiesGot_Permanent.OxygenTank);
-        Ability_Appearance(abilitySprite_FreeSwim, PlayerStats.Instance.stats.abilitiesGot_Temporary.Flippers, PlayerStats.Instance.stats.abilitiesGot_Permanent.Flippers);
-
-        Ability_Appearance(abilitySprite_Ascend, PlayerStats.Instance.stats.abilitiesGot_Temporary.DrillHelmet, PlayerStats.Instance.stats.abilitiesGot_Permanent.DrillHelmet);
-        Ability_Appearance(abilitySprite_Descend, PlayerStats.Instance.stats.abilitiesGot_Temporary.DrillBoots, PlayerStats.Instance.stats.abilitiesGot_Permanent.DrillBoots);
-
-        Ability_Appearance(abilitySprite_Dash, PlayerStats.Instance.stats.abilitiesGot_Temporary.HandDrill, PlayerStats.Instance.stats.abilitiesGot_Permanent.HandDrill);
-        Ability_Appearance(abilitySprite_Jump, PlayerStats.Instance.stats.abilitiesGot_Temporary.SpringShoes, PlayerStats.Instance.stats.abilitiesGot_Permanent.SpringShoes);
-        Ability_Appearance(abilitySprite_CeilingGrab, PlayerStats.Instance.stats.abilitiesGot_Temporary.ClimingGloves, PlayerStats.Instance.stats.abilitiesGot_Permanent.ClimingGloves);
-        Ability_Appearance(abilitySprite_GrapplingHook, PlayerStats.Instance.stats.abilitiesGot_Temporary.GrapplingHook, PlayerStats.Instance.stats.abilitiesGot_Permanent.GrapplingHook);
+        Show(abilitySprite_Swim, Abilities.Snorkel);
+        Show(abilitySprite_SwiftSwim, Abilities.OxygenTank);
+        Show(abilitySprite_FreeSwim, Abilities.Flippers);
+        Show(abilitySprite_Ascend, Abilities.DrillHelmet);
+        Show(abilitySprite_Descend, Abilities.DrillBoots);
+        Show(abilitySprite_Dash, Abilities.HandDrill);
+        Show(abilitySprite_Jump, Abilities.SpringShoes);
+        Show(abilitySprite_CeilingGrab, Abilities.ClimingGloves);
+        Show(abilitySprite_GrapplingHook, Abilities.GrapplingHook);
         CheckIfStandingInWater();
     }
 
