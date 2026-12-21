@@ -23792,15 +23792,12 @@ MonoBehaviour:
         shadowDistance: 0
         shadowCascades: 0
         lightDistance: 0
-        lightFade: 0
         graphics:
           initialized: 0
+          usesCurrentAATicks: 0
           scale: 0
           aa: 0
           shadows: 0
-          post: 0
-          particles: 0
-          textures: 0
         cascadeTickPlusOne: 0
       volume_Master: 0
       volume_3DEnviroment: 0
@@ -23925,6 +23922,7 @@ MonoBehaviour:
         hat_Region6_Version: 0
     tutorial_Finished_Save: 0
     oneTimeRunData_Save:
+      litTorches: []
       completedCutscenes: 
       startLanguage_English: 0
       startVolum_Values: 0
@@ -43117,7 +43115,7 @@ MonoBehaviour:
   hitEffect_Walk_Object: {fileID: 5316661970355858118}
   hitEffect_Dash_Object: {fileID: 6192293234343353427}
   hitEffect_Respawn_Object: {fileID: 3392420978604184853}
-  hitEffect_Fire_Object: {fileID: 0}
+  hitEffect_Fire_Object: {fileID: 2807386271657241968}
   hitEffect_Pickup_Object: {fileID: 7270070263176369105}
   hitEffect_Teleport_Object: {fileID: 2752823397928757042}
   hitEffect_Splash_Water_Object: {fileID: 4949942471365123538}
@@ -53610,15 +53608,12 @@ MonoBehaviour:
         shadowDistance: 0
         shadowCascades: 0
         lightDistance: 0
-        lightFade: 0
         graphics:
           initialized: 0
+          usesCurrentAATicks: 0
           scale: 0
           aa: 0
           shadows: 0
-          post: 0
-          particles: 0
-          textures: 0
         cascadeTickPlusOne: 0
       volume_Master: 0
       volume_3DEnviroment: 0
@@ -53743,6 +53738,7 @@ MonoBehaviour:
         hat_Region6_Version: 0
     tutorial_Finished_Save: 0
     oneTimeRunData_Save:
+      litTorches: []
       completedCutscenes: 
       startLanguage_English: 0
       startVolum_Values: 0
@@ -55634,6 +55630,7 @@ MonoBehaviour:
       levelStepsSamples: 0
   dataHasLoaded_Check: 0
   oneTimeRunData_Store:
+    litTorches: []
     completedCutscenes: 00000000
     startLanguage_English: 0
     startVolum_Values: 0
@@ -55696,15 +55693,12 @@ MonoBehaviour:
       shadowDistance: 0
       shadowCascades: 0
       lightDistance: 0
-      lightFade: 0
       graphics:
         initialized: 0
+        usesCurrentAATicks: 0
         scale: 0
         aa: 0
         shadows: 0
-        post: 0
-        particles: 0
-        textures: 0
       cascadeTickPlusOne: 0
     volume_Master: 0
     volume_3DEnviroment: 0
@@ -62898,6 +62892,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5f2ab35ef22d0ca4c81033117f8eb317, type: 3}
+--- !u!1 &2807386271657241968 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3359027586378681327, guid: 5f2ab35ef22d0ca4c81033117f8eb317, type: 3}
+  m_PrefabInstance: {fileID: 605874038604490399}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &8399800999874920279 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 9005626657769593288, guid: 5f2ab35ef22d0ca4c81033117f8eb317, type: 3}

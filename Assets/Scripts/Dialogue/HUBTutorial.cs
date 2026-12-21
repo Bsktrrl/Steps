@@ -92,6 +92,7 @@ public class HUBTutorial : Singleton<HUBTutorial>
         TypewriterEffect.Action_Typewriting_Finished += ShowArrow;
 
         PlayerSpawnScript.Action_PlayerHasSpawned += SetupTutorial_Movement;
+        CutSceneManager.CutsceneCompleted += TryStartMovementTutorialAfterCutscene;
         MapManager.Action_EndIntroSequence += TryStartMovementTutorial;
         //Movement.Action_RespawnPlayerLate += SetupTutorial_Respawn;
         DataManager.Action_dataHasLoaded += UnPauseGame;
@@ -108,6 +109,7 @@ public class HUBTutorial : Singleton<HUBTutorial>
         TypewriterEffect.Action_Typewriting_Finished -= ShowArrow;
 
         PlayerSpawnScript.Action_PlayerHasSpawned -= SetupTutorial_Movement;
+        CutSceneManager.CutsceneCompleted -= TryStartMovementTutorialAfterCutscene;
         MapManager.Action_EndIntroSequence -= TryStartMovementTutorial;
         //Movement.Action_RespawnPlayerLate -= SetupTutorial_Respawn;
         DataManager.Action_dataHasLoaded -= UnPauseGame;
@@ -145,7 +147,12 @@ public class HUBTutorial : Singleton<HUBTutorial>
         // On a returning save, the first spawn animation has already completed.
         // Do not re-read this flag during a later save-loaded notification.
         if (!tutorialSaveStatesReady && DataManager.Instance.oneTimeRunData_Store.tutorial_PlayerSpawned)
+        {
             initialPlayerSpawnCompleted = true;
+            // Resume the handoff if the game closed after the spawn animation.
+            playerSpawned = states.Any(state => state != null &&
+                state.tutorialParts == TutorialParts.Start && !state.isGoneThrough);
+        }
 
         tutorialSaveStatesReady = true;
         if (addedStates && DataPersistanceManager.instance != null)
@@ -329,9 +336,11 @@ public class HUBTutorial : Singleton<HUBTutorial>
         TryStartMovementTutorial();
     }
 
+    private void TryStartMovementTutorialAfterCutscene(CutscenesTriggerPoints _) => TryStartMovementTutorial();
+
     void TryStartMovementTutorial()
     {
-        if (!playerSpawned || !tutorialSaveStatesReady || !tutorialDatabaseBuilt ||
+        if (CutSceneManager.Playing || !playerSpawned || !tutorialSaveStatesReady || !tutorialDatabaseBuilt ||
             tutorialStartupQueued || tutorialSequenceActive)
             return;
 

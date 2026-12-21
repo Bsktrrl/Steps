@@ -44,11 +44,6 @@ public class PlayerSpawnScript : Singleton<PlayerSpawnScript>
     }
     void Update()
     {
-        //if (Input.GetKeyDown(KeyCode.Alpha3))
-        //{
-        //    StartCoroutine(Spawn());
-        //}
-
         if (spawning)
         {
             playerBody.transform.localScale = Vector3.Lerp(playerBody.transform.localScale, oversize0, Time.deltaTime * spawnSpeed0);
@@ -81,32 +76,34 @@ public class PlayerSpawnScript : Singleton<PlayerSpawnScript>
 
     private void OnEnable()
     {
-        LoadingIcon.Action_BlackScreenIsGone += SpawnPlayer_Animation;
+        LoadingIcon.Action_BlackScreenIsGone += RestorePlayerAfterLoading;
     }
     private void OnDisable()
     {
-        LoadingIcon.Action_BlackScreenIsGone -= SpawnPlayer_Animation;
+        LoadingIcon.Action_BlackScreenIsGone -= RestorePlayerAfterLoading;
     }
 
 
     //--------------------
 
 
-    void SpawnPlayer_Animation()
+    void RestorePlayerAfterLoading()
     {
-        if (ShouldPlayFirstHubSpawn())
-        {
-            Movement.Instance.ResetDarkenBlocks_External();
-            StartCoroutine(Spawn());
-        }
-        else
-        {
-            if (playerBody)
-                playerBody.SetActive(true);
+        if (ShouldPlayFirstHubSpawn()) return;
 
-            Movement.Instance.SetDarkenBlocks();
-        }
+        if (playerBody) playerBody.SetActive(true);
+        Movement.Instance.SetDarkenBlocks();
     }
+
+    internal bool TryStartFirstHubSpawn()
+    {
+        if (playerIsSpawning || !isActiveAndEnabled || !ShouldPlayFirstHubSpawn()) return false;
+
+        Movement.Instance.ResetDarkenBlocks_External();
+        StartCoroutine(Spawn());
+        return true;
+    }
+
     bool ShouldPlayFirstHubSpawn()
     {
         MapManager map = FindAnyObjectByType<MapManager>();
@@ -158,14 +155,15 @@ public class PlayerSpawnScript : Singleton<PlayerSpawnScript>
         spawnCorrection3 = false;
         playerBody.transform.localScale = Vector3.one;
 
-        playerIsSpawning = false;
-        //Movement.Instance.SetDarkenBlocks();
-
         yield return new WaitForSeconds(1f);
+
+        var sound = MapManager.SpawnedPlayer.GetComponentInChildren<PLayerIntroSpawn_SoundManager>();
+        while (sound && sound.IsPlaying) yield return null;
 
         DataManager.Instance.oneTimeRunData_Store.tutorial_PlayerSpawned = true;
         DataPersistanceManager.instance.SaveGame();
 
+        playerIsSpawning = false;
         Action_PlayerHasSpawned?.Invoke();
     }
 }

@@ -4031,17 +4031,6 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 7569002106724044432, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
   m_PrefabInstance: {fileID: 276213991}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &276213994 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1216312224889572074, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
-  m_PrefabInstance: {fileID: 276213991}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1285930008}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6fd996c64c094664b93928c21e8eb00d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &300757509
 GameObject:
   m_ObjectHideFlags: 0
@@ -4426,17 +4415,6 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &316011517 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1216312224889572074, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
-  m_PrefabInstance: {fileID: 316011514}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1691652632}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6fd996c64c094664b93928c21e8eb00d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1 &318349594
@@ -5862,17 +5840,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &420988075 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1216312224889572074, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
-  m_PrefabInstance: {fileID: 420988072}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6fd996c64c094664b93928c21e8eb00d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &422883900
 GameObject:
   m_ObjectHideFlags: 0
@@ -6513,17 +6480,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &426286488 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1216312224889572074, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
-  m_PrefabInstance: {fileID: 426286485}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1946501398}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6fd996c64c094664b93928c21e8eb00d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &432684997
 GameObject:
   m_ObjectHideFlags: 0
@@ -7133,6 +7089,7 @@ MonoBehaviour:
         mapNameDisplay_japanese: 
         mapNameDisplay_korean: 
       isCompleted: 0
+      firstEntryCutsceneCompleted: 0
       essenceList: []
       skinList: []
       maxStepList: []
@@ -11959,17 +11916,6 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &906535816 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1216312224889572074, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
-  m_PrefabInstance: {fileID: 906535813}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 534582208}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6fd996c64c094664b93928c21e8eb00d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1001 &908419750
@@ -16807,15 +16753,12 @@ MonoBehaviour:
         shadowDistance: 0
         shadowCascades: 0
         lightDistance: 0
-        lightFade: 0
         graphics:
           initialized: 0
+          usesCurrentAATicks: 0
           scale: 0
           aa: 0
           shadows: 0
-          post: 0
-          particles: 0
-          textures: 0
         cascadeTickPlusOne: 0
       volume_Master: 0
       volume_3DEnviroment: 0
@@ -16940,6 +16883,7 @@ MonoBehaviour:
         hat_Region6_Version: 0
     tutorial_Finished_Save: 0
     oneTimeRunData_Save:
+      litTorches: []
       completedCutscenes: 
       startLanguage_English: 0
       startVolum_Values: 0
@@ -23856,15 +23800,12 @@ MonoBehaviour:
         shadowDistance: 0
         shadowCascades: 0
         lightDistance: 0
-        lightFade: 0
         graphics:
           initialized: 0
+          usesCurrentAATicks: 0
           scale: 0
           aa: 0
           shadows: 0
-          post: 0
-          particles: 0
-          textures: 0
         cascadeTickPlusOne: 0
       volume_Master: 0
       volume_3DEnviroment: 0
@@ -23989,6 +23930,7 @@ MonoBehaviour:
         hat_Region6_Version: 0
     tutorial_Finished_Save: 0
     oneTimeRunData_Save:
+      litTorches: []
       completedCutscenes: 
       startLanguage_English: 0
       startVolum_Values: 0
@@ -25880,6 +25822,7 @@ MonoBehaviour:
       levelStepsSamples: 0
   dataHasLoaded_Check: 0
   oneTimeRunData_Store:
+    litTorches: []
     completedCutscenes: 
     startLanguage_English: 0
     startVolum_Values: 0
@@ -25942,15 +25885,12 @@ MonoBehaviour:
       shadowDistance: 0
       shadowCascades: 0
       lightDistance: 0
-      lightFade: 0
       graphics:
         initialized: 0
+        usesCurrentAATicks: 0
         scale: 0
         aa: 0
         shadows: 0
-        post: 0
-        particles: 0
-        textures: 0
       cascadeTickPlusOne: 0
     volume_Master: 0
     volume_3DEnviroment: 0
@@ -33073,12 +33013,16 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: levelsToBeFinished.Array.size
-      value: 1
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: levelsToBeFinished.Array.data[0]
       value: 
       objectReference: {fileID: 1105929442}
+    - target: {fileID: -5280400533892772224, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
+      propertyPath: levelsToBeFinished.Array.data[1]
+      value: 
+      objectReference: {fileID: 1691652632}
     - target: {fileID: 1304836402374187856, guid: c1ddde1789eef7b4287b49e5882e72ff, type: 3}
       propertyPath: newMenuState
       value: 17
@@ -34770,17 +34714,6 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &2144671350 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1216312224889572074, guid: 3769f803802e29c499e2acd6b0088569, type: 3}
-  m_PrefabInstance: {fileID: 2144671347}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1204945137}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6fd996c64c094664b93928c21e8eb00d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1 &2144892443

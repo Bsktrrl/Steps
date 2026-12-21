@@ -141,8 +141,8 @@ public class TourchLighting : MonoBehaviour
         // Match the player's ignition overshoot and settle.
         for (float t = 0f; t < 0.5f; t += Time.deltaTime)
         {
-            SetScale(t < 0.3f ? Mathf.SmoothStep(0f, 1.25f, t / 0.3f)
-                : Mathf.SmoothStep(1.25f, 1f, (t - 0.3f) / 0.2f));
+            SetScale(t < 0.3f ? Mathf.SmoothStep(0f, 1.1f, t / 0.3f)
+                : Mathf.SmoothStep(1.1f, 1f, (t - 0.3f) / 0.2f));
             yield return null;
         }
         SetScale(1f);

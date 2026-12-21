@@ -356,16 +356,23 @@ public class CameraController : Singleton<CameraController>
         AdjustFacingDirection();
     }
 
-    internal void FacePlayerAfterCutscene(Vector3 playerForward)
+    internal void FacePlayerAfterCutscene(Vector3 playerForward, MovementDirection headingOverride)
     {
-        if (!cameraAnchor || playerForward == Vector3.zero) return;
+        if (!cameraAnchor || (headingOverride == MovementDirection.None && playerForward == Vector3.zero)) return;
 
         // The gameplay camera orbits on four headings. Look back toward the
         // player from the side their body is facing.
         Vector3 heading = -playerForward;
-        cameraRotationState = Mathf.Abs(heading.x) > Mathf.Abs(heading.z)
-            ? (heading.x > 0f ? CameraRotationState.Left : CameraRotationState.Right)
-            : (heading.z > 0f ? CameraRotationState.Forward : CameraRotationState.Backward);
+        cameraRotationState = headingOverride switch
+        {
+            MovementDirection.Forward => CameraRotationState.Forward,
+            MovementDirection.Backward => CameraRotationState.Backward,
+            MovementDirection.Left => CameraRotationState.Right,
+            MovementDirection.Right => CameraRotationState.Left,
+            _ => Mathf.Abs(heading.x) > Mathf.Abs(heading.z)
+                ? (heading.x > 0f ? CameraRotationState.Left : CameraRotationState.Right)
+                : (heading.z > 0f ? CameraRotationState.Forward : CameraRotationState.Backward)
+        };
 
         snappedRotationState = cameraRotationState;
         activeSegmentStartState = cameraRotationState;

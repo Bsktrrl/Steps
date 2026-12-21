@@ -37,6 +37,8 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private Interactable_NPC speaker;
     private Movement player;
     private readonly List<GameObject> runtimeEntities = new();
+    private readonly Dictionary<GameObject, (bool wasActive, bool keepActive)> openingActors = new();
+    private readonly HashSet<GameObject> enabledActorParents = new();
     private readonly HashSet<AbilityStand> entryStands = new();
     private StepsDisplay stepsDisplay;
     private Player_AbilityButtonDisplay abilityDisplay;
@@ -294,7 +296,13 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             var actor = Actor(spawn.moveableEntity);
             ApplySpawnPose(actor, spawn);
             if (actor == player.gameObject) movedPlayer = true;
+            else
+            {
+                bool wasActive = openingActors.TryGetValue(actor, out var previous) ? previous.wasActive : actor.activeSelf;
+                openingActors[actor] = (wasActive, spawn.keepActiveAfterCutscene);
+            }
         }
+        foreach (var actor in openingActors.Keys) ActivateOpeningActor(actor);
         foreach (var actor in runtimeEntities)
             if (actor && !actor.activeSelf) actor.SetActive(true);
         if (openingOrbit)
@@ -377,11 +385,16 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         }
 
         foreach (var frame in Fade(0, 1)) yield return frame;
+        RestoreOpeningActorVisibility(completed: true);
         top.enabled = bottom.enabled = false;
         RestoreAudio();
         var controller = CameraController.ExistingInstance;
         if (cameraOwned && controller && player)
-            controller.FacePlayerAfterCutscene(player.CutsceneForward);
+        {
+            var finalCamera = current.cutsceneSegmentList.Last().cutSceneCameraMovement;
+            controller.FacePlayerAfterCutscene(player.CutsceneForward,
+                finalCamera?.gameplayCameraHeading ?? MovementDirection.None);
+        }
         RestoreCamera();
         RestoreInterface();
         yield return null;
@@ -468,6 +481,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private void Release()
     {
         running = false;
+        RestoreOpeningActorVisibility(completed: false);
         allowCameraCut = false;
         shotChecks.Clear();
         tracks.Clear();
@@ -671,6 +685,36 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         if (direction == Vector3.zero) return;
         if (actor == player.gameObject) player.FaceCutsceneDirection(direction);
         else actor.transform.rotation = Quaternion.LookRotation(direction);
+    }
+
+    private void ActivateOpeningActor(GameObject actor)
+    {
+        actor.SetActive(true);
+        for (var parent = actor.transform.parent; parent && !actor.activeInHierarchy; parent = parent.parent)
+        {
+            if (parent.gameObject.activeSelf) continue;
+            enabledActorParents.Add(parent.gameObject);
+            parent.gameObject.SetActive(true);
+        }
+    }
+
+    private void RestoreOpeningActorVisibility(bool completed)
+    {
+        foreach (var pair in openingActors)
+        {
+            if (!pair.Key) continue;
+            if (completed && pair.Value.keepActive) ActivateOpeningActor(pair.Key);
+            else pair.Key.SetActive(!completed && pair.Value.wasActive);
+        }
+        foreach (var parent in enabledActorParents)
+        {
+            if (!parent) continue;
+            bool needed = completed && openingActors.Any(pair =>
+                pair.Key && pair.Value.keepActive && pair.Key.transform.IsChildOf(parent.transform));
+            if (!needed) parent.SetActive(false);
+        }
+        openingActors.Clear();
+        enabledActorParents.Clear();
     }
 
     internal static Vector3 WorldDirection(MovementDirection facing) => facing switch
@@ -918,6 +962,8 @@ public class CutsceneSound
 [Serializable]
 public class CutSceneCameraMovement
 {
+    [Tooltip("World direction for the gameplay camera when this is the final segment. None faces the player.")]
+    public MovementDirection gameplayCameraHeading;
     [Tooltip("Hold this segment's starting camera pose before movement begins.")]
     public float waitTime_Camera;
     [Min(0f), Tooltip("Hold the final camera pose before the camera track completes. Other segment tracks keep running.")]
@@ -990,6 +1036,8 @@ public class CutsceneEntitySpawn
     public Vector3 spawnLocation;
     [Tooltip("World facing. None keeps the actor's current facing.")]
     public MovementDirection spawnRotation;
+    [Tooltip("Keep this actor active after the cutscene. Applies to scene actors only.")]
+    public bool keepActiveAfterCutscene;
 }
 
 [Serializable]

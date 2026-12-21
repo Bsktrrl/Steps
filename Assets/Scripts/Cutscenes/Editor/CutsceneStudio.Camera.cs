@@ -99,6 +99,12 @@ namespace Steps.EditorTools
                         Note("Speed 0 holds the opening pose. Use blocks per second for travel or degrees per second for a pure rotation.");
                 }
             }
+            if (segmentIndex == Segments.arraySize - 1)
+            using (new VerticalScope(card))
+            {
+                Section("Return to gameplay");
+                Field(cam, "gameplayCameraHeading", "Camera heading");
+            }
             if (!orbit)
             using (new VerticalScope(card))
             {

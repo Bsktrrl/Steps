@@ -4,6 +4,7 @@ public class PLayerIntroSpawn_SoundManager : MonoBehaviour
 {
     [SerializeField] AudioSource player_IntroSpawn_Start;
 
+    internal bool IsPlaying => player_IntroSpawn_Start && player_IntroSpawn_Start.isPlaying;
 
     //--------------------
 

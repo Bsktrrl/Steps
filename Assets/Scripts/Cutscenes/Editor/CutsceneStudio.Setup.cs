@@ -250,6 +250,7 @@ namespace Steps.EditorTools
                     Field(spawn,"spawnRotation","World facing");
                     var point = spawn.FindPropertyRelative("spawnLocation");
                     int slot = spawn.FindPropertyRelative("moveableEntity").intValue;
+                    if (slot > 0) Field(spawn, "keepActiveAfterCutscene", "Keep active after cutscene");
                     var actor = slot > 0 && slot <= cast.arraySize ? cast.GetArrayElementAtIndex(slot-1).objectReferenceValue as GameObject : null;
                     using (new HorizontalScope())
                     {
