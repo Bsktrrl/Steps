@@ -10,6 +10,10 @@ Open **Tools → Steps → Cutscene Studio** in Edit Mode. **Library** searches 
 4. Open **Timeline & live preview**. Click empty space to seek. Click a bar to open its editor or drag the bar to change its delay. Overlapping paths, stage cues and function calls have separate lanes.
 5. Use **Review** to find missing references, suspect overrides and document problems. Save the scene. Check the trigger in Play Mode before shipping.
 
+## Reorder cutscenes in a level
+
+When the level has at least two cutscenes, click **Reorder** beside **+ New** in the sidebar. Drag a row by its handle or use **Top**, **Up**, **Down** and **Bottom**. Click **Done** and save the scene. Each cutscene keeps its trigger, cast, segments and notes. Trigger keys still determine which cutscene plays. If two cutscenes share a key, the first match wins.
+
 ## Test one cutscene in Play Mode
 
 Open one saved level, choose the cutscene and press **Test this cutscene in Play Mode** in the sidebar. A camera and a valid trigger key are required. If Unity has a different Play Mode start scene override, clear it first. The test uses the normal MapInfo startup and starts your selection during the opening black screen, even if another sequence usually plays first.

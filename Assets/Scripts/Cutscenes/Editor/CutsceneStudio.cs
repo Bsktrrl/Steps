@@ -12,7 +12,7 @@ namespace Steps.EditorTools
 {
     public sealed partial class CutsceneStudio : EditorWindow
     {
-        enum Page { Setup, Cast, Segment, Review, Timeline, Storyboard, Conversations, History, Library }
+        enum Page { Setup, Cast, Segment, Review, Timeline, Storyboard, Conversations, History, Library, Order }
         enum Track { Overview, Camera, Movement, Dialogue, Sound, Functions }
 
         [SerializeField] CutSceneManager manager;
@@ -265,6 +265,7 @@ namespace Steps.EditorTools
                     using (new VerticalScope(ExpandWidth(true)))
                     {
                         if(page==Page.Segment) SegmentHeader();
+                        bool overOrder = page==Page.Order && ScrollDuringDrag(orderViewport,ref details,true);
                         details = EditorGUILayout.BeginScrollView(details);
                         using (new VerticalScope(EditorStyles.inspectorDefaultMargins))
                         {
@@ -272,6 +273,7 @@ namespace Steps.EditorTools
                             switch (page)
                             {
                                 case Page.Setup: DrawSetup(); break;
+                                case Page.Order: DrawCutsceneOrder(overOrder); break;
                                 case Page.Cast: DrawCast(); break;
                                 case Page.Segment: DrawSegment(); break;
                                 case Page.Review: DrawReview(); break;
@@ -283,6 +285,8 @@ namespace Steps.EditorTools
                             Space(25);
                         }
                         EditorGUILayout.EndScrollView();
+                        if(page==Page.Order && Event.current.type==EventType.Repaint)
+                            orderViewport=GUILayoutUtility.GetLastRect();
                         if(page==Page.Segment && segmentIndex<beats.Count) PinnedTimeline();
                     }
                     if(InlineMonitor && segmentIndex<beats.Count) DrawInspector();
@@ -302,6 +306,11 @@ namespace Steps.EditorTools
                 {
                     Label("  CUTSCENE", caption);
                     FlexibleSpace();
+                    if (Scenes.arraySize > 1 && Button("Reorder", EditorStyles.miniButton, Width(64)))
+                    {
+                        Navigate(Page.Order);
+                        GUIUtility.ExitGUI();
+                    }
                     if (Button("+ New", EditorStyles.miniButton, Width(60)))
                     {
                         sceneIndex = manager.cutScenesList.Count;
@@ -359,13 +368,7 @@ namespace Steps.EditorTools
                 DrawFilters();
                 int moveFrom = -1, moveTo = -1;
                 var input = Event.current;
-                bool overList = segmentListViewport.Contains(input.mousePosition);
-                if (overList && input.type == EventType.DragUpdated && CurrentSegmentDrag != null)
-                {
-                    const float edge = 22f;
-                    if (input.mousePosition.y < segmentListViewport.yMin + edge) sidebar.y = Mathf.Max(0f,sidebar.y-12f);
-                    else if (input.mousePosition.y > segmentListViewport.yMax - edge) sidebar.y += 12f;
-                }
+                bool overList = ScrollDuringDrag(segmentListViewport,ref sidebar,false);
                 sidebar = EditorGUILayout.BeginScrollView(sidebar, false, false);
                 var list = SceneData.cutsceneSegmentList;
                 int shown=0;
@@ -394,7 +397,7 @@ namespace Steps.EditorTools
                     var grip = new Rect(r.xMax-25,r.y+2,24,r.height-4);
                     var click = new Rect(r.x,r.y,r.width-grip.width,r.height);
                     GUI.Label(grip, new GUIContent("☰","Drag to reorder segment"), EditorStyles.centeredGreyMiniLabel);
-                    if(!Filtering) HandleSegmentDrag(i, r, grip, overList, ref moveFrom, ref moveTo);
+                    if(!Filtering) HandleOrderDrag(i, r, grip, false, overList, ref moveFrom, ref moveTo);
                     EditorGUIUtility.AddCursorRect(click, MouseCursor.Link);
                     if (GUI.Button(click, GUIContent.none, GUIStyle.none))
                     {
@@ -411,37 +414,50 @@ namespace Steps.EditorTools
             }
         }
 
-        sealed class SegmentDrag
+        sealed class OrderDrag
         {
             public CutsceneStudio studio;
             public CutSceneManager manager;
             public int scene, index;
         }
 
-        const string SegmentDragKey = "Steps.CutsceneStudio.Segment";
-        Rect segmentListViewport;
+        const string OrderDragKey = "Steps.CutsceneStudio.Order";
+        Rect segmentListViewport, orderViewport;
 
-        SegmentDrag CurrentSegmentDrag =>
-            DragAndDrop.GetGenericData(SegmentDragKey) is SegmentDrag drag &&
-            drag.studio == this && drag.manager == manager && drag.scene == sceneIndex ? drag : null;
+        // A negative scene index identifies the manager's cutscene list, never a segment list.
+        OrderDrag CurrentDrag(bool whole) =>
+            DragAndDrop.GetGenericData(OrderDragKey) is OrderDrag drag &&
+            drag.studio == this && drag.manager == manager && drag.scene == (whole ? -1 : sceneIndex) ? drag : null;
 
-        void HandleSegmentDrag(int index, Rect row, Rect grip, bool overList, ref int moveFrom, ref int moveTo)
+        bool ScrollDuringDrag(Rect viewport, ref Vector2 scroll, bool whole)
+        {
+            var input=Event.current;
+            if(!viewport.Contains(input.mousePosition)) return false;
+            if(input.type==EventType.DragUpdated && CurrentDrag(whole)!=null)
+            {
+                if(input.mousePosition.y<viewport.yMin+22) scroll.y=Mathf.Max(0,scroll.y-12);
+                else if(input.mousePosition.y>viewport.yMax-22) scroll.y+=12;
+            }
+            return true;
+        }
+
+        void HandleOrderDrag(int index, Rect row, Rect grip, bool whole, bool overList, ref int moveFrom, ref int moveTo)
         {
             int control = GUIUtility.GetControlID(FocusType.Passive);
             var input = Event.current;
             EditorGUIUtility.AddCursorRect(grip, MouseCursor.Pan);
             switch (input.GetTypeForControl(control))
             {
-                case EventType.MouseDown when input.button == 0 && grip.Contains(input.mousePosition):
+                case EventType.MouseDown when overList && input.button == 0 && grip.Contains(input.mousePosition):
                     GUIUtility.hotControl = control;
                     input.Use();
                     break;
                 case EventType.MouseDrag when GUIUtility.hotControl == control:
                     GUIUtility.hotControl = 0;
                     DragAndDrop.PrepareStartDrag();
-                    DragAndDrop.SetGenericData(SegmentDragKey, new SegmentDrag
-                        { studio = this, manager = manager, scene = sceneIndex, index = index });
-                    DragAndDrop.StartDrag("Move cutscene segment");
+                    DragAndDrop.SetGenericData(OrderDragKey, new OrderDrag
+                        { studio = this, manager = manager, scene = whole ? -1 : sceneIndex, index = index });
+                    DragAndDrop.StartDrag(whole ? "Move cutscene" : "Move cutscene segment");
                     input.Use();
                     break;
                 case EventType.MouseUp when GUIUtility.hotControl == control:
@@ -450,8 +466,8 @@ namespace Steps.EditorTools
                     break;
             }
 
-            var drag = CurrentSegmentDrag;
-            if (!overList || drag == null || drag.index >= Segments.arraySize || !row.Contains(input.mousePosition))
+            var drag = CurrentDrag(whole);
+            if (!overList || drag == null || drag.index >= (whole ? Scenes : Segments).arraySize || !row.Contains(input.mousePosition))
                 return;
 
             bool after = input.mousePosition.y >= row.center.y;
@@ -469,7 +485,7 @@ namespace Steps.EditorTools
                 moveFrom = drag.index;
                 moveTo = insertion > moveFrom ? insertion - 1 : insertion;
                 DragAndDrop.AcceptDrag();
-                DragAndDrop.SetGenericData(SegmentDragKey, null);
+                DragAndDrop.SetGenericData(OrderDragKey, null);
                 input.Use();
             }
         }

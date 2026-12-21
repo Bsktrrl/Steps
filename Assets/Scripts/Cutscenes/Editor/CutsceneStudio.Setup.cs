@@ -73,9 +73,9 @@ namespace Steps.EditorTools
             using (new HorizontalScope())
             {
                 using (new EditorGUI.DisabledScope(sceneIndex == 0))
-                    if (Button("Up", Width(40))) MoveCutscene(sceneIndex-1);
+                    if (Button("Up", Width(40))) MoveCutscene(sceneIndex,sceneIndex-1);
                 using (new EditorGUI.DisabledScope(sceneIndex+1 >= Scenes.arraySize))
-                    if (Button("Down", Width(52))) MoveCutscene(sceneIndex+1);
+                    if (Button("Down", Width(52))) MoveCutscene(sceneIndex,sceneIndex+1);
                 FlexibleSpace();
                 if (Button("Duplicate cutscene", Width(140)))
                 {
@@ -98,11 +98,71 @@ namespace Steps.EditorTools
             }
         }
 
-        void MoveCutscene(int to)
+        void DrawCutsceneOrder(bool overList)
         {
-            ShiftNotes(true,sceneIndex,to);
-            Scenes.MoveArrayElement(sceneIndex, to);
-            sceneIndex = to;
+            using (new HorizontalScope())
+            {
+                Heading("Cutscene order");
+                FlexibleSpace();
+                if (Button("Done", Width(74))) { Navigate(Page.Setup); GUIUtility.ExitGUI(); }
+            }
+            Label("Drag a handle to reorder. Click a cutscene name to open its setup.", EditorStyles.wordWrappedMiniLabel);
+            int from = -1, to = -1;
+            int last = Scenes.arraySize - 1;
+            for (int i = 0; i <= last; i++)
+            {
+                var item = manager.cutScenesList[i];
+                var row = EditorGUILayout.GetControlRect(false, 50);
+                EditorGUI.DrawRect(row, i == sceneIndex ? Alpha(Hue(Track.Overview), .17f) : Panel);
+                var grip = new Rect(row.x, row.y, 32, row.height);
+                GUI.Label(grip, new GUIContent("☰", "Drag to reorder cutscene"), Centered(true));
+                HandleOrderDrag(i, row, grip, true, overList, ref from, ref to);
+
+                var title = ObjectNames.NicifyVariableName(item.TriggerPoint_ToStartCutscene.ToString());
+                var sheet = item.cutsceneDocument_ToUseInCutscene;
+                var info = $"{item.cutsceneSegmentList.Count} segments    ·    {(sheet ? sheet.name : "No dialogue CSV")}";
+                var open = new Rect(grip.xMax, row.y, row.width-247, row.height);
+                GUI.Label(new Rect(open.x, row.y+5, open.width, 20), new GUIContent($"{i:00}    {title}", title), strong);
+                GUI.Label(new Rect(open.x, row.y+25, open.width, 19), new GUIContent(info, info), muted);
+                EditorGUIUtility.AddCursorRect(open, MouseCursor.Link);
+                if (GUI.Button(open, GUIContent.none, GUIStyle.none))
+                {
+                    if (sceneIndex != i)
+                    {
+                        ResetProjectView();
+                        sceneIndex = i;
+                        segmentIndex = 0;
+                        sidebar = Vector2.zero;
+                    }
+                    Navigate(Page.Setup);
+                    GUIUtility.ExitGUI();
+                }
+
+                float y = row.y + 14;
+                using (new EditorGUI.DisabledScope(i == 0))
+                {
+                    if (GUI.Button(new Rect(row.xMax-208,y,45,22),"Top",EditorStyles.miniButtonLeft)) MoveCutscene(i,0);
+                    if (GUI.Button(new Rect(row.xMax-163,y,39,22),"Up",EditorStyles.miniButtonMid)) MoveCutscene(i,i-1);
+                }
+                using (new EditorGUI.DisabledScope(i == last))
+                {
+                    if (GUI.Button(new Rect(row.xMax-124,y,53,22),"Down",EditorStyles.miniButtonMid)) MoveCutscene(i,i+1);
+                    if (GUI.Button(new Rect(row.xMax-71,y,63,22),"Bottom",EditorStyles.miniButtonRight)) MoveCutscene(i,last);
+                }
+            }
+            if (from >= 0) MoveCutscene(from,to);
+        }
+
+        void MoveCutscene(int from, int to)
+        {
+            if (from == to || from < 0 || to < 0 || from >= Scenes.arraySize || to >= Scenes.arraySize) return;
+            if (!Scenes.MoveArrayElement(from, to)) return;
+            ShiftNotes(true,from,to);
+            // Keep editing the same cutscene, even when a different row moves past it.
+            if (sceneIndex == from) sceneIndex = to;
+            else if (from < sceneIndex && sceneIndex <= to) sceneIndex--;
+            else if (to <= sceneIndex && sceneIndex < from) sceneIndex++;
+            Undo.SetCurrentGroupName("Reorder cutscenes");
             FinishEdit();
         }
 
