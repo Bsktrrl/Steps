@@ -59,12 +59,16 @@ public class StepellierCutsceneShell : MonoBehaviour
 
     private void OnCutsceneCompleted(CutscenesTriggerPoints trigger)
     {
-        if (trigger == Showcase)
+        var manager = CutSceneManager.ExistingInstance;
+        if (trigger == Showcase && (!manager || !manager.HasOpeningPose(trigger, gameObject)))
             RefreshVisibility();
     }
 
     private void RefreshVisibility()
     {
+        var manager = CutSceneManager.ExistingInstance;
+        if (manager && manager.ControlsOpeningActor(gameObject)) return;
+
         var persistence = DataPersistanceManager.instance;
         var save = persistence ? persistence.gameData : null;
         if (save != null)

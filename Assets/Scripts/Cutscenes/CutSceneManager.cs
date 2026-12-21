@@ -39,6 +39,22 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private readonly List<GameObject> runtimeEntities = new();
     private readonly Dictionary<GameObject, (bool wasActive, bool keepActive)> openingActors = new();
     private readonly HashSet<GameObject> enabledActorParents = new();
+
+    internal bool ControlsOpeningActor(GameObject actor) => running && openingActors.ContainsKey(actor);
+
+    internal bool HasOpeningPose(CutscenesTriggerPoints key, GameObject actor)
+    {
+        var scene = FindScene(key);
+        if (scene == null) return false;
+        foreach (var pose in scene.entitySpawnList)
+        {
+            int slot = pose.moveableEntity - 1;
+            if (slot >= 0 && slot < scene.moveableEntitiesInCutScene.Count &&
+                scene.moveableEntitiesInCutScene[slot] == actor)
+                return true;
+        }
+        return false;
+    }
     private readonly HashSet<AbilityStand> entryStands = new();
     private StepsDisplay stepsDisplay;
     private Player_AbilityButtonDisplay abilityDisplay;

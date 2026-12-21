@@ -292,6 +292,7 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
         }
 
         bool playIntro = levelName != LevelNames.HUB &&
+            !GlueplantStandStats.IsMetalworks(levelName) &&
             DataManager.Instance.settingData_StoreList?.currentSkipIntro == SkipIntro.No;
         introSequence = playIntro && introCamera && introCamera.TryStartTravel(SpawnedPlayer);
         if (introSequence)
