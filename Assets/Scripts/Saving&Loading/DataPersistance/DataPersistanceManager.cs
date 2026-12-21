@@ -53,12 +53,23 @@ public class DataPersistanceManager : Singleton<DataPersistanceManager>
         instance = this;
     }
 
+#if UNITY_EDITOR
+    // Latched per manager so shutdown saves stay isolated even while leaving Play Mode.
+    private bool studioTest;
+    private string studioSnapshot;
+#endif
     private void Start()
     {
+#if UNITY_EDITOR
+        studioTest=CutSceneManager.StudioTesting;
+#endif
         this.dataHandler = new FileDataHandler(Application.persistentDataPath, fileName);
         dataManager = FindAnyObjectByType<DataManager>();
         map = MapManager.Instance;
         feedbackCollection = PlayerDataManager.ExistingInstance;
+#if UNITY_EDITOR
+        if(studioTest) feedbackCollection=null;
+#endif
         if (feedbackCollection && feedbackCollection.gameObject.scene != gameObject.scene)
             feedbackCollection = null;
         this.dataPersistanceObjects = FindAllDataPersistenceObjects();
@@ -150,7 +161,17 @@ public class DataPersistanceManager : Singleton<DataPersistanceManager>
     private void LoadGame()
     {
         savingEnabled = false;
-        SaveLoadResult result = dataHandler.Load(out GameData loadedData);
+        GameData loadedData;
+        SaveLoadResult result;
+#if UNITY_EDITOR
+        if(studioTest)
+        {
+            loadedData=studioSnapshot==null?null:JsonUtility.FromJson<GameData>(studioSnapshot);
+            result=loadedData==null?SaveLoadResult.Missing:SaveLoadResult.Loaded;
+        }
+        else
+#endif
+            result=dataHandler.Load(out loadedData);
         // Once a read fails, a missing file on retry may mean the storage is still unavailable.
         if (result == SaveLoadResult.Failed || (loadFailed && result == SaveLoadResult.Missing))
         {
@@ -173,6 +194,15 @@ public class DataPersistanceManager : Singleton<DataPersistanceManager>
             DataManager data = DataManager.Instance;
             gameData = data.CreateNewGameData(hasStartedNewGame: false);
             gameData.settingData_SaveList.video = VideoSettings.Preset(VideoSettings.Quality.High);
+#if UNITY_EDITOR
+            if(studioTest && !CutSceneManager.StudioSpawnTest)
+            {
+                var once=gameData.oneTimeRunData_Save;
+                once.tutorial_PlayerSpawned=true;
+                once.tutorialSegmenets.RemoveAll(x=>x!=null && x.tutorialParts==TutorialParts.Start);
+                once.tutorialSegmenets.Add(new TutorialDataParts{tutorialParts=TutorialParts.Start,isGoneThrough=true});
+            }
+#endif
             data.ApplyNewGameData(gameData);
             Player_Statistics_Manager.Active?.ResetForNewGame(data);
         }
@@ -286,6 +316,9 @@ public class DataPersistanceManager : Singleton<DataPersistanceManager>
 
     private bool WriteSave(GameData data)
     {
+#if UNITY_EDITOR
+        if(studioTest) {studioSnapshot=JsonUtility.ToJson(data);return true;}
+#endif
         if (!dataHandler.Save(data, replaceExisting: canReplaceSave))
             return false;
 

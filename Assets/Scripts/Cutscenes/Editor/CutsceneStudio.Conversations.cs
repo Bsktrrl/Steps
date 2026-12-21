@@ -112,7 +112,7 @@ namespace Steps.EditorTools
                         if(Button($"Append {add.Count} dialogue segments",Height(27)))
                             Change("Generate dialogue",()=>{
                                 foreach(int row in add)
-                                    SceneData.cutsceneSegmentList.Add(new CutSceneSegment{cutsceneDialogue=new CutsceneDialogue{
+                                    SceneData.cutsceneSegmentList.Add(new CutSceneSegment{studioId=Guid.NewGuid().ToString("N"),cutsceneDialogue=new CutsceneDialogue{
                                         speakerName=generatorSpeaker,actor=performer,dialogueSegmentNo=row}});
                             });
                 }

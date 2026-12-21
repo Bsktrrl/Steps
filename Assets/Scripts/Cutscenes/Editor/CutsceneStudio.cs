@@ -115,6 +115,7 @@ namespace Steps.EditorTools
         void OnHierarchyChanged()
         {
             triggers = null;
+            actionOptions=null;
             // Creating hidden preview transforms also posts a hierarchy event.
             // Rebuilding them here would stop playback and post another event.
             if (stage && manager && (page==Page.Timeline || DockPreview) &&
@@ -125,6 +126,7 @@ namespace Steps.EditorTools
 
         void OnInspectorUpdate()
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) {Repaint();return;}
             if (manager && data != null && !data.hasModifiedProperties && data.UpdateIfRequiredOrScript())
             {
                 if(page==Page.Timeline && !running && movingBar==0 && EditorUtility.GetDirtyCount(manager)!=plannedRevision)
@@ -168,6 +170,7 @@ namespace Steps.EditorTools
                 return;
             }
             data?.Dispose();
+            seenLines.Clear();
             ResetProjectView();
             triggers = null;
             trigger = null;
@@ -182,6 +185,8 @@ namespace Steps.EditorTools
         {
             if(next==Page.Timeline && page!=Page.Timeline && page!=Page.Storyboard && page!=Page.Segment)
                 cursor=0;
+            paintPath=-1;
+            inspectorScroll=Vector2.zero;
             page = next;
             track = tab;
             shotCursor=0;
@@ -195,7 +200,7 @@ namespace Steps.EditorTools
         {
             if (headingStyle != null && dark == EditorGUIUtility.isProSkin) return;
             dark = EditorGUIUtility.isProSkin;
-            headingStyle = new GUIStyle(EditorStyles.boldLabel) { fontSize = 17, alignment = TextAnchor.MiddleLeft };
+            headingStyle = new GUIStyle(EditorStyles.boldLabel) { fontSize = 17, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip };
             caption = new GUIStyle(EditorStyles.miniBoldLabel) { alignment = TextAnchor.MiddleLeft };
             strong = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip };
             muted = new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip };
@@ -209,18 +214,7 @@ namespace Steps.EditorTools
         void OnGUI()
         {
             InitStyles();
-            using (new HorizontalScope(EditorStyles.toolbar))
-            {
-                Label("  STEPS   /   CUTSCENE STUDIO", caption, Width(164));
-                var target = (CutSceneManager)EditorGUILayout.ObjectField(manager, typeof(CutSceneManager), true, MinWidth(140));
-                if (target != manager) { Bind(target); GUIUtility.ExitGUI(); }
-                if (Button("Find in level", EditorStyles.toolbarButton)) { FindManager(); GUIUtility.ExitGUI(); }
-                if (manager && Button("Locate", EditorStyles.toolbarButton)) EditorGUIUtility.PingObject(manager);
-                if (Button("Library", EditorStyles.toolbarButton)) { Navigate(Page.Library); GUIUtility.ExitGUI(); }
-                if (manager && Button(dock?"Close monitor":"Pop out monitor",EditorStyles.toolbarButton)) ToggleDock();
-                FlexibleSpace();
-                if (manager) Label(manager.gameObject.scene.name + (manager.gameObject.scene.isDirty ? "  *" : ""), EditorStyles.miniLabel);
-            }
+            WorkspaceBar();
             if (page == Page.Library && !EditorApplication.isPlayingOrWillChangePlaymode)
             {
                 DrawLibrary();
@@ -237,7 +231,7 @@ namespace Steps.EditorTools
             }
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                EditorGUILayout.HelpBox("Leave Play Mode to edit the level's cutscenes.", MessageType.Info);
+                DrawLiveStatus();
                 return;
             }
 
@@ -259,16 +253,18 @@ namespace Steps.EditorTools
             }
             if(dock && Event.current.type==EventType.Repaint) dock.Repaint();
             PrimeHistory();
+            WorkspaceKeys();
 
             float previousWidth = EditorGUIUtility.labelWidth;
             try
             {
-                EditorGUIUtility.labelWidth = Mathf.Clamp(position.width * .18f, 126, 175);
+                EditorGUIUtility.labelWidth = Mathf.Clamp((position.width-(InlineMonitor?350:0)) * .18f, 126, 175);
                 using (new HorizontalScope())
                 {
                     DrawSidebar();
                     using (new VerticalScope(ExpandWidth(true)))
                     {
+                        if(page==Page.Segment) SegmentHeader();
                         details = EditorGUILayout.BeginScrollView(details);
                         using (new VerticalScope(EditorStyles.inspectorDefaultMargins))
                         {
@@ -287,7 +283,9 @@ namespace Steps.EditorTools
                             Space(25);
                         }
                         EditorGUILayout.EndScrollView();
+                        if(page==Page.Segment && segmentIndex<beats.Count) PinnedTimeline();
                     }
+                    if(InlineMonitor && segmentIndex<beats.Count) DrawInspector();
                 }
                 if (data.hasModifiedProperties) BeforeChange();
                 if (data.ApplyModifiedProperties()) Refresh();
@@ -332,6 +330,7 @@ namespace Steps.EditorTools
                     GUIUtility.ExitGUI();
                 }
                 Space(7);
+                TestButton();
                 Nav("Setup & triggers", Page.Setup);
                 Nav("Cast & spawn", Page.Cast);
                 Space(5);
@@ -357,6 +356,7 @@ namespace Steps.EditorTools
                     FlexibleSpace();
                     if (Button("+ Add", EditorStyles.miniButton, Width(60))) AddSegment();
                 }
+                DrawFilters();
                 int moveFrom = -1, moveTo = -1;
                 var input = Event.current;
                 bool overList = segmentListViewport.Contains(input.mousePosition);
@@ -368,28 +368,33 @@ namespace Steps.EditorTools
                 }
                 sidebar = EditorGUILayout.BeginScrollView(sidebar, false, false);
                 var list = SceneData.cutsceneSegmentList;
+                int shown=0;
                 for (int i = 0; i < list.Count; i++)
                 {
                     var s = list[i];
-                    bool active = page == Page.Segment && i == segmentIndex;
-                    Rect r = EditorGUILayout.GetControlRect(false, 55);
+                    if(!Matches(i,s)) continue;
+                    shown++;
+                    bool active = page == Page.Timeline ? CurrentBeat?.index==i : page == Page.Segment && i == segmentIndex;
+                    Rect r = EditorGUILayout.GetControlRect(false, RowHeight-2);
                     Color accent = Hue(Track.Overview);
                     EditorGUI.DrawRect(r, active ? Alpha(accent,.17f) : new Color(0,0,0,.09f));
                     if (active) EditorGUI.DrawRect(new Rect(r.x,r.y,3,r.height), accent);
                     string label = SegmentName(s);
-                    GUI.Label(new Rect(r.x+10,r.y+3,r.width-39,20), new GUIContent($"{i:00}    {label}", label), strong);
-                    string text = Summary(s);
-                    GUI.Label(new Rect(r.x+10,r.y+22,r.width-16,18), new GUIContent(text,text), muted);
+                    GUI.Label(new Rect(r.x+10,r.y+3,r.width-47,20), new GUIContent($"{i:00}    {label}", label), strong);
+                    string text = Description(s);
+                    if(ChangedText(i)) text="CSV changed   ·   "+text;
+                    if(!compact) GUI.Label(new Rect(r.x+10,r.y+22,r.width-38,18), new GUIContent(text,text), muted);
+                    SegmentBadge(r,i);
                     for (int j = 1; j < Tracks.Length; j++)
                     {
                         var t = (Track)j;
-                        EditorGUI.DrawRect(new Rect(r.x+11+(j-1)*22,r.yMax-10,18,3),
+                        EditorGUI.DrawRect(new Rect(r.x+11+(j-1)*22,r.yMax-7,18,3),
                             Active(s,t) ? Hue(t) : new Color(.5f,.5f,.5f,.2f));
                     }
                     var grip = new Rect(r.xMax-25,r.y+2,24,r.height-4);
                     var click = new Rect(r.x,r.y,r.width-grip.width,r.height);
                     GUI.Label(grip, new GUIContent("☰","Drag to reorder segment"), EditorStyles.centeredGreyMiniLabel);
-                    HandleSegmentDrag(i, r, grip, overList, ref moveFrom, ref moveTo);
+                    if(!Filtering) HandleSegmentDrag(i, r, grip, overList, ref moveFrom, ref moveTo);
                     EditorGUIUtility.AddCursorRect(click, MouseCursor.Link);
                     if (GUI.Button(click, GUIContent.none, GUIStyle.none))
                     {
@@ -398,6 +403,8 @@ namespace Steps.EditorTools
                         GUIUtility.ExitGUI();
                     }
                 }
+                if(shown==0 && Filtering) Note("No matching segments. Clear filters with ×.");
+                else if(Filtering) Label("Clear filters to drag segments",muted);
                 EditorGUILayout.EndScrollView();
                 if (input.type == EventType.Repaint) segmentListViewport = GUILayoutUtility.GetLastRect();
                 if (moveFrom >= 0 && moveFrom != moveTo) MoveSegment(moveFrom, moveTo);
@@ -477,7 +484,13 @@ namespace Steps.EditorTools
 
         void Nav(string label, Page target)
         {
-            if (Toggle(page == target, label, EditorStyles.miniButton, Height(24)) && page != target)
+            var rect=GUILayoutUtility.GetRect(50,1000,26,26,ExpandWidth(true));
+            bool active=target==page;
+            EditorGUI.DrawRect(rect,active?Alpha(Hue(Track.Overview),.19f):Panel);
+            if(active) EditorGUI.DrawRect(new Rect(rect.x,rect.y,3,rect.height),Hue(Track.Overview));
+            GUI.Label(rect,label,Centered(true));
+            EditorGUIUtility.AddCursorRect(rect,MouseCursor.Link);
+            if (GUI.Button(rect,GUIContent.none,GUIStyle.none) && !active)
             {
                 Navigate(target);
                 GUIUtility.ExitGUI();
@@ -486,30 +499,20 @@ namespace Steps.EditorTools
 
         void DrawSegment()
         {
-            using (new HorizontalScope())
+            using(new HorizontalScope())
             {
-                Heading($"Segment {segmentIndex:00}");
+                Label("Sequence",caption,Width(75));
                 FlexibleSpace();
                 ListTools(Segments, segmentIndex, true);
             }
-            Field(SegmentField, "waitTimeAfter", "Wait after all (s)");
-            if(track==Track.Overview) DrawNotes();
-            Space(8);
-            using (new HorizontalScope())
+            using(new HorizontalScope())
             {
-                for (int i = 0; i < Tracks.Length; i++)
-                {
-                    var t = (Track)i;
-                    Rect r = EditorGUILayout.GetControlRect(false, 29, MinWidth(60));
-                    if (GUI.Toggle(r, track == t, Tracks[i], EditorStyles.miniButton) && track != t)
-                    {
-                        Navigate(Page.Segment, t);
-                        GUIUtility.ExitGUI();
-                    }
-                    EditorGUI.DrawRect(new Rect(r.x, r.yMax-3, r.width, 3), Alpha(Hue(t), t == track ? 1 : .28f));
-                }
+                Field(SegmentField,"minimumDuration","Minimum length (s)");
+                Field(SegmentField,"waitTimeAfter","Wait after all (s)");
             }
-            Space(7);
+            if(track==Track.Overview) DrawNotes();
+            else TrackShelf();
+            Space(6);
             switch (track)
             {
                 case Track.Overview: DrawOverview(); break;
@@ -523,10 +526,11 @@ namespace Steps.EditorTools
 
         void AddSegment()
         {
+            ResetFilters();
             segmentIndex = Segments.arraySize;
-            sidebar.y = segmentIndex * 58;
+            sidebar.y = segmentIndex * RowHeight;
             Navigate(Page.Segment);
-            Change("Add cutscene segment", () => SceneData.cutsceneSegmentList.Add(new CutSceneSegment()));
+            Change("Add cutscene segment", () => SceneData.cutsceneSegmentList.Add(NewSegment()));
         }
 
         // Create fresh list entries with the runtime defaults. Unity's resize copies the last entry.

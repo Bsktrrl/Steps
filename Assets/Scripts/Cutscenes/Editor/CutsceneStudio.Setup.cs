@@ -52,6 +52,7 @@ namespace Steps.EditorTools
                         }
                     }
                 }
+                ProductionSummary();
                 using (new VerticalScope(card)) DrawTriggerLinks();
             }
             using (new VerticalScope(card))
@@ -198,6 +199,7 @@ namespace Steps.EditorTools
         void DrawCast()
         {
             Heading("Cast & spawn");
+            CastOverview();
             var cast = SceneField.FindPropertyRelative("moveableEntitiesInCutScene");
             using (new VerticalScope(card))
             {
@@ -247,6 +249,8 @@ namespace Steps.EditorTools
                     }
                     ActorPicker(spawn);
                     Field(spawn,"spawnLocation","World position");
+                    if (spawn.FindPropertyRelative("spawnLocation").vector3Value == Vector3.zero)
+                        Field(spawn,"placeAtOrigin","Place at world origin");
                     Field(spawn,"spawnRotation","World facing");
                     var point = spawn.FindPropertyRelative("spawnLocation");
                     int slot = spawn.FindPropertyRelative("moveableEntity").intValue;
@@ -258,12 +262,16 @@ namespace Steps.EditorTools
                             if (Button("Use actor position")) point.vector3Value = actor.transform.position;
                         using (new EditorGUI.DisabledScope(!Selection.activeTransform))
                             if (Button("Use selection")) point.vector3Value = Selection.activeTransform.position;
-                        if (Button("Keep position")) point.vector3Value = Vector3.zero;
+                        if (Button("Keep position"))
+                        {
+                            point.vector3Value=Vector3.zero;
+                            spawn.FindPropertyRelative("placeAtOrigin").boolValue=false;
+                        }
                     }
                 }
             }
             if (Button("+ Opening pose", Height(25))) Change("Add spawn", () => SceneData.entitySpawnList.Add(new CutsceneEntitySpawn()));
-            Note("Position (0, 0, 0) keeps the current location. Facing None preserves rotation.");
+            Note("Position (0, 0, 0) keeps the current location unless Place at world origin is checked. Facing None preserves rotation.");
         }
 
         void ChangeCastSlot(int slot, int to)

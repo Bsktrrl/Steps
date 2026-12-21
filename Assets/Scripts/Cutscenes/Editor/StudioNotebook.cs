@@ -8,16 +8,23 @@ namespace Steps.EditorTools
     [FilePath("ProjectSettings/StepsStudio.asset",FilePathAttribute.Location.ProjectFolder)]
     sealed class StudioNotebook : ScriptableSingleton<StudioNotebook>
     {
+        public enum Status { Draft, InReview, Approved, Revisit }
         [Serializable] public class Entry
         {
-            public string key,title,notes;
+            public string key,title,notes,id,dialogueStamp;
+            public int row;
             public int scene,segment;
+            public Status status;
+            public bool customPoster;
+            public float poster;
         }
         [Serializable] public class Preset
         {
             public string title;
             public Vector3 offset, rotation;
-            public float speed;
+            public float speed,travelSeconds;
+            public bool custom;
+            public AnimationCurve ease;
             public bool easeIn=true,easeOut=true;
             public Preset(string name,Vector3 delta,Vector3 angles,float rate)
             { title=name;offset=delta;rotation=angles;speed=rate; }

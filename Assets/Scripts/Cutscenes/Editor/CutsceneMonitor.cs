@@ -36,7 +36,7 @@ namespace Steps.EditorTools
     {
         CutsceneMonitor dock;
         float shotCursor;
-        bool DockPreview=>dock && page==Page.Segment && manager && segmentIndex>=0 && segmentIndex<beats.Count;
+        bool DockPreview=>(dock || InlineMonitor) && page==Page.Segment && manager && segmentIndex>=0 && segmentIndex<beats.Count;
         void ToggleDock()
         {
             if(dock) dock.Close();
@@ -84,8 +84,8 @@ namespace Steps.EditorTools
                 GUILayout.Label($"{(live?cursor-b.start:shotCursor*b.length):0.00} s",GUILayout.Width(64));
             }
             if(Event.current.type!=EventType.Repaint) return;
-            float width=Mathf.Min(size.x,(size.y-22)*16/9);
-            var area=new Rect((size.x-width)/2,(size.y+22-width*9/16)/2,width,width*9/16);
+            float width=Mathf.Min(size.x,(size.y-22)*Aspect);
+            var area=new Rect((size.x-width)/2,(size.y+22-width/Aspect)/2,width,width/Aspect);
             EditorGUI.DrawRect(new Rect(0,22,size.x,size.y-22),Color.black);
             float saved=cursor;
             bool previous=screen;

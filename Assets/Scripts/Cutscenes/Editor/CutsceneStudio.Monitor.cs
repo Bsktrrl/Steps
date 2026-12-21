@@ -114,6 +114,7 @@ namespace Steps.EditorTools
         static readonly Type AudioUtilType=typeof(AudioImporter).Assembly.GetType("UnityEditor.AudioUtil");
         void Sound(AudioClip clip=null,int offset=0)
         {
+            auditionEnd=0;
             if(!playingAudio && !clip) return;
             try
             {
@@ -136,7 +137,12 @@ namespace Steps.EditorTools
         void DisposeStage()
         {
             running=false;
+            choiceRow=-1;
             Sound();
+            StopTransitions();
+            DisposeLayouts();
+            if(outgoing) {outgoing.Release();DestroyImmediate(outgoing);}
+            if(incoming) {incoming.Release();DestroyImmediate(incoming);}
             if(monitor) monitor.targetTexture=null;
             if(frame) {frame.Release();DestroyImmediate(frame);}
             if(stage) DestroyImmediate(stage.gameObject);
@@ -155,26 +161,32 @@ namespace Steps.EditorTools
 
         void UpdateLive()
         {
+            if(auditionEnd>0 && EditorApplication.timeSinceStartup>=auditionEnd) Sound();
             if(!manager || EditorApplication.isPlayingOrWillChangePlaymode || (page!=Page.Timeline && !DockPreview))
             {
                 if(stage || running) DisposeStage();
                 return;
             }
-            if(!running) return;
+            if(!running || beats.Count==0) return;
             var now=EditorApplication.timeSinceStartup;
             if(now-lastTick<1.0/30) return;
             var dockBeat = DockPreview ? beats[segmentIndex] : null;
-            float limit = dockBeat?.End ?? Total;
-            cursor=Mathf.Min(limit,cursor+(float)(now-lastTick));
+            float elapsed=(float)(now-lastTick)*Rate;
+            if(TransitionTick(elapsed))return;
+            ExtendReading(cursor+elapsed);
+            float limit = dockBeat?.End ?? (loop ? OutTime : Total);
+            float next=Mathf.Min(limit,cursor+(float)(now-lastTick)*Rate);
+            if(!manual && PauseAtBranch(cursor,next)) { Repaint(); return; }
+            cursor=next;
             if (dockBeat != null) shotCursor = Mathf.InverseLerp(dockBeat.start,dockBeat.End,cursor);
             lastTick=now;
-            if(audible)
+            if(audible && Rate==1f)
             {
                 if(playingAudio && cursor>=stopAudioAt) Sound();
                 var active=sounds.Find(x=>cursor>=x.start && cursor<x.end);
                 if(active.clip && !playingAudio)
                 {
-                    Sound(active.clip,(int)((cursor-active.start)*active.clip.frequency));
+                    Sound(active.clip,(int)((cursor-active.start+active.offset)*active.clip.frequency));
                     stopAudioAt=active.end;
                 }
                 if(!active.clip && actors.Count>0 && actors[0].steps.Any(x=>x.end>x.at && x.end>previousTick && x.end<=cursor))
@@ -185,7 +197,12 @@ namespace Steps.EditorTools
                 }
             }
             previousTick=cursor;
-            if(cursor>=limit) PauseLive();
+            if(cursor>=limit)
+            {
+                PauseLive();
+                if(fullRun) {phase=Phase.Close;phaseTime=0;running=true;}
+                else if(loop && dockBeat==null) StartRehearsal(InTime);
+            }
             if (dock) dock.Repaint();
             Repaint();
             SceneView.RepaintAll();
@@ -194,6 +211,7 @@ namespace Steps.EditorTools
         void PauseLive(){running=false;Sound();}
         void StartRehearsal(float time)
         {
+            if(choiceRow>=0) {time=choiceTime+.001f;choiceRow=-1;}
             previousTick=cursor=time;
             lastTick=EditorApplication.timeSinceStartup;
             running=true;
@@ -201,23 +219,39 @@ namespace Steps.EditorTools
         void Seek(float time)
         {
             PauseLive();
+            choiceRow=-1;
+            StopTransitions();
             cursor=Mathf.Clamp(time,0,Total);
             Repaint();
             SceneView.RepaintAll();
         }
 
-        void RenderBeat(Beat beat,Rect rect,bool capture=false)
+        void RenderBeat(Beat beat,Rect rect,bool capture=false,bool returning=false)
         {
             if(!capture && Event.current.type!=EventType.Repaint) return;
             if(!stage) stage=Transient("Studio • rehearsal",null);
             float t=cursor-beat.start;
             var pose=SampleBeat(beat,t,out var fov,out var tint);
+            bool before=!capture && phase==Phase.Before;
+            returning|=!capture && phase==Phase.Return;
+            bool gameplay=before || returning;
+            if(gameplay){pose=GameplayPose(returning,out fov);tint=Color.clear;}
             var line=beat.lines.FindIndex(x=>x.until>t);
             var d=beat.segment.cutsceneDialogue;
-            bool speaking=t>=d.waitTime_Dialogue && line>=0;
+            bool speaking=!gameplay && (capture || phase==Phase.Sequence) && t>=beat.speechStart && line>=0;
             var hidden=new List<Renderer>();
             var changedLights=new List<(Light light,bool enabled)>();
-            var preview=SampleFunctionEffects(cursor);
+            var preview=SampleFunctionEffects(before || phase==Phase.Reveal?-1:cursor);
+            for(int slot=1;slot<=SceneData.moveableEntitiesInCutScene.Count;slot++)
+            {
+                var go=actors[slot].source;
+                if(!go)continue;
+                var spawn=SceneData.entitySpawnList.Find(s=>s.moveableEntity==slot);
+                if(before) preview.visibility[go]=go.activeInHierarchy;
+                else if(returning && spawn!=null) preview.visibility[go]=spawn.keepActiveAfterCutscene;
+                else if(spawn==null && go.transform.parent && !go.transform.parent.gameObject.activeInHierarchy &&
+                    !preview.visibility.ContainsKey(go)) preview.visibility[go]=false;
+            }
             try
             {
                 for(int i=0;i<actors.Count;i++)
@@ -227,7 +261,12 @@ namespace Steps.EditorTools
                     if(!doubles.TryGetValue(i,out var model))
                         doubles[i]=model=new Double(actor.source,stage,false);
                     bool talks=speaking && d.actor && d.actor.transform.IsChildOf(actor.source.transform);
-                    model.Place(actor,cursor,talks);
+                    model.Place(actor,before?-1:cursor,talks);
+                    if(before)
+                    {
+                        if(i==0)model.root.SetPositionAndRotation((overrideStart?standIn:playerStart)+actor.offset,HeadingRotation(startHeading));
+                        else model.root.SetPositionAndRotation(actor.source.transform.position,actor.source.transform.rotation);
+                    }
                     ApplyFunctionEffects(model,preview,true);
                     if(trail && actor.steps.Count>0)
                     {
@@ -248,14 +287,16 @@ namespace Steps.EditorTools
                     monitor.farClipPlane=500;
                     frame=new RenderTexture(768,432,24){hideFlags=HideFlags.HideAndDontSave};
                     monitor.targetTexture=frame;
-                    monitor.aspect=16f/9;
                 }
+                monitor.aspect=capture && rect.width==0?16f/9:Aspect;
                 monitor.transform.SetPositionAndRotation(pose.position,pose.rotation);
                 monitor.fieldOfView=Mathf.Clamp(fov,1,179);
                 monitor.Render();
                 if(capture) return;
                 GUI.DrawTexture(rect,frame,ScaleMode.StretchToFill,false);
-                if(speaking)
+                bool hasLayout=!gameplay && (speaking || dialogueGuides) &&
+                    DialogueOverlay(rect,beat,speaking?beat.lines[line].row:-1,language,0,speaking);
+                if(speaking && !hasLayout)
                 {
                     var label=new Rect(rect.x+12,rect.yMax-rect.height*.34f,rect.width-24,rect.height*.23f);
                     EditorGUI.DrawRect(label,new Color(0,0,0,.78f));
@@ -263,9 +304,20 @@ namespace Steps.EditorTools
                     GUI.Label(label,$"{d.speakerName}   •   {Line(beat.lines[line].row)}",style);
                 }
                 if(tint.a>0) EditorGUI.DrawRect(rect,tint);
-                float h=rect.height*manager.letterboxHeight;
+                float h=gameplay?0:rect.height*manager.letterboxHeight;
                 EditorGUI.DrawRect(new Rect(rect.x,rect.y,rect.width,h),Color.black);
                 EditorGUI.DrawRect(new Rect(rect.x,rect.yMax-h,rect.width,h),Color.black);
+                Guides(new Rect(rect.x,rect.y+h,rect.width,rect.height-2*h));
+                if(letterboxGuides && !gameplay)
+                {
+                    EditorGUI.DrawRect(new Rect(rect.x,rect.y+h,rect.width,1),Color.yellow);
+                    EditorGUI.DrawRect(new Rect(rect.x,rect.yMax-h,rect.width,1),Color.yellow);
+                }
+                if(phase!=Phase.Sequence)
+                {
+                    float u=Mathf.SmoothStep(0,1,phaseTime/Mathf.Max(.001f,manager.fadeSeconds));
+                    EditorGUI.DrawRect(rect,Alpha(Color.black,phase==Phase.Before || phase==Phase.Close?u:1-u));
+                }
             }
             finally
             {
@@ -293,6 +345,7 @@ namespace Steps.EditorTools
                 Heading("Rehearsal");
                 FlexibleSpace();
                 EditorGUI.BeginChangeCheck();
+                if(rows.Count>0 && !manual) pauseChoices=Toggle(pauseChoices,"Pause at choices",EditorStyles.miniButton,Width(120));
                 screen=Toggle(screen,"Monitor",EditorStyles.miniButtonLeft,Width(80));
                 trail=Toggle(trail,"Ghosts",EditorStyles.miniButtonMid,Width(70));
                 audible=Toggle(audible,"Audio",EditorStyles.miniButtonRight,Width(64));
@@ -301,104 +354,52 @@ namespace Steps.EditorTools
             using(new HorizontalScope(card))
             {
                 if(Button("|<",Width(35))) Seek(0);
-                if(Button(running?"Pause":"Play",Width(60)))
-                {
-                    if(running) PauseLive();
-                    else StartRehearsal(cursor>=Total ? 0f : cursor);
-                }
+                if(Button(running?"Pause":"Play",Width(60))) TogglePlayback();
                 EditorGUI.BeginChangeCheck();
                 float time=HorizontalSlider(cursor,0,Total);
                 if(EditorGUI.EndChangeCheck()) Seek(time);
                 Label($"{cursor:0.00}  /  ~{Total:0.00} s",strong,Width(134));
             }
+            if(rows.Count>0)
+            using(new HorizontalScope())
+            {
+                bool nextManual=Toggle(manual,"Manual advance",EditorStyles.miniButton,Width(125));
+                int selected=EditorGUILayout.Popup(language,languages);
+                if(nextManual!=manual || language!=selected)
+                {
+                    manual=nextManual;
+                    language=selected;
+                    readings.Clear();
+                    Seek(cursor);
+                    Plan();
+                    GUIUtility.ExitGUI();
+                }
+            }
+            Transport(beat);
+            FramingTools();
             var area=EditorGUILayout.GetControlRect(false,screen ? Mathf.Clamp(position.height*.32f,135,395):1);
             float full=area.width;
-            area.width=Mathf.Min(area.width,area.height*16/9);
-            area.height=area.width*9/16;
+            area.width=Mathf.Min(area.width,area.height*Aspect);
+            area.height=area.width/Aspect;
             area.x+=(full-area.width)*.5f;
-            RenderBeat(beat,area);
+            if(screen || trail) RenderBeat(beat,area);
+            if(phase==Phase.Sequence)
+            {
+                if(manual) ManualPrompt(beat);
+                else BranchPrompt();
+            }
+            TranslationFrames(beat);
+            RehearsalOptions();
             using(new HorizontalScope())
             {
                 Label($"{beat.index:00}   {SegmentName(beat.segment)}",strong);
                 FlexibleSpace();
                 Label("Zoom",muted,Width(36));
-                zoomTimeline=HorizontalSlider(zoomTimeline,1,12,Width(78));
+                zoomTimeline=HorizontalSlider(zoomTimeline,1,36,Width(78));
                 if(Button("Edit segment",Width(107))) EditBeat(beat.index);
             }
-            const float row=23;
-            float width=Mathf.Max(390,position.width-Mathf.Clamp(position.width*.25f,208,286)-63);
-            var viewport=EditorGUILayout.GetControlRect(false,row*6+43,Width(width));
-            float span=(width-94)*zoomTimeline;
-            float scale=span/Total;
-            if(running && cursor*scale+94-timelineScroll.x>width) timelineScroll.x=cursor*scale;
-            if(cursor==0 && running) timelineScroll.x=0;
-            timelineScroll=GUI.BeginScrollView(viewport,timelineScroll,new Rect(0,0,span+90,row*6+22));
-            float spacing=Mathf.Max(.25f,Mathf.Ceil(55/scale*4)/4);
-            for(float tick=0;tick<Total;tick+=spacing)
-            {
-                float x=90+tick*scale;
-                EditorGUI.DrawRect(new Rect(x,row,1,5*row+4),new Color(.5f,.5f,.5f,.25f));
-                GUI.Label(new Rect(x+2,6*row,52,20),$"{tick:0.##}s",muted);
-            }
-            for(int j=1;j<=5;j++)
-            {
-                var r=new Rect(0,j*row,span+90,row-1);
-                EditorGUI.DrawRect(r,Alpha(Hue((Track)j),.08f));
-                GUI.Label(new Rect(4,r.y,84,row),Tracks[j],muted);
-            }
-            foreach(var b in beats)
-            {
-                float x=90+b.start*scale;
-                var head=new Rect(x,0,Mathf.Max(1,b.length*scale-1),row-1);
-                EditorGUI.DrawRect(head,Alpha(Hue(Track.Overview),b==beat?.35f:.12f));
-                GUI.Label(head,new GUIContent($" {b.index:00}  {SegmentName(b.segment)}",$"{b.length:0.00} seconds"),strong);
-                EditorGUI.DrawRect(new Rect(x,0,1,6*row),Color.gray);
-                foreach(var bar in b.bars)
-                {
-                    var r=new Rect(x+bar.at*scale,(int)bar.track*row+4,Mathf.Max(7,bar.duration*scale),row-8);
-                    EditorGUI.DrawRect(r,Alpha(Hue(bar.track),.72f));
-                    if(bar.path==null) continue;
-                    var delay=Segments.GetArrayElementAtIndex(b.index).FindPropertyRelative(bar.path);
-                    int id=GUIUtility.GetControlID(FocusType.Passive);
-                    EditorGUIUtility.AddCursorRect(r,MouseCursor.SlideArrow);
-                    var e=Event.current;
-                    if(e.type==EventType.MouseDown && r.Contains(e.mousePosition))
-                    {
-                        if(e.clickCount==2) EditBeat(b.index,bar.track);
-                        GUIUtility.hotControl=movingBar=id;
-                        initialMouse=e.mousePosition.x;
-                        initialDelay=delay.floatValue;
-                        units=scale;
-                        Seek(b.start+bar.at);
-                        Undo.IncrementCurrentGroup();
-                        dragGroup=Undo.GetCurrentGroup();
-                        e.Use();
-                    }
-                    if(movingBar==id && GUIUtility.hotControl==id)
-                    {
-                        if(e.type==EventType.MouseDrag)
-                        {
-                            delay.floatValue=Mathf.Max(0,Mathf.Round((initialDelay+(e.mousePosition.x-initialMouse)/units)*20)/20);
-                            e.Use();
-                        }
-                        if(e.type==EventType.MouseUp)
-                        {
-                            GUIUtility.hotControl=movingBar=0;
-                            Undo.CollapseUndoOperations(dragGroup);
-                            e.Use();
-                        }
-                    }
-                }
-            }
-            EditorGUI.DrawRect(new Rect(90+cursor*scale,0,2,row*6),Color.white);
-            var evt=Event.current;
-            if(evt.type==EventType.MouseDown && evt.mousePosition.x>=90 && evt.mousePosition.y>=0 && evt.mousePosition.y<6*row+21)
-            {
-                Seek((evt.mousePosition.x-90)/scale);
-                evt.Use();
-            }
-            GUI.EndScrollView();
-            Label("Click to seek   •   Drag a bar to retime   •   Double-click to edit",muted);
+            SequenceCanvas(beat);
+            Label("Drag to seek    •    Drag clips to retime    •    Double-click to edit    •    Click a track name to open it",muted);
             previewSettings=EditorGUILayout.Foldout(previewSettings,"Stand-in & timing assumptions",true);
             if(previewSettings)
             {
@@ -417,8 +418,12 @@ namespace Steps.EditorTools
         int dragGroup;
         void EditBeat(int index,Track tab=Track.Overview)
         {
+            float time=page==Page.Segment && index==segmentIndex?shotCursor:0;
+            if(page==Page.Timeline && index<beats.Count && CurrentBeat.index==index)
+                time=Mathf.InverseLerp(beats[index].start,beats[index].End,cursor);
             segmentIndex=index;
             Navigate(Page.Segment,tab);
+            shotCursor=time;
             GUIUtility.ExitGUI();
         }
     }

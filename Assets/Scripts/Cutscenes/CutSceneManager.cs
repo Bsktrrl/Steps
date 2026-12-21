@@ -67,6 +67,93 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     private List<Func<bool>> functionCompletionChecks;
     private readonly List<Func<bool>> shotChecks = new();
     private bool allowCameraCut;
+    private readonly List<IEnumerator> movementTracks = new();
+    private bool Moving => movementTracks.Exists(tracks.Contains);
+
+#if UNITY_EDITOR
+    // Observe the real scheduler without introducing another clock or invoking listeners.
+    const string StudioKey="Steps.Studio.Test.";
+    public static bool StudioTesting => !string.IsNullOrEmpty(UnityEditor.SessionState.GetString(StudioKey+"scene",""));
+    public static bool StudioSpawnTest => UnityEditor.SessionState.GetBool(StudioKey+"spawn",false);
+
+    [UnityEditor.InitializeOnLoadMethod]
+    static void RegisterStudioCleanup()
+    {
+        UnityEditor.EditorApplication.playModeStateChanged-=StudioState;
+        UnityEditor.EditorApplication.playModeStateChanged+=StudioState;
+        if(!UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode) ClearStudioTest();
+    }
+
+    static void StudioState(UnityEditor.PlayModeStateChange state)
+    {
+        if(state==UnityEditor.PlayModeStateChange.EnteredEditMode) ClearStudioTest();
+    }
+
+    static void ClearStudioTest()
+    {
+        UnityEditor.SessionState.EraseString(StudioKey+"scene");
+        UnityEditor.SessionState.EraseBool(StudioKey+"spawn");
+        UnityEditor.SessionState.EraseInt(StudioKey+"index");
+    }
+
+    public void TestInStudio(int index)
+    {
+        var test=cutScenesList[index];
+        bool spawn=test.cutsceneSegmentList.Any(s=>s.functionCall_List.Any(c=>
+            Enumerable.Range(0,c.functionToActivate.GetPersistentEventCount()).Any(i=>
+                c.functionToActivate.GetPersistentTarget(i) is PlayerSpawnIntroCutscene &&
+                c.functionToActivate.GetPersistentMethodName(i)==nameof(PlayerSpawnIntroCutscene.StartPlayerSpawnCutscene) &&
+                c.functionToActivate.GetPersistentListenerState(i)!=UnityEventCallState.Off)));
+        UnityEditor.SessionState.SetString(StudioKey+"scene",gameObject.scene.path);
+        UnityEditor.SessionState.SetInt(StudioKey+"index",index);
+        UnityEditor.SessionState.SetBool(StudioKey+"spawn",spawn);
+        try
+        {
+            UnityEditor.EditorApplication.EnterPlaymode();
+            UnityEditor.EditorApplication.delayCall+=()=>
+            {
+                if(!UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode) ClearStudioTest();
+            };
+        }
+        catch {ClearStudioTest(); throw;}
+    }
+
+    public int StudioSegment { get; private set; } = -1;
+    public float StudioStart { get; private set; }
+    public CutScenes StudioScene => running ? current : null;
+    private readonly Dictionary<IEnumerator, string> studioLabels = new();
+    private readonly Dictionary<IEnumerator,object> studioKeys=new();
+    private readonly Dictionary<object,string> studioWaits=new();
+    public string StudioHold {get; private set;}
+    public IEnumerable<string> StudioPending
+    {
+        get
+        {
+            foreach (var task in tracks)
+                if (studioLabels.TryGetValue(task, out string label))
+                    yield return studioKeys.TryGetValue(task,out var key) && studioWaits.TryGetValue(key,out var reason)
+                        ? label+"    •    "+reason : label;
+            if (shotChecks.Count > 0) yield return "Camera effects";
+        }
+    }
+#endif
+
+    [System.Diagnostics.Conditional("UNITY_EDITOR")]
+    private void LabelTrack(IEnumerator task, string label, object key=null)
+    {
+#if UNITY_EDITOR
+        studioLabels[task] = label;
+        if(key!=null) studioKeys[task]=key;
+#endif
+    }
+
+    [System.Diagnostics.Conditional("UNITY_EDITOR")]
+    private void Waiting(object key,string reason)
+    {
+#if UNITY_EDITOR
+        studioWaits[key]=reason;
+#endif
+    }
 
     internal void WaitForShot(Func<bool> complete)
     {
@@ -161,6 +248,16 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             !MapManager.SpawnedPlayer.TryGetComponent(out player)) return false;
 
         var scene = FindEntryCutscene(map.mapInfo_ToSave, save);
+#if UNITY_EDITOR
+        if(StudioTesting)
+        {
+            int selected=UnityEditor.SessionState.GetInt(StudioKey+"index",-1);
+            if(gameObject.scene.path!=UnityEditor.SessionState.GetString(StudioKey+"scene","") ||
+                selected<0 || selected>=cutScenesList.Count) return false;
+            scene=cutScenesList[selected];
+            UnityEditor.SessionState.SetInt(StudioKey+"index",-1);
+        }
+#endif
         if (scene == null) return false;
 
         brain = CameraController.ExistingInstance?.CM_Brain;
@@ -338,6 +435,12 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         foreach (var segment in current.cutsceneSegmentList)
         {
             float start = Time.time;
+            movementTracks.Clear();
+#if UNITY_EDITOR
+            studioLabels.Clear(); studioKeys.Clear(); studioWaits.Clear(); StudioHold=null;
+            StudioSegment = current.cutsceneSegmentList.IndexOf(segment);
+            StudioStart = start;
+#endif
             var camera = segment.cutSceneCameraMovement;
             allowCameraCut = camera != null && camera.advanceWhenCameraLast;
             IEnumerator cameraTrack = null;
@@ -347,13 +450,18 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             {
                 cameraTrack = CameraTrack(camera, camera.EndForRow(dialogueEndRow), start);
                 tracks.Add(cameraTrack);
+                LabelTrack(cameraTrack, "Camera",camera);
             }
             dialogueEndRow = 0;
             var actors = new HashSet<GameObject>();
             foreach (var move in segment.characterMovementList)
             {
                 var actor = Actor(move.moveableEntity);
-                if (actors.Add(actor)) tracks.Add(Path(segment, actor, start));
+                if (!actors.Add(actor)) continue;
+                var path = Path(segment, actor, start);
+                movementTracks.Add(path);
+                tracks.Add(path);
+                LabelTrack(path, "Movement   /   " + actor.name,actor);
             }
             var dialogue = segment.cutsceneDialogue;
             IEnumerator dialogueTrack = null;
@@ -361,11 +469,22 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             {
                 dialogueTrack = Dialogue(dialogue, start);
                 tracks.Add(dialogueTrack);
+                LabelTrack(dialogueTrack, "Dialogue   /   " + dialogue.speakerName,dialogue);
             }
             if (segment.sound != null && (segment.sound.clip || segment.sound.waitForStop > 0f ||
                 segment.sound.waitForCompletion))
-                tracks.Add(PlaySound(segment.sound, start));
-            foreach (var call in segment.functionCall_List) tracks.Add(InvokeAt(call, start, dialogueTrack));
+            {
+                var sound = PlaySound(segment.sound, start);
+                tracks.Add(sound);
+                LabelTrack(sound, "Sound",segment.sound);
+            }
+            foreach (var call in segment.functionCall_List)
+            {
+                var task = InvokeAt(call, start, dialogueTrack);
+                tracks.Add(task);
+                LabelTrack(task, $"Action {segment.functionCall_List.IndexOf(call)+1:00}   /   " +
+                    (call.functionToActivate?.GetPersistentEventCount() > 0 ? call.functionToActivate.GetPersistentMethodName(0) : "Delay"),call);
+            }
             // Studio shots layer on top of the base pose. Their light, animation and
             // other cues remain ordinary function waits, even on a shortened shot.
             float? cutAt = null;
@@ -390,6 +509,14 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
                 yield return null;
             }
             allowCameraCut = false;
+#if UNITY_EDITOR
+            StudioHold="Minimum segment length";
+#endif
+            if (segment.minimumDuration > 0f)
+                while (Time.time < start + segment.minimumDuration) yield return null;
+#if UNITY_EDITOR
+            StudioHold=cutAt.HasValue?"Camera cut delay":"Wait after all tracks";
+#endif
             if (cutAt.HasValue)
             {
                 while (Time.time < cutAt.Value) yield return null;
@@ -400,6 +527,10 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             while (Time.time < nextSegmentAt) yield return null;
         }
 
+#if UNITY_EDITOR
+        StudioSegment = -1;
+        studioLabels.Clear(); studioKeys.Clear(); studioWaits.Clear(); StudioHold=null;
+#endif
         foreach (var frame in Fade(0, 1)) yield return frame;
         RestoreOpeningActorVisibility(completed: true);
         top.enabled = bottom.enabled = false;
@@ -501,6 +632,11 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         allowCameraCut = false;
         shotChecks.Clear();
         tracks.Clear();
+        movementTracks.Clear();
+#if UNITY_EDITOR
+        StudioSegment = -1;
+        studioLabels.Clear(); studioKeys.Clear(); studioWaits.Clear(); StudioHold=null;
+#endif
         runtimeEntities.Clear();
         if (overlay) Destroy(overlay.gameObject);
         FinishAudioFade();
@@ -605,6 +741,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         if (sound.clip)
         {
             // Keep the previous clip audible until the replacement is due.
+            Waiting(sound,"Start delay");
             while (Time.time < start + sound.waitTime) yield return null;
             if (!cutsceneSound)
             {
@@ -615,8 +752,10 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             }
             cutsceneSound.Stop();
             cutsceneSound.clip = sound.clip;
+            cutsceneSound.volume = Mathf.Pow(10f, sound.gainDb / 20f);
+            if (sound.Offset > 0f) cutsceneSound.time = sound.Offset;
             cutsceneSound.Play();
-            soundEndTime = AudioSettings.dspTime + sound.clip.length;
+            soundEndTime = AudioSettings.dspTime + (sound.clip.length - sound.Offset);
         }
         else if (!cutsceneSound || !cutsceneSound.isPlaying)
             yield break;
@@ -631,12 +770,13 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
                 soundEndTime = stop;
             }
         }
+        Waiting(sound,"Waiting for clip to finish");
         if (sound.waitForCompletion || sound.waitForStop > 0f)
             while (cutsceneSound && cutsceneSound.isPlaying) yield return null;
     }
 
     private static bool HasCamera(CutSceneCameraMovement c) => c != null &&
-        (c.cameraSpeed > 0 || c.startCameraPosRotFromLast || c.cutsceneCameraStart?.cameraPos != Vector3.zero ||
+        (c.Travels || c.startCameraPosRotFromLast || c.cutsceneCameraStart?.cameraPos != Vector3.zero ||
          c.cutsceneCameraStart?.cameraRot != Vector3.zero);
 
     private void SetPose(CutSceneCamera pose) =>
@@ -646,12 +786,15 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
     {
         bool hasCamera = HasCamera(c);
         if (hasCamera && !c.startCameraPosRotFromLast) SetPose(c.cutsceneCameraStart);
+        Waiting(c,"Holding opening pose");
         while (Time.time < start + c.waitTime_Camera) yield return null;
-        if (hasCamera && c.cameraSpeed > 0f)
+        if (hasCamera && c.Travels)
         {
+            Waiting(c,"Travelling");
             var motion = MoveCamera(c, target);
             while (motion.MoveNext()) yield return null;
         }
+        Waiting(c,"End hold");
         float releaseAt = Time.time + c.endDelay;
         while (Time.time < releaseAt) yield return null;
     }
@@ -662,7 +805,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         var rot = cutsceneCamera.transform.rotation;
         var end = Quaternion.Euler(target.cameraRot);
         float distance = Vector3.Distance(pos, target.cameraPos);
-        float duration = (distance > 0 ? distance : Quaternion.Angle(rot, end)) / c.cameraSpeed;
+        float duration = c.travelSeconds > 0f ? c.travelSeconds : (distance > 0 ? distance : Quaternion.Angle(rot, end)) / c.cameraSpeed;
         for (float t = 0; t < duration; t += Time.deltaTime)
         {
             float progress = c.Progress(t / duration);
@@ -696,7 +839,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
 
     private void ApplySpawnPose(GameObject actor, CutsceneEntitySpawn spawn)
     {
-        if (spawn.spawnLocation != Vector3.zero) actor.transform.position = spawn.spawnLocation;
+        if (spawn.placeAtOrigin || spawn.spawnLocation != Vector3.zero) actor.transform.position = spawn.spawnLocation;
         var direction = WorldDirection(spawn.spawnRotation);
         if (direction == Vector3.zero) return;
         if (actor == player.gameObject) player.FaceCutsceneDirection(direction);
@@ -753,11 +896,13 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         foreach (var move in segment.characterMovementList)
         {
             if (Actor(move.moveableEntity) != actor) continue;
+            Waiting(actor,"Start delay");
             while (Time.time < start + move.waitTime_Movement) yield return null;
             if (movement == player) movedPlayer = true;
             foreach (var step in move.characterMovement)
             {
                 if (step == CharacterMovementDirections.None) continue;
+                Waiting(actor,step.ToString());
                 // Read the current body facing, including turns made between steps.
                 var forward = movement ? movement.CutsceneForward :
                     Vector3.ProjectOnPlane(actor.transform.forward, Vector3.up).normalized;
@@ -765,9 +910,15 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
                 var direction = LocalDirection(forward, step);
                 if (step != CharacterMovementDirections.Forward) Face(direction);
                 if (step is CharacterMovementDirections.TurnLeft or CharacterMovementDirections.TurnRight
-                    or CharacterMovementDirections.TurnAround) continue;
+                    or CharacterMovementDirections.TurnAround)
+                {
+                    float next = Time.time + move.turnWait;
+                    while (Time.time < next) yield return null;
+                    continue;
+                }
                 BlockInfo startBlock = null;
                 float speed = movement ? movement.GetCutsceneWalkSpeed(out startBlock) : Movement.DefaultWalkSpeed;
+                speed *= move.Pace;
                 if (movement) movement.AnimateCutsceneStep();
                 var destination = actor.transform.position + direction;
                 // Show the landing frame before the next action can turn or start another step.
@@ -780,6 +931,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
                 actor.transform.position = destination;
                 if (movement && movement == player && playerStepSound)
                     playerStepSound.PlayCutsceneStep(startBlock, movement.GetCutsceneGroundBlock());
+                Waiting(actor,"Step hold");
                 float resumeAt = Time.time + move.stepWait;
                 while (Time.time < resumeAt) yield return null;
             }
@@ -797,11 +949,17 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
 
     private IEnumerator InvokeAt(FunctionCall call, float start, IEnumerator dialogueTrack)
     {
-        if (call.waitForDialogue && dialogueTrack != null)
+        if ((call.waitForDialogue && dialogueTrack != null) || (call.waitForMovement && movementTracks.Count > 0))
         {
-            while (tracks.Contains(dialogueTrack)) yield return null;
+            while ((call.waitForDialogue && tracks.Contains(dialogueTrack)) || (call.waitForMovement && Moving))
+            {
+                Waiting(call,call.waitForMovement && Moving ?
+                    (call.waitForDialogue && tracks.Contains(dialogueTrack)?"Movement and dialogue":"Movement"):"Dialogue");
+                yield return null;
+            }
             start = Time.time;
         }
+        Waiting(call,"Delay");
         while (Time.time < start + call.waitTime_Script) yield return null;
         var completionChecks = new List<Func<bool>>();
         functionCompletionChecks = completionChecks;
@@ -814,10 +972,17 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
             functionCompletionChecks = null;
         }
 
+        Waiting(call,"Registered operation");
         while (completionChecks.Count > 0)
         {
             completionChecks.RemoveAll(isComplete => isComplete());
             if (completionChecks.Count > 0) yield return null;
+        }
+        if (call.holdAfterCall > 0f)
+        {
+            Waiting(call,"Hold after completion");
+            float end = Time.time + call.holdAfterCall;
+            while (Time.time < end) yield return null;
         }
     }
 
@@ -899,7 +1064,15 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
 
     private IEnumerator Dialogue(CutsceneDialogue line, float start)
     {
+        if (line.waitForMovement && movementTracks.Count > 0)
+        {
+            Waiting(line,"Movement");
+            while (Moving) yield return null;
+            start = Time.time;
+        }
+        Waiting(line,"Start delay");
         while (Time.time < start + line.waitTime_Dialogue) yield return null;
+        Waiting(line,"Reading or awaiting input");
         var actor = line.actor;
         if (actor && (!actor.isActiveAndEnabled || !actor.anim || !actor.anim.isActiveAndEnabled))
             Debug.LogWarning($"Cutscene dialogue {line.dialogueSegmentNo}: {actor.name} needs an active scene NPC and Animator for dialogue animations.", actor);
@@ -946,6 +1119,9 @@ public class CutSceneSegment
 {
     [Min(0f), Tooltip("Seconds to wait after every operation in this segment has finished.")]
     public float waitTimeAfter;
+    [HideInInspector] public string studioId;
+    [Min(0f), Tooltip("Minimum time on screen, including parallel tracks, before the final wait.")]
+    public float minimumDuration;
 
     [Header("Camera")]
     public CutSceneCameraMovement cutSceneCameraMovement = new();
@@ -969,6 +1145,9 @@ public class CutsceneSound
 {
     [Tooltip("Replaces the current cutscene sound when playback starts. Leave empty to keep it playing.")]
     public AudioClip clip;
+    [Min(0f)] public float startOffset;
+    [Range(-60f, 0f)] public float gainDb;
+    public float Offset => clip ? Mathf.Clamp(startOffset, 0f, Mathf.Max(0f, clip.length - .01f)) : 0f;
     [Min(0f), Tooltip("Delay before starting a new clip. Ignored if Clip is empty.")] public float waitTime;
     [Min(0f), Tooltip("Stop after this many seconds from clip start, or from segment start if Clip is empty. The segment waits for that stop. Zero schedules no stop.")] public float waitForStop;
     [Tooltip("Wait until playback ends even without a scheduled stop. Leave off for audio that should continue across segments.")]
@@ -991,13 +1170,19 @@ public class CutSceneCameraMovement
     [Tooltip("Slow smoothly to a stop at the destination.")] public bool smoothEnd;
     public bool startCameraPosRotFromLast;
     [Tooltip("Blocks per second, or degrees per second for a pure turn. Zero holds the start pose.")] public float cameraSpeed;
+    [Min(0f), Tooltip("Base move duration in seconds. Zero uses Speed.")] public float travelSeconds;
+    public bool useCustomEase;
+    public AnimationCurve ease = AnimationCurve.Linear(0, 0, 1, 1);
+    public bool Travels => travelSeconds > 0f || cameraSpeed > 0f;
     public CutSceneCamera cutsceneCameraStart = new();
     public CutSceneCamera cutsceneCameraEnd = new();
     [Tooltip("Optional destinations keyed by the previous segment's final dialogue index (column A).")]
     public List<CutSceneCameraBranch> dialogueEndOverrides = new();
 
-    internal float Progress(float t)
+    public float Progress(float t)
     {
+        if (useCustomEase && ease != null && ease.length >= 2)
+            return Mathf.Clamp01(ease.Evaluate(t));
         // Cubic Hermite interpolation. Each toggle zeros one endpoint's velocity.
         // Both together give the same smoothstep curve as the screen fade.
         float progress = t;
@@ -1039,6 +1224,9 @@ public class CharacterMovement
     public float waitTime_Movement;
     [Min(0f), Tooltip("Seconds to pause after each one-block step, including the final step. Turns in place are immediate.")]
     public float stepWait;
+    [Min(0f)] public float turnWait;
+    [Min(0f), Tooltip("Zero preserves the actor's regular walk speed.")] public float speedMultiplier;
+    public float Pace => speedMultiplier > 0f ? Mathf.Clamp(speedMultiplier, .1f, 5f) : 1f;
     [Tooltip("Actions are relative to the current facing. Left turns and walks one block. Turn Left only rotates.")]
     public List<CharacterMovementDirections> characterMovement = new();
 }
@@ -1050,6 +1238,7 @@ public class CutsceneEntitySpawn
     public int moveableEntity;
     [Tooltip("World position. Zero keeps the actor's current position.")]
     public Vector3 spawnLocation;
+    public bool placeAtOrigin;
     [Tooltip("World facing. None keeps the actor's current facing.")]
     public MovementDirection spawnRotation;
     [Tooltip("Keep this actor active after the cutscene. Applies to scene actors only.")]
@@ -1060,6 +1249,7 @@ public class CutsceneEntitySpawn
 public class CutsceneDialogue
 {
     public float waitTime_Dialogue;
+    public bool waitForMovement;
     [Min(0), Tooltip("Zero-based dialogue row. 0 is the first data row below the CSV header.")]
     public int dialogueSegmentNo;
     [Tooltip("Select a speaker to enable dialogue. Provides the display name when Actor has no name.")]
@@ -1091,6 +1281,8 @@ public class FunctionCall
     public float waitTime_Script;
     [Tooltip("Start this call's delay after the player closes this segment's dialogue.")]
     public bool waitForDialogue;
+    public bool waitForMovement;
+    [Min(0f)] public float holdAfterCall;
     [Tooltip("Synchronous listeners finish on return. Listeners that start asynchronous work can register a completion check with CutSceneManager.")]
     public UnityEvent functionToActivate = new UnityEvent();
     public RehearsalEffect rehearsalEffect;

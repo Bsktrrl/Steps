@@ -76,7 +76,7 @@ namespace Steps.EditorTools
             var cam = s.cutSceneCameraMovement;
             switch (t)
             {
-                case Track.Camera: return cam.cameraSpeed > 0 || cam.waitTime_Camera > 0 || cam.endDelay > 0 || cam.startCameraPosRotFromLast ||
+                case Track.Camera: return cam.Travels || StudioShot.Find(s) || cam.waitTime_Camera > 0 || cam.endDelay > 0 || cam.startCameraPosRotFromLast ||
                     cam.cutsceneCameraStart.cameraPos != Vector3.zero || cam.cutsceneCameraStart.cameraRot != Vector3.zero;
                 case Track.Movement: return s.characterMovementList.Count > 0;
                 case Track.Dialogue: return s.cutsceneDialogue.speakerName != NPCs.None;
@@ -95,7 +95,7 @@ namespace Steps.EditorTools
             if (Active(s,Track.Functions)) return "Function call";
             if (Active(s,Track.Camera)) return "Camera";
             if (Active(s,Track.Sound)) return "Sound";
-            return s.waitTimeAfter > 0 ? "Hold" : "Empty";
+            return s.waitTimeAfter > 0 || s.minimumDuration > 0 ? "Hold" : "Empty";
         }
 
         string Summary(CutSceneSegment s)
@@ -119,7 +119,8 @@ namespace Steps.EditorTools
         {
             using (new VerticalScope(card))
             {
-                Section("Start times   /   seconds from segment start");
+                Section("Timing   /   delays in seconds");
+                Label(FinishSummary(beats[segmentIndex]),strong);
                 var s = Segment;
                 var d = s.cutsceneDialogue;
                 var cam = s.cutSceneCameraMovement;
@@ -149,7 +150,7 @@ namespace Steps.EditorTools
                         EditorGUI.DrawRect(new Rect(left,r.center.y-1,x-left,2),Alpha(color,.55f));
                         EditorGUI.DrawRect(new Rect(x-3,r.center.y-7,7,14),color);
                     }
-                    if (after) GUI.Label(new Rect(left+7,r.y,width,r.height),"After dialogue",muted);
+                    if (after) GUI.Label(new Rect(left+7,r.y,width,r.height),"After dependency",muted);
                     if (active && delay != null)
                     {
                         var input = new Rect(r.xMax-62,r.y+6,55,EditorGUIUtility.singleLineHeight);
@@ -170,7 +171,7 @@ namespace Steps.EditorTools
                 for (int i = 0; i < moves.arraySize; i++)
                     Lane(Track.Movement,ActorName(s.characterMovementList[i].moveableEntity),
                         moves.GetArrayElementAtIndex(i).FindPropertyRelative("waitTime_Movement"));
-                Lane(Track.Dialogue,"Dialogue",segment.FindPropertyRelative("cutsceneDialogue.waitTime_Dialogue"));
+                Lane(Track.Dialogue,"Dialogue",segment.FindPropertyRelative("cutsceneDialogue.waitTime_Dialogue"),d.waitForMovement);
                 Lane(Track.Sound,"Sound",s.sound.clip ? segment.FindPropertyRelative("sound.waitTime") : null);
                 var calls = segment.FindPropertyRelative("functionCall_List");
                 if (calls.arraySize == 0) Lane(Track.Functions,"Functions",null);
@@ -178,7 +179,7 @@ namespace Steps.EditorTools
                 {
                     var call = s.functionCall_List[i];
                     Lane(Track.Functions,$"Call {i:00}",calls.GetArrayElementAtIndex(i).FindPropertyRelative("waitTime_Script"),
-                        call.waitForDialogue && Active(s,Track.Dialogue) && DialogueIssue(d) == null);
+                        call.waitForMovement || call.waitForDialogue && Active(s,Track.Dialogue) && DialogueIssue(d) == null);
                 }
                 Space(6);
                 Label("Edit delays here or select a track for details. Moves for one actor run in order. The final hold begins when every track is done.", EditorStyles.wordWrappedMiniLabel);
@@ -201,7 +202,10 @@ namespace Steps.EditorTools
             using (new VerticalScope(card))
             {
                 Section("Speech", Track.Dialogue);
+                Field(d,"waitForMovement","Wait for movement");
                 Field(d,"waitTime_Dialogue","Start delay (s)");
+                var line=Segment.cutsceneDialogue;
+                Label("Starts "+Seconds(line.waitTime_Dialogue)+(line.waitForMovement && Active(Segment,Track.Movement)?" after movement finishes.":" after segment start."),muted);
                 Field(d,"speakerName","Speaker name");
                 Field(d,"actor","Performing NPC");
                 var npc = d.FindPropertyRelative("actor").objectReferenceValue as Interactable_NPC;
@@ -219,13 +223,22 @@ namespace Steps.EditorTools
             if (!cachedSheet) return;
             if (sheetError != null) { Warn(sheetError); return; }
             int index = d.FindPropertyRelative("dialogueSegmentNo").intValue;
+            if(languages!=null)
+            {
+                Label(DialogueTitle(Segment.cutsceneDialogue,index),EditorStyles.wordWrappedLabel);
+                if(ChangedText(segmentIndex)) Warn("The referenced dialogue has changed since it was remembered. Check the row before accepting.");
+                if(Button("Remember this row and its translations")) PinText(false);
+                DialogueTools(index);
+            }
             using (new VerticalScope(card))
             {
                 Section("Starting lines   /   column E",Track.Dialogue);
                 if (startRows.Count == 0) Warn("Mark a start in column E of the CSV.");
+                lineQuery=EditorGUILayout.TextField(lineQuery,EditorStyles.toolbarSearchField);
                 foreach (int start in startRows)
                 {
                     string text = Line(start);
+                    if(!string.IsNullOrWhiteSpace(lineQuery) && ($"{start:00} "+text).IndexOf(lineQuery,StringComparison.OrdinalIgnoreCase)<0) continue;
                     var r = EditorGUILayout.GetControlRect(false,26);
                     if (start == index) EditorGUI.DrawRect(r,Alpha(Hue(Track.Dialogue),.2f));
                     GUI.Label(new Rect(r.x+6,r.y,55,26),$"{start:00}",strong);
@@ -233,6 +246,10 @@ namespace Steps.EditorTools
                     EditorGUIUtility.AddCursorRect(r, MouseCursor.Link);
                     if (GUI.Button(r,GUIContent.none,GUIStyle.none))
                     {
+                        BeforeChange();
+                        Undo.RegisterCompleteObjectUndo(Book,"Track dialogue row");
+                        PinLine(segmentIndex,start);
+                        Book.Persist();
                         d.FindPropertyRelative("dialogueSegmentNo").intValue = start;
                         FinishEdit();
                     }
@@ -273,22 +290,30 @@ namespace Steps.EditorTools
                 {
                     using (new HorizontalScope())
                     {
-                        Label($"Path {i:00}",strong);
+                        Label((Selected($"characterMovementList.Array.data[{i}].waitTime_Movement")?"►  ":"")+$"Path {i:00}",strong);
                         FlexibleSpace();
                         ListTools(paths,i);
                     }
                     ActorPicker(path);
                     Field(path,"waitTime_Movement","Start delay (s)");
                     Field(path,"stepWait","After each step (s)");
+                    Field(path,"turnWait","After each turn (s)");
+                    Field(path,"speedMultiplier","Walk speed multiplier");
+                    Label("0 uses the actor's regular speed. Custom pace ranges from 0.1× to 5×.",muted);
                     var steps = path.FindPropertyRelative("characterMovement");
+                    PathTools(i,steps);
                     Section($"Local actions   /   {steps.arraySize}",Track.Movement);
                     if (steps.arraySize > 0) DrawPathMap(Segment.characterMovementList[i].characterMovement);
                     for (int j = 0; j < steps.arraySize; j++)
                     {
                         using (new HorizontalScope())
                         {
-                            Label($"{j:00}",muted,Width(25));
+                            bool selected=paintSegment==segmentIndex && paintPath==i && inspectCommand==j;
+                            if(Toggle(selected,new GUIContent($"{j:00}","Show facing before this command in Scene view"),EditorStyles.miniButton,Width(34))!=selected)
+                            {paintSegment=segmentIndex;paintPath=i;inspectCommand=selected?-1:j;SceneView.RepaintAll();}
+                            EditorGUI.BeginChangeCheck();
                             EditorGUILayout.PropertyField(steps.GetArrayElementAtIndex(j), GUIContent.none);
+                            if(EditorGUI.EndChangeCheck()) {paintSegment=segmentIndex;paintPath=i;inspectCommand=j;SceneView.RepaintAll();}
                             ListTools(steps,j);
                         }
                     }
@@ -300,8 +325,9 @@ namespace Steps.EditorTools
                             for (int k = row*4+1; k <= Mathf.Min(4*row+4,actions.Length-1); k++)
                             {
                                 if (!Button("+ " + actions[k],Height(24))) continue;
-                                int next = steps.arraySize++;
-                                steps.GetArrayElementAtIndex(next).intValue = k;
+                                int next=steps.arraySize;
+                                steps.arraySize+=pathRepeat;
+                                for(int n=0;n<pathRepeat;n++) steps.GetArrayElementAtIndex(next+n).intValue=k;
                                 FinishEdit();
                             }
                         }
@@ -393,12 +419,20 @@ namespace Steps.EditorTools
             {
                 Section("Cutscene audio", Track.Sound);
                 var sound = SegmentField.FindPropertyRelative("sound");
+                EditorGUI.BeginChangeCheck();
                 Field(sound,"clip","Clip");
+                if(EditorGUI.EndChangeCheck()) sound.FindPropertyRelative("startOffset").floatValue=0;
                 var clip = sound.FindPropertyRelative("clip").objectReferenceValue as AudioClip;
                 if (clip) Label($"Length   {clip.length:0.##} s    /    {clip.channels} channels", muted);
                 using (new EditorGUI.DisabledScope(!clip)) Field(sound,"waitTime","Start delay (s)");
+                if(clip)
+                {
+                    EditorGUILayout.Slider(sound.FindPropertyRelative("startOffset"),0,Mathf.Max(0,clip.length-.01f),new GUIContent("Start in clip (s)"));
+                    Field(sound,"gainDb","Gain (dB)");
+                }
                 Field(sound,"waitForStop","Stop after (s)");
                 Field(sound,"waitForCompletion","Wait for completion");
+                if(clip) AudioTools(clip,sound);
                 Note(clip ? "The previous clip continues until this one starts. Stop after counts from playback start." :
                     "Leave Clip empty to keep the previous sound. Stop after counts from this segment's start.");
             }
@@ -407,7 +441,8 @@ namespace Steps.EditorTools
         void DrawFunctions()
         {
             var calls = SegmentField.FindPropertyRelative("functionCall_List");
-            Note("Add a timed action for each function that needs its own delay.");
+            Note("Add a timed action for each function that needs its own delay. If both waits are on, the delay starts when both tracks finish.");
+            ActionTools();
             for (int i = 0; i < calls.arraySize; i++)
             {
                 var evt=Segment.functionCall_List[i].functionToActivate;
@@ -421,14 +456,18 @@ namespace Steps.EditorTools
                 {
                     using (new HorizontalScope())
                     {
-                        Label($"Action {i + 1}", strong);
+                        Label((Selected($"functionCall_List.Array.data[{i}].waitTime_Script")?"►  ":"")+$"Action {i + 1}", strong);
                         FlexibleSpace();
                         ListTools(calls,i);
                     }
                     var entry = calls.GetArrayElementAtIndex(i);
                     Field(entry,"waitForDialogue","Wait for dialogue");
+                    Field(entry,"waitForMovement","Wait for movement");
                     Field(entry,"waitTime_Script","Delay (s)");
+                    Field(entry,"holdAfterCall","Hold after completion (s)");
+                    Note(ActionTiming(Segment.functionCall_List[i]));
                     Field(entry,"functionToActivate","Function");
+                    ActionCoverage(Segment.functionCall_List[i]);
                     if (evt.GetPersistentEventCount() > 1)
                         Note("These functions run together. Add a separate timed action to give a function its own delay.");
                     Field(entry,"rehearsalEffect","Rehearsal effect");

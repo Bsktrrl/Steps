@@ -11,6 +11,14 @@ namespace Steps.EditorTools
         void DrawReview()
         {
             Heading("Review cutscene");
+            ProductionSummary();
+            using(new HorizontalScope())
+            {
+                if(Button("Assign missing segment IDs")) AssignIds();
+                using(new EditorGUI.DisabledScope(!cachedSheet || sheetError!=null))
+                    if(Button("Remember untracked dialogue rows")) PinText(true);
+            }
+            Label("IDs link notes across reorders. Remembering rows enables future CSV change warnings.",EditorStyles.wordWrappedMiniLabel);
             int issues = 0;
             void Issue(string message, Page destination, int index = -1, Track tab = Track.Overview)
             {
@@ -50,6 +58,7 @@ namespace Steps.EditorTools
                 var s = scene.cutsceneSegmentList[i];
                 void Check(string message, Track tab) => Issue(message,Page.Segment,i,tab);
                 var d = s.cutsceneDialogue;
+                if(ChangedText(i)) Check("The saved opening words or row changed. Check "+DialogueTitle(d,d.dialogueSegmentNo),Track.Dialogue);
                 string error = DialogueIssue(d);
                 if (error != null && error != sheetError) Check(error,Track.Dialogue);
                 if (d.speakerName != NPCs.None && d.actor && (!d.actor.anim || !d.actor.gameObject.scene.IsValid()))
@@ -62,6 +71,15 @@ namespace Steps.EditorTools
                     if (path.characterMovement.Count == 0) Check("A movement path has no actions.",Track.Movement);
                 }
                 var cam = s.cutSceneCameraMovement;
+                if(d.waitForMovement && Active(s,Track.Dialogue) && !Active(s,Track.Movement))
+                    Check("Dialogue waits for movement but this segment has no path.",Track.Dialogue);
+                if(cam.useCustomEase && (cam.ease==null || cam.ease.length<2 ||
+                    Mathf.Abs(cam.ease.Evaluate(0))>.001f || Mathf.Abs(1-cam.ease.Evaluate(1))>.001f))
+                    Check("Use a motion curve from (0, 0) to (1, 1) to prevent a jump at either end.",Track.Camera);
+                if(s.sound.clip && s.sound.startOffset>=s.sound.clip.length)
+                    Check("The audio offset is beyond the clip. Reset the trim.",Track.Sound);
+                if(s.sound.clip && s.sound.waitForStop>s.sound.clip.length-s.sound.Offset+.001f)
+                    Check("The audio will end before its scheduled stop.",Track.Sound);
                 var shot=StudioShot.Find(s);
                 if(shot)
                 {
@@ -89,7 +107,7 @@ namespace Steps.EditorTools
                     Check("This segment has no measurable duration.",Track.Overview);
                 if(i<beats.Count && beats[i].lines.Count>0 && !EndRow(beats[i].lines.Last().row))
                     Check("The preview route loops or ends without F.",Track.Dialogue);
-                if (cam.cameraSpeed <= 0 && (!shot || !shot.IsOrbit && shot.path!=StudioShot.Motion.Bezier) && (cam.cutsceneCameraEnd.cameraPos != Vector3.zero ||
+                if (!cam.Travels && (!shot || !shot.IsOrbit && shot.path!=StudioShot.Motion.Bezier) && (cam.cutsceneCameraEnd.cameraPos != Vector3.zero ||
                         cam.cutsceneCameraEnd.cameraRot != Vector3.zero || cam.dialogueEndOverrides.Count > 0))
                     Check("Speed is zero. Camera destinations will be ignored.",Track.Camera);
                 var ends = new HashSet<int>();
@@ -103,7 +121,14 @@ namespace Steps.EditorTools
                 }
                 foreach (var call in s.functionCall_List)
                 {
+                    if(call.waitForMovement && !Active(s,Track.Movement))
+                        Check("An action waits for movement but there is no path.",Track.Functions);
+                    if(call.waitForDialogue && (!Active(s,Track.Dialogue) || error!=null))
+                        Check("An action waits for dialogue that cannot start.",Track.Functions);
                     var evt = call.functionToActivate;
+                    if(evt.GetPersistentEventCount()>0 && Enumerable.Range(0,evt.GetPersistentEventCount())
+                        .All(j=>evt.GetPersistentListenerState(j)==UnityEngine.Events.UnityEventCallState.Off))
+                        Check("All listeners on an action are disabled.",Track.Functions);
                     if (evt.GetPersistentEventCount() == 0) Check("Function call has no listener.",Track.Functions);
                     for (int j = 0; j < evt.GetPersistentEventCount(); j++)
                         if (!evt.GetPersistentTarget(j) || string.IsNullOrEmpty(evt.GetPersistentMethodName(j)))
@@ -122,6 +147,7 @@ namespace Steps.EditorTools
                     {
                         Label($"{i:00}    {SegmentName(s)}",strong);
                         Label(Summary(s), EditorStyles.wordWrappedLabel);
+                        if(i<beats.Count) Label(FinishSummary(beats[i]),muted);
                     }
                     if (Button("Open",Width(60))) { segmentIndex = i; Navigate(Page.Segment); GUIUtility.ExitGUI(); }
                 }

@@ -11,7 +11,17 @@ namespace Steps.EditorTools
         static StudioNotebook Book=>StudioNotebook.instance;
         string managerKey;
         string Key=>managerKey??=GlobalObjectId.GetGlobalObjectIdSlow(manager).ToString();
-        StudioNotebook.Entry Memo(int i)=>Book.notes.Find(n=>n.key==Key && n.scene==sceneIndex && n.segment==i);
+        StudioNotebook.Entry Memo(int i)
+        {
+            var list=SceneData.cutsceneSegmentList;
+            string id=i>=0 && i<list.Count?list[i].studioId:null;
+            if(!string.IsNullOrEmpty(id))
+            {
+                var bound=Book.notes.Find(n=>n.key==Key && n.id==id);
+                if(bound!=null)return bound;
+            }
+            return Book.notes.Find(n=>n.key==Key && string.IsNullOrEmpty(n.id) && n.scene==sceneIndex && n.segment==i);
+        }
         void DrawNotes()
         {
             if(string.IsNullOrEmpty(manager.gameObject.scene.path))
@@ -20,8 +30,13 @@ namespace Steps.EditorTools
                 return;
             }
             var entry=Memo(segmentIndex);
+            if(!string.IsNullOrEmpty(Segment.studioId)) EditorGUILayout.SelectableLabel("Segment ID   "+Segment.studioId,muted,Height(18));
             EditorGUI.BeginChangeCheck();
             var name=EditorGUILayout.TextField("Segment name",entry?.title??"");
+            var status=(StudioNotebook.Status)EditorGUILayout.EnumPopup("Production stage",entry?.status??StudioNotebook.Status.Draft);
+            bool custom=EditorGUILayout.Toggle("Choose storyboard frame",entry?.customPoster??false);
+            float poster=entry?.poster??0;
+            if(custom) poster=EditorGUILayout.Slider("Position in segment",poster,0,1);
             Label("Production notes",muted);
             var description=EditorGUILayout.TextArea(entry?.notes??"",EditorStyles.textArea,MinHeight(42));
             if(!EditorGUI.EndChangeCheck()) return;
@@ -29,11 +44,14 @@ namespace Steps.EditorTools
             Undo.RegisterCompleteObjectUndo(Book,"Edit segment notes");
             if(entry==null)
             {
-                entry=new StudioNotebook.Entry{key=Key,scene=sceneIndex,segment=segmentIndex};
+                entry=new StudioNotebook.Entry{key=Key,scene=sceneIndex,segment=segmentIndex,id=Segment.studioId};
                 Book.notes.Add(entry);
             }
             entry.title=name;
             entry.notes=description;
+            entry.status=status;
+            entry.customPoster=custom;
+            entry.poster=poster;
             Book.Persist();
         }
 
@@ -67,6 +85,10 @@ namespace Steps.EditorTools
             // its own component before committing the pending serialized array.
             for(int i=start;i<start+count;i++)
             {
+                var id=System.Guid.NewGuid().ToString("N");
+                Segments.GetArrayElementAtIndex(i).FindPropertyRelative("studioId").stringValue=id;
+                var duplicate=Book.notes.Find(n=>n.key==Key && n.scene==sceneIndex && n.segment==i);
+                if(duplicate!=null) {duplicate.id=id; Book.Persist();}
                 var calls=Segments.GetArrayElementAtIndex(i).FindPropertyRelative("functionCall_List");
                 for(int k=0;k<calls.arraySize;k++)
                 {
@@ -106,6 +128,9 @@ namespace Steps.EditorTools
                                 c.cutsceneCameraEnd.cameraPos=pose.position+pose.rotation*shot.offset;
                                 c.cutsceneCameraEnd.cameraRot=(pose.rotation*Quaternion.Euler(shot.rotation)).eulerAngles;
                                 c.cameraSpeed=shot.speed;
+                                c.travelSeconds=shot.travelSeconds;
+                                c.useCustomEase=shot.custom;
+                                if(shot.custom && shot.ease!=null) c.ease=new AnimationCurve(shot.ease.keys);
                                 c.smoothStart=shot.easeIn; c.smoothEnd=shot.easeOut;
                             });
                         if(Button("Delete",Width(60)))
@@ -126,11 +151,12 @@ namespace Steps.EditorTools
                             Undo.RegisterCompleteObjectUndo(Book,"Save shot preset");
                             var inverse=Quaternion.Inverse(pose.rotation);
                             Book.shots.Add(new StudioNotebook.Preset(presetName.Trim(),inverse*(end.position-pose.position),
-                                (inverse*end.rotation).eulerAngles,c.cameraSpeed){easeIn=c.smoothStart,easeOut=c.smoothEnd});
+                                (inverse*end.rotation).eulerAngles,c.cameraSpeed){easeIn=c.smoothStart,easeOut=c.smoothEnd,
+                                travelSeconds=c.travelSeconds,custom=c.useCustomEase,ease=c.ease==null?null:new AnimationCurve(c.ease.keys)});
                             Book.Persist();
                         }
                 }
-                Note("Saves the local move, rotation, speed and smoothing. Targets and effects stay with each segment.");
+                Note("Saves local motion, duration, speed and easing. Targets and effects stay with each segment.");
             }
         }
 
@@ -267,13 +293,13 @@ namespace Steps.EditorTools
                             GUIUtility.ExitGUI();
                         }
                     }
+                    Label("Estimated timing   ·   Stage effect runs in Play Mode",muted);
                     Field(entry,"delay","Start (s)");
                     if(cue.Tween) Field(entry,"duration","Transition (s)");
                     Field(entry,"condition","Condition");
                     if(cue.condition!=StudioShot.Cue.Gate.Always) Field(entry,"conditionObject","Check this object");
                     bool character=cue.action==StudioShot.Cue.Action.Animation || cue.action==StudioShot.Cue.Action.FacialExpression;
-                    if(character) Field(entry,"player","Target player body");
-                    else entry.FindPropertyRelative("player").boolValue=false;
+                    if(character || cue.player) Field(entry,"player","Target player body");
                     if(!cue.player) Field(entry,"owner","Target object");
                     switch(cue.action)
                     {
@@ -329,7 +355,7 @@ namespace Steps.EditorTools
                 Repaint();
             }
             if(!c.startCameraPosRotFromLast) Handle(c.cutsceneCameraStart);
-            if(c.cameraSpeed>0 || (b.shot && b.shot.path==StudioShot.Motion.Bezier)) Handle(c.cutsceneCameraEnd);
+            if(c.Travels || (b.shot && b.shot.path==StudioShot.Motion.Bezier)) Handle(c.cutsceneCameraEnd);
             foreach(var branch in c.dialogueEndOverrides) Handle(branch.destination);
             if(b.shot && b.shot.path==StudioShot.Motion.Bezier)
             {
@@ -374,9 +400,11 @@ namespace Steps.EditorTools
             if(beats.Count==0) {Note("Add your first segment to start the board.");return;}
             using(new HorizontalScope())
             {
-                if(Button("Capture opening frames",Height(25))) CaptureBoard();
+                if(Button("Capture storyboard",Height(25))) CaptureBoard();
                 if(Button("Clear frames",Height(25))) ClearBoard();
+                if(Button("Export shot list…",Height(25))) ExportBoard();
             }
+            Label("Export includes captured images, cues, dialogue and notes in a printable HTML file.",muted);
             int columns=Mathf.Clamp((int)((position.width-260)/260),1,4);
             for(int i=0;i<beats.Count;i+=columns)
             {
@@ -392,7 +420,7 @@ namespace Steps.EditorTools
                         EditorGUI.DrawRect(r,new Color(.09f,.11f,.15f));
                         if(frames.TryGetValue(k,out var image) && image) GUI.DrawTexture(r,image);
                         else GUI.Label(r,$"   {b.start:0.00} — {b.End:0.00} s",EditorStyles.centeredGreyMiniLabel);
-                        Label($"~{b.length:0.00} s     •     {b.segment.cutsceneDialogue.speakerName}",muted);
+                        Label($"~{b.length:0.00} s   •   {b.segment.cutsceneDialogue.speakerName}   •   {Memo(k)?.status??StudioNotebook.Status.Draft}",muted);
                         Label(Summary(b.segment),EditorStyles.wordWrappedLabel);
                         string notes=Memo(k)?.notes;
                         if(!string.IsNullOrEmpty(notes)) Label(notes,EditorStyles.wordWrappedMiniLabel);
@@ -424,7 +452,9 @@ namespace Steps.EditorTools
                 foreach(var b in beats)
                 {
                     if(EditorUtility.DisplayCancelableProgressBar("Storyboard","Rendering shot "+b.index,(float)b.index/beats.Count)) break;
-                    cursor=b.start+Mathf.Min(b.length,b.segment.cutSceneCameraMovement.waitTime_Camera);
+                    var entry=Memo(b.index);
+                    cursor=b.start+(entry?.customPoster==true ? b.length*entry.poster :
+                        Mathf.Min(b.length,b.segment.cutSceneCameraMovement.waitTime_Camera));
                     RenderBeat(b,Rect.zero,true);
                     var small=RenderTexture.GetTemporary(320,180,0);
                     try
@@ -433,7 +463,7 @@ namespace Steps.EditorTools
                         RenderTexture.active=small;
                         var image=new Texture2D(320,180,TextureFormat.RGB24,false){hideFlags=HideFlags.HideAndDontSave};
                         image.ReadPixels(new Rect(0,0,320,180),0,0);
-                        image.Apply(false,true);
+                        image.Apply(false,false);
                         frames.Add(b.index,image);
                     }
                     finally { RenderTexture.active=active; RenderTexture.ReleaseTemporary(small); }

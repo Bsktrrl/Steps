@@ -26,14 +26,14 @@ namespace Steps.EditorTools
             {
                 var s = SceneData.cutsceneSegmentList[i];
                 var cam = s.cutSceneCameraMovement;
-                if (i < segmentIndex && cam.cameraSpeed > 0)
+                if (i < segmentIndex && cam.Travels)
                 {
                     pose = CameraPose(cam.cutsceneCameraEnd);
                     return true;
                 }
                 var start = cam.cutsceneCameraStart;
                 if (!cam.startCameraPosRotFromLast &&
-                    (cam.cameraSpeed > 0 || start.cameraPos != Vector3.zero || start.cameraRot != Vector3.zero))
+                    (cam.Travels || start.cameraPos != Vector3.zero || start.cameraRot != Vector3.zero))
                 {
                     pose = CameraPose(start);
                     return true;
@@ -51,9 +51,7 @@ namespace Steps.EditorTools
 
         static Pose Sample(Pose from, Pose to, float t, CutSceneCameraMovement camera)
         {
-            float u = t;
-            if (camera.smoothStart) u -= t*(1-t)*(1-t);
-            if (camera.smoothEnd) u += t*t*(1-t);
+            float u = camera.Progress(t);
             return new Pose(Vector3.Lerp(from.position,to.position,u), Quaternion.Slerp(from.rotation,to.rotation,u));
         }
 
@@ -74,6 +72,8 @@ namespace Steps.EditorTools
             using (new VerticalScope(card))
             {
                 Section("Camera motion", Track.Camera);
+                var plan=beats[segmentIndex];
+                Note(CameraTiming(plan));
                 using (new HorizontalScope())
                 {
                     float labelWidth = EditorGUIUtility.labelWidth;
@@ -88,14 +88,46 @@ namespace Steps.EditorTools
                 if (orbit) Note("Orbit uses the target and motion settings below.");
                 else
                 {
-                    Field(cam,"cameraSpeed","Speed");
+                    Field(cam,"travelSeconds","Travel duration (s)");
+                    using (new EditorGUI.DisabledScope(cam.FindPropertyRelative("travelSeconds").floatValue > 0))
+                        Field(cam,"cameraSpeed","Speed if duration is 0");
+                    if(plan.travel>0)
+                    {
+                        float distance=Vector3.Distance(plan.from.position,plan.to.position);
+                        float rate=(distance>0?distance:Quaternion.Angle(plan.from.rotation,plan.to.rotation))/plan.travel;
+                        using(new HorizontalScope())
+                        {
+                            Label($"Equivalent speed   {rate:0.###} {(distance>0?"blocks/s":"degrees/s")}",muted);
+                            if(Button("Use speed instead",Width(135)))
+                            {
+                                cam.FindPropertyRelative("cameraSpeed").floatValue=rate;
+                                cam.FindPropertyRelative("travelSeconds").floatValue=0;
+                            }
+                        }
+                    }
+                    Field(cam,"useCustomEase","Custom motion curve");
+                    bool custom = cam.FindPropertyRelative("useCustomEase").boolValue;
+                    if (custom)
+                    {
+                        var curve=cam.FindPropertyRelative("ease");
+                        Field(cam,"ease","Progress over time");
+                        using(new HorizontalScope())
+                        {
+                            if(Button("Linear")) curve.animationCurveValue=AnimationCurve.Linear(0,0,1,1);
+                            if(Button("Ease both")) curve.animationCurveValue=AnimationCurve.EaseInOut(0,0,1,1);
+                            if(Button("Slow start")) curve.animationCurveValue=new AnimationCurve(new Keyframe(0,0,0,0),new Keyframe(1,1,2,2));
+                            if(Button("Slow end")) curve.animationCurveValue=new AnimationCurve(new Keyframe(0,0,2,2),new Keyframe(1,1,0,0));
+                        }
+                        Note("Draw progress from (0, 0) to (1, 1). The curve replaces smooth start and end.");
+                    }
+                    using (new EditorGUI.DisabledScope(custom))
                     using (new HorizontalScope())
                     {
                         Field(cam,"smoothStart","Smooth start");
                         Field(cam,"smoothEnd","Smooth end");
                     }
                     Field(cam,"startCameraPosRotFromLast","Continue last pose");
-                    if (Segment.cutSceneCameraMovement.cameraSpeed <= 0)
+                    if (!Segment.cutSceneCameraMovement.Travels)
                         Note("Speed 0 holds the opening pose. Use blocks per second for travel or degrees per second for a pure rotation.");
                 }
             }
@@ -105,6 +137,7 @@ namespace Steps.EditorTools
                 Section("Return to gameplay");
                 Field(cam, "gameplayCameraHeading", "Camera heading");
             }
+            if (!orbit) ComposeShot(cam);
             if (!orbit)
             using (new VerticalScope(card))
             {
@@ -272,6 +305,7 @@ namespace Steps.EditorTools
 
         void DrawScenePath(SceneView view)
         {
+            PaintMovement();
             if(page==Page.Timeline && stage && trail && CurrentBeat!=null)
             {
                 var b=CurrentBeat;
@@ -296,14 +330,14 @@ namespace Steps.EditorTools
                     Mark(start,"Start");
                     InteractivePath(start,cam);
                 }
-                if (cam.cameraSpeed <= 0 && !beat.shot) return;
+                if (!cam.Travels && !beat.shot) return;
                 var end = CameraPose(cam.cutsceneCameraEnd);
                 var points=new Vector3[49];
                 for(int i=0;i<points.Length;i++)
                     points[i]=SampleBeat(beat,cam.waitTime_Camera+CameraMotionDuration(beat)*i/48f,out _,out _).position;
                 Handles.DrawAAPolyLine(3,points);
                 if (orbit) return;
-                if(cam.cameraSpeed>0) Mark(end,"End");
+                if(cam.Travels) Mark(end,"End");
                 foreach (var branch in cam.dialogueEndOverrides)
                 {
                     var to = CameraPose(branch.destination);

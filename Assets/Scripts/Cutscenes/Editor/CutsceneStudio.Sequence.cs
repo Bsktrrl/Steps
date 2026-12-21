@@ -14,8 +14,11 @@ namespace Steps.EditorTools
             public CutSceneSegment segment;
             public StudioShot shot;
             public Pose from, to;
-            public float start, length, travel, fov, speechEnd;
+            public float start, length, travel, fov, speechStart, speechEnd;
+            public float cameraCut=float.PositiveInfinity;
             public float End => start + length;
+            public readonly Dictionary<(int path,int command),(Pose before,Pose after)> feet=new();
+            public readonly Dictionary<int,Pose> pathEnds=new();
             public List<(int row,float until)> lines = new();
             public List<(Track track,float at,float duration,string path)> bars = new();
             public void Add(Track track,float at,float duration,string path = null)
@@ -49,7 +52,7 @@ namespace Steps.EditorTools
         }
         readonly List<Beat> beats = new();
         readonly List<ActorPlan> actors = new();
-        readonly List<(AudioClip clip,float start,float end)> sounds = new();
+        readonly List<(AudioClip clip,float start,float end,float offset)> sounds = new();
         float Total => beats.Count==0 ? 0 : beats[beats.Count-1].End;
         float cursor, readingSpeed = 17, walkSpeed = 5;
         int skin;
@@ -61,6 +64,7 @@ namespace Steps.EditorTools
         int plannedRevision;
         void Plan()
         {
+            RememberOpenDocument();
             rehearsalCalls.Clear();
             plannedRevision=EditorUtility.GetDirtyCount(manager);
             actors.Clear();
@@ -76,13 +80,14 @@ namespace Steps.EditorTools
                     using var so = new SerializedObject(map);
                     playerAsset = so.FindProperty("playerObject")?.objectReferenceValue as GameObject;
                     playerStart = map.playerStartPos;
+                    startHeading=map.playerStartRot;
                 }
                 if (!playerAsset) playerAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player/Player v3.prefab");
             }
             var body = playerAsset ? playerAsset.GetComponent<PlayerManager>()?.playerBody : null;
             var skins = body ? body.transform.Find("Skins") : null;
             var avatar = skins && skins.childCount>0 ? skins.GetChild(Mathf.Clamp(skin,0,skins.childCount-1)).gameObject : body;
-            actors.Add(new ActorPlan{source=avatar,opening=new Pose(overrideStart?standIn:playerStart,Quaternion.identity),
+            actors.Add(new ActorPlan{source=avatar,opening=new Pose(overrideStart?standIn:playerStart,HeadingRotation(startHeading)),
                 offset=body ? body.transform.position-playerAsset.transform.position : Vector3.zero});
             foreach (var go in SceneData.moveableEntitiesInCutScene)
                 actors.Add(new ActorPlan{source=go,opening=go ? new Pose(go.transform.position,go.transform.rotation) : Pose.identity});
@@ -98,7 +103,7 @@ namespace Steps.EditorTools
             {
                 if (entry.moveableEntity<0 || entry.moveableEntity>=slots) continue;
                 var a=actors[entry.moveableEntity];
-                if (entry.spawnLocation!=Vector3.zero) a.opening.position=entry.spawnLocation;
+                if (entry.placeAtOrigin || entry.spawnLocation!=Vector3.zero) a.opening.position=entry.spawnLocation;
                 var facing=entry.spawnRotation switch
                 {
                     MovementDirection.Forward=>Vector3.forward, MovementDirection.Backward=>Vector3.back,
@@ -114,28 +119,20 @@ namespace Steps.EditorTools
                 var c = s.cutSceneCameraMovement;
                 var branch = c.dialogueEndOverrides.Find(a=>a.dialogueRow==lastRow && lastRow>0);
                 var b = new Beat { index=beats.Count,segment=s,start=Total,fov=fov,shot=StudioShot.Find(s),
-                    from=c.startCameraPosRotFromLast || (c.cameraSpeed<=0 && c.cutsceneCameraStart.cameraPos==Vector3.zero &&
+                    from=c.startCameraPosRotFromLast || (!c.Travels && c.cutsceneCameraStart.cameraPos==Vector3.zero &&
                         c.cutsceneCameraStart.cameraRot==Vector3.zero) ? prior : CameraPose(c.cutsceneCameraStart),
                     to=CameraPose(branch?.destination ?? c.cutsceneCameraEnd) };
                 if (b.shot && b.shot.IsOrbit) b.from = prior;
-                b.travel=b.shot && b.shot.IsOrbit ? 0 : Duration(b.from,b.to,c.cameraSpeed);
+                b.travel=b.shot && b.shot.IsOrbit ? 0 : c.travelSeconds>0 ? c.travelSeconds : Duration(b.from,b.to,c.cameraSpeed);
                 if (Active(s,Track.Camera) || b.shot)
                     b.Add(Track.Camera,c.waitTime_Camera,CameraTrackDuration(b),"cutSceneCameraMovement.waitTime_Camera");
                 if(b.shot)
-                    foreach(var cue in b.shot.cues) b.Add(Track.Functions,cue.delay,cue.End-cue.delay);
-                lastRow=0;
-                var d=s.cutsceneDialogue;
-                if (Active(s,Track.Dialogue) && DialogueIssue(d)==null)
-                {
-                    b.speechEnd=d.waitTime_Dialogue;
-                    foreach (int id in Route(d.dialogueSegmentNo))
+                    for(int j=0;j<b.shot.cues.Count;j++)
                     {
-                        b.speechEnd+=Mathf.Max(.8f,Line(id).Length/readingSpeed)+.45f;
-                        b.lines.Add((id,b.speechEnd));
-                        lastRow=id+1;
+                        var cue=b.shot.cues[j];
+                        b.Add(Track.Functions,cue.delay,cue.End-cue.delay,$"cues.Array.data[{j}].delay");
                     }
-                    b.Add(Track.Dialogue,d.waitTime_Dialogue,b.speechEnd-d.waitTime_Dialogue,"cutsceneDialogue.waitTime_Dialogue");
-                }
+                lastRow=0;
                 var ready = new float[actors.Count];
                 for(int j=0;j<s.characterMovementList.Count;j++)
                 {
@@ -145,8 +142,11 @@ namespace Steps.EditorTools
                     var a=actors[slot];
                     float at=Mathf.Max(ready[slot],path.waitTime_Movement), t=at;
                     var pose=a.At(b.start+t,out _);
+                    int cmd=-1;
                     foreach(var command in path.characterMovement)
                     {
+                        cmd++;
+                        var facingBefore=pose;
                         if(command==CharacterMovementDirections.None) continue;
                         var turn=command switch
                         {
@@ -160,13 +160,29 @@ namespace Steps.EditorTools
                         var next=pose;
                         bool step=(int)command<5;
                         if(step) next.position+=pose.forward;
-                        float finish=t+(step ? 1/walkSpeed : 0);
+                        b.feet[(j,cmd)]=(facingBefore,next);
+                        float finish=t+(step ? 1/(walkSpeed*path.Pace) : 0);
                         a.steps.Add((b.start+t,b.start+finish,pose,next));
                         pose=next;
-                        t=finish+(step?path.stepWait:0);
+                        t=finish+(step?path.stepWait:path.turnWait);
                     }
                     ready[slot]=t;
+                    b.pathEnds[j]=pose;
                     b.Add(Track.Movement,at,t-at,$"characterMovementList.Array.data[{j}].waitTime_Movement");
+                }
+                float movementEnd=ready.Max();
+                var d=s.cutsceneDialogue;
+                if (Active(s,Track.Dialogue) && DialogueIssue(d)==null)
+                {
+                    b.speechStart=b.speechEnd=d.waitTime_Dialogue+(d.waitForMovement?movementEnd:0);
+                    foreach (int id in Route(d.dialogueSegmentNo))
+                    {
+                        b.speechEnd+=manual && readings.TryGetValue((s,id),out float read)?read:
+                            Mathf.Max(.8f,Line(id).Length/readingSpeed)+.45f;
+                        b.lines.Add((id,b.speechEnd));
+                        lastRow=id+1;
+                    }
+                    b.Add(Track.Dialogue,b.speechStart,b.speechEnd-b.speechStart,"cutsceneDialogue.waitTime_Dialogue");
                 }
                 var audio=s.sound;
                 if (Active(s,Track.Sound))
@@ -176,12 +192,12 @@ namespace Steps.EditorTools
                     {
                         if (sounds.Count==0) return;
                         var last=sounds.Last();
-                        sounds[sounds.Count-1]=(last.clip,last.start,Mathf.Min(last.end,end));
+                        sounds[sounds.Count-1]=(last.clip,last.start,Mathf.Min(last.end,end),last.offset);
                     }
                     if(audio.clip)
                     {
                         Trim(b.start+at);
-                        sounds.Add((audio.clip,b.start+at,b.start+at+audio.clip.length));
+                        sounds.Add((audio.clip,b.start+at,b.start+at+audio.clip.length-audio.Offset,audio.Offset));
                     }
                     if(audio.waitForStop>0) Trim(b.start+at+audio.waitForStop);
                     float wait=(audio.waitForCompletion || audio.waitForStop>0) && sounds.Count>0 ?
@@ -194,27 +210,29 @@ namespace Steps.EditorTools
                     var evt = call.functionToActivate;
                     if (evt.GetPersistentEventCount()==1 && evt.GetPersistentTarget(0) is StudioShot &&
                         evt.GetPersistentMethodName(0)==nameof(StudioShot.Play)) continue;
-                    float at = Mathf.Max(0f,call.waitTime_Script)+(call.waitForDialogue?b.speechEnd:0);
+                    float at = Mathf.Max(0f,call.waitTime_Script) +
+                        Mathf.Max(call.waitForDialogue?b.speechEnd:0, call.waitForMovement?movementEnd:0);
                     float duration = PlanFunctionEffect(b,j,at);
                     for (int k = 0; k < evt.GetPersistentEventCount(); k++)
                         if (evt.GetPersistentTarget(k) is AbilityStand &&
                             evt.GetPersistentMethodName(k) == nameof(AbilityStand.RevealAbility) &&
                             evt.GetPersistentListenerState(k) != UnityEngine.Events.UnityEventCallState.Off)
                             duration = Mathf.Max(duration, AbilityStand.RevealDuration);
-                    b.Add(Track.Functions,at,duration,
+                    b.Add(Track.Functions,at,duration+call.holdAfterCall,
                         $"functionCall_List.Array.data[{j}].waitTime_Script");
                 }
                 float otherEnd = b.bars.Where(bar => bar.track != Track.Camera)
                     .Select(bar => bar.at + bar.duration).DefaultIfEmpty(0f).Max();
                 if (c.advanceWhenCameraLast && b.length > otherEnd)
                 {
-                    b.length = otherEnd + CutSceneCameraMovement.CutDelay;
+                    b.cameraCut = b.length = otherEnd + CutSceneCameraMovement.CutDelay;
                     int index = b.bars.FindIndex(bar => bar.track == Track.Camera);
                     var bar = b.bars[index];
                     b.bars[index] = (bar.track, Mathf.Min(bar.at, b.length),
                         Mathf.Clamp(b.length - bar.at, 0, bar.duration), bar.path);
                 }
-                else b.length=Mathf.Max(.033f,b.length+s.waitTimeAfter);
+                else b.length=Mathf.Max(.033f,Mathf.Max(b.length,s.minimumDuration)+s.waitTimeAfter);
+                b.length=Mathf.Max(b.length,s.minimumDuration);
                 beats.Add(b);
                 prior=SampleBeat(b,b.length,out fov,out _);
             }
@@ -226,6 +244,7 @@ namespace Steps.EditorTools
 
         Pose SampleBeat(Beat b,float t,out float fov,out Color tint)
         {
+            t=Mathf.Min(t,b.cameraCut);
             var c=b.segment.cutSceneCameraMovement;
             fov=b.fov;
             tint=Color.clear;
@@ -233,7 +252,7 @@ namespace Steps.EditorTools
             float focusTime = holdingStart ? 0f : t;
             t = Mathf.Max(0f, t - c.waitTime_Camera);
             var shot=b.shot;
-            var pose=!holdingStart && c.cameraSpeed>0 && !(shot && shot.IsOrbit)
+            var pose=!holdingStart && c.Travels && !(shot && shot.IsOrbit)
                 ? Sample(b.from,b.to,b.travel<=0?1:Mathf.Clamp01(t/b.travel),c) : b.from;
             if (!shot) return pose;
             t=Mathf.Min(t,shot.Length);

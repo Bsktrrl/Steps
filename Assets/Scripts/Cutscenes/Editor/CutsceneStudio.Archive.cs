@@ -19,6 +19,14 @@ namespace Steps.EditorTools
         string HistoryPath=>Path.Combine("Library","StepsStudio",Key);
         void ResetProjectView()
         {
+            ResetFilters();
+            actionOptions=null;
+            actionTarget=null;
+            selectedPath=null;
+            selectedPart=-1;
+            ResetRange();
+            readings.Clear();
+            startHeading=MovementDirection.None;
             ClearBoard();
             nextAuto=0;
             versions=null;
@@ -157,12 +165,22 @@ namespace Steps.EditorTools
                 ShowNotification(new GUIContent("Restore stopped. See Console."));
             }
         }
+        string checkpointName="";
         void DrawHistory()
         {
             Heading("Version history");
             Note("Local to this computer in Library/StepsStudio. The first Studio edit in each 45-second window saves the previous cutscene list, shot effects and notes for this manager. Keeps 30 automatic versions plus manual checkpoints. Referenced assets, triggers and actors stay in the scene.");
             if(string.IsNullOrEmpty(manager.gameObject.scene.path)){Warn("Save the scene before creating versions.");return;}
-            if(Button("Save checkpoint",Height(28))) SaveVersion("checkpoint");
+            using(new HorizontalScope())
+            {
+                checkpointName=EditorGUILayout.TextField("Checkpoint name",checkpointName);
+                if(Button("Save checkpoint",Width(140)))
+                {
+                    string label=Regex.Replace(checkpointName.Trim(),@"[^\p{L}0-9 _-]","").Trim();
+                    SaveVersion(label.Length==0?"checkpoint":"checkpoint "+label.Substring(0,Math.Min(48,label.Length)));
+                    checkpointName="";
+                }
+            }
             versions??=Directory.Exists(HistoryPath)?Directory.GetFiles(HistoryPath,"*.json").OrderByDescending(x=>x).ToArray():Array.Empty<string>();
             foreach(var file in versions)
             {
