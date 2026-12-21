@@ -24,7 +24,8 @@ public class GameData
 
     public void SetCutscenePending(CutscenesTriggerPoints trigger, bool pending = true, bool allowReplay = false)
     {
-        if (trigger == CutscenesTriggerPoints.None || (pending && !allowReplay && HasCompletedCutscene(trigger))) return;
+        if (trigger is CutscenesTriggerPoints.None or CutscenesTriggerPoints.FirstSceneEntry ||
+            (pending && !allowReplay && HasCompletedCutscene(trigger))) return;
         cutsceneFlags ??= new List<CutsceneFlag>();
         var flag = cutsceneFlags.Find(f => f != null && f.trigger == trigger);
         if (flag == null)

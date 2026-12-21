@@ -407,6 +407,7 @@ namespace Steps.EditorTools
         void DrawFunctions()
         {
             var calls = SegmentField.FindPropertyRelative("functionCall_List");
+            Note("Add a timed action for each function that needs its own delay.");
             for (int i = 0; i < calls.arraySize; i++)
             {
                 var evt=Segment.functionCall_List[i].functionToActivate;
@@ -420,14 +421,16 @@ namespace Steps.EditorTools
                 {
                     using (new HorizontalScope())
                     {
-                        Label($"Call {i:00}",strong);
+                        Label($"Action {i + 1}", strong);
                         FlexibleSpace();
                         ListTools(calls,i);
                     }
                     var entry = calls.GetArrayElementAtIndex(i);
                     Field(entry,"waitForDialogue","Wait for dialogue");
                     Field(entry,"waitTime_Script","Delay (s)");
-                    Field(entry,"functionToActivate","On cue");
+                    Field(entry,"functionToActivate","Function");
+                    if (evt.GetPersistentEventCount() > 1)
+                        Note("These functions run together. Add a separate timed action to give a function its own delay.");
                     Field(entry,"rehearsalEffect","Rehearsal effect");
                     var call = Segment.functionCall_List[i];
                     if (call.rehearsalEffect != FunctionCall.RehearsalEffect.Automatic)
@@ -440,9 +443,8 @@ namespace Steps.EditorTools
                         Note("For custom gameplay methods, choose a visual rehearsal effect above.");
                 }
             }
-            if (Button("+ Function call",Height(26)))
-                Change("Add function call", () => Segment.functionCall_List.Add(new FunctionCall()));
-            Note("Each call has its own timer. Wait for dialogue starts that timer when the player closes the dialogue.");
+            if (Button("+ Timed action", Height(26)))
+                Change("Add timed action", () => Segment.functionCall_List.Add(new FunctionCall()));
         }
     }
 }

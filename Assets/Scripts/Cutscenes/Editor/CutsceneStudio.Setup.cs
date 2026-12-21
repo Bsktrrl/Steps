@@ -107,10 +107,17 @@ namespace Steps.EditorTools
 
         void DrawTriggerLinks()
         {
+            var key = SceneData.TriggerPoint_ToStartCutscene;
+            if (key == CutscenesTriggerPoints.FirstSceneEntry)
+            {
+                Section("Scene entry");
+                Note("Plays automatically during the opening fade. Completion is saved separately for each level.");
+                return;
+            }
+
             Section("Scene triggers");
             triggers ??= FindObjectsByType<CutScenesTrigger>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Where(t => t.gameObject.scene == manager.gameObject.scene).ToArray();
-            var key = SceneData.TriggerPoint_ToStartCutscene;
             bool validKey = key != CutscenesTriggerPoints.None;
             int linked = 0;
             foreach (var item in triggers)

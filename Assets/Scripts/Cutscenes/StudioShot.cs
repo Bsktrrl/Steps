@@ -150,7 +150,7 @@ public sealed class StudioShot : MonoBehaviour
             if (!this || !isActiveAndEnabled || !camera) return true;
             if (releaseAt.HasValue) return Time.time >= releaseAt.Value;
             float elapsed = Time.time - start;
-            if (elapsed < 0) return false;
+            if (elapsed < 0 && !first) return false;
             var tr = camera.transform;
             if (first || tr.position != previous.position || tr.rotation != previous.rotation)
                 straight = new Pose(tr.position,tr.rotation);
@@ -167,8 +167,9 @@ public sealed class StudioShot : MonoBehaviour
                 }
             }
             Pose? focus = subjectObject ? new Pose(subjectObject.transform.position,subjectObject.transform.rotation) : (Pose?)null;
-            previous = Evaluate(straight,origin,focus,elapsed,motion.cutsceneCameraEnd.cameraPos);
+            previous = Evaluate(straight,origin,focus,Mathf.Max(0f, elapsed),motion.cutsceneCameraEnd.cameraPos);
             tr.SetPositionAndRotation(previous.position,previous.rotation);
+            if (elapsed < 0) return false;
             if (zoom) camera.Lens.FieldOfView = LensAt(initial,elapsed,previous,focus);
             if (fade) ApplyFade(Opacity(elapsed));
             if (elapsed < Length) return false;

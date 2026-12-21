@@ -13,7 +13,7 @@ namespace Steps.EditorTools
             public int index;
             public CutSceneSegment segment;
             public StudioShot shot;
-            public Pose prior, from, to;
+            public Pose from, to;
             public float start, length, travel, fov, speechEnd;
             public float End => start + length;
             public List<(int row,float until)> lines = new();
@@ -113,7 +113,7 @@ namespace Steps.EditorTools
             {
                 var c = s.cutSceneCameraMovement;
                 var branch = c.dialogueEndOverrides.Find(a=>a.dialogueRow==lastRow && lastRow>0);
-                var b = new Beat { index=beats.Count,segment=s,start=Total,prior=prior,fov=fov,shot=StudioShot.Find(s),
+                var b = new Beat { index=beats.Count,segment=s,start=Total,fov=fov,shot=StudioShot.Find(s),
                     from=c.startCameraPosRotFromLast || (c.cameraSpeed<=0 && c.cutsceneCameraStart.cameraPos==Vector3.zero &&
                         c.cutsceneCameraStart.cameraRot==Vector3.zero) ? prior : CameraPose(c.cutsceneCameraStart),
                     to=CameraPose(branch?.destination ?? c.cutsceneCameraEnd) };
@@ -229,15 +229,20 @@ namespace Steps.EditorTools
             var c=b.segment.cutSceneCameraMovement;
             fov=b.fov;
             tint=Color.clear;
-            t-=c.waitTime_Camera;
-            if (t<0) return b.index==0 ? b.from : b.prior;
+            bool holdingStart = t < c.waitTime_Camera;
+            float focusTime = holdingStart ? 0f : t;
+            t = Mathf.Max(0f, t - c.waitTime_Camera);
             var shot=b.shot;
-            var pose=c.cameraSpeed>0 && !(shot && shot.IsOrbit)
+            var pose=!holdingStart && c.cameraSpeed>0 && !(shot && shot.IsOrbit)
                 ? Sample(b.from,b.to,b.travel<=0?1:Mathf.Clamp01(t/b.travel),c) : b.from;
             if (!shot) return pose;
             t=Mathf.Min(t,shot.Length);
-            tint=shot.fadeColor;
-            tint.a*=shot.Opacity(t);
+            if (!holdingStart)
+            {
+                tint=shot.fadeColor;
+                tint.a*=shot.Opacity(t);
+                focusTime = t + c.waitTime_Camera;
+            }
             int slot=shot.target==StudioShot.Focus.Player?0:(shot.target is StudioShot.Focus.Object or StudioShot.Focus.Entity) && shot.subject?
                 SceneData.moveableEntitiesInCutScene.IndexOf(shot.subject)+1:-1;
             Pose? focus=null;
@@ -246,12 +251,12 @@ namespace Steps.EditorTools
             else if(slot>=0 && slot<actors.Count)
             {
                 var actor=actors[slot];
-                var body=actor.At(b.start+t+c.waitTime_Camera,out _);
+                var body=actor.At(b.start+focusTime,out _);
                 body.position+=actor.offset;
                 focus=body;
             }
             var result=shot.Evaluate(pose,b.from,focus,t,c.cutsceneCameraEnd.cameraPos);
-            fov=shot.LensAt(fov,t,result,focus);
+            if (!holdingStart) fov=shot.LensAt(fov,t,result,focus);
             return result;
         }
     }

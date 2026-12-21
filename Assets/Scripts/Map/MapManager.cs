@@ -281,7 +281,7 @@ public class MapManager : Singleton<MapManager>, ISceneSingleton
             introCamera = null;
 
         var cutscenes = CutSceneManager.ExistingInstance;
-        OpenedWithCutscene = cutscenes && cutscenes.TryStartQueuedOnEntry(this);
+        OpenedWithCutscene = cutscenes && cutscenes.TryStartOnEntry(this);
         IntroDecisionMade = true;
         if (OpenedWithCutscene)
         {

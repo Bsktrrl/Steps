@@ -42,4 +42,5 @@ public enum CutscenesTriggerPoints
 
     Ending_PlayerSettle,
     HUB_Test = 1000,
+    [InspectorName("First Scene Entry")] FirstSceneEntry = 1001,
 }

@@ -80,7 +80,8 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
 
     public void QueueCutscene(CutscenesTriggerPoints trigger)
     {
-        if (trigger == CutscenesTriggerPoints.None || Save == null || BlockedBySave(trigger)) return;
+        if (trigger is CutscenesTriggerPoints.None or CutscenesTriggerPoints.FirstSceneEntry ||
+            Save == null || BlockedBySave(trigger)) return;
         Save.SetCutscenePending(trigger, allowReplay: bypassCompletedCutscenes);
         DataPersistanceManager.instance.SaveGame();
     }
@@ -91,7 +92,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         for (int i = 0; i < Save.cutsceneFlags.Count; i++)
         {
             var flag = Save.cutsceneFlags[i];
-            if (flag == null || !flag.pending) continue;
+            if (flag == null || !flag.pending || flag.trigger == CutscenesTriggerPoints.FirstSceneEntry) continue;
             if (BlockedBySave(flag.trigger))
             {
                 flag.pending = false;
@@ -111,7 +112,8 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
 
     public void StartCutscene(CutscenesTriggerPoints trigger)
     {
-        if (running || !isActiveAndEnabled || !DataManager.Instance.dataHasLoaded_Check ||
+        if (trigger == CutscenesTriggerPoints.FirstSceneEntry ||
+            running || !isActiveAndEnabled || !DataManager.Instance.dataHasLoaded_Check ||
             BlockedBySave(trigger) ||
             !MapManager.Instance || MapManager.Instance.GameplayInputLocked ||
             PlayerManager.Instance.pauseGame || PlayerManager.Instance.npcInteraction ||
@@ -133,24 +135,41 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         StartCoroutine(Run());
     }
 
-    internal bool TryStartQueuedOnEntry(MapManager map)
+    internal bool TryStartOnEntry(MapManager map)
     {
+        var save = Save;
         if (!isActiveAndEnabled || running || gameObject.scene != map.gameObject.scene ||
-            Save?.cutsceneFlags == null || !MapManager.SpawnedPlayer ||
+            save == null || !MapManager.SpawnedPlayer ||
             !MapManager.SpawnedPlayer.TryGetComponent(out player)) return false;
-        foreach (var flag in Save.cutsceneFlags)
+
+        var scene = FindEntryCutscene(map.mapInfo_ToSave, save);
+        if (scene == null) return false;
+
+        brain = CameraController.ExistingInstance?.CM_Brain;
+        if (!brain || !brain.isActiveAndEnabled || !cutsceneCamera) return false;
+        current = scene;
+        running = true;
+        StartCoroutine(Run(map));
+        return running;
+    }
+
+    private CutScenes FindEntryCutscene(Map_SaveInfo progress, GameData save)
+    {
+        if (progress != null && (bypassCompletedCutscenes || !progress.firstEntryCutsceneCompleted))
         {
-            if (flag == null || !flag.pending || BlockedBySave(flag.trigger)) continue;
-            var scene = FindScene(flag.trigger);
-            if (scene == null || failed.Contains(scene)) continue;
-            brain = CameraController.ExistingInstance?.CM_Brain;
-            if (!brain || !brain.isActiveAndEnabled || !cutsceneCamera) return false;
-            current = scene;
-            running = true;
-            StartCoroutine(Run(map));
-            return running;
+            var firstEntry = FindScene(CutscenesTriggerPoints.FirstSceneEntry);
+            if (firstEntry != null && !failed.Contains(firstEntry)) return firstEntry;
         }
-        return false;
+
+        if (save.cutsceneFlags == null) return null;
+        foreach (var flag in save.cutsceneFlags)
+        {
+            if (flag == null || !flag.pending || flag.trigger == CutscenesTriggerPoints.FirstSceneEntry ||
+                BlockedBySave(flag.trigger)) continue;
+            var scene = FindScene(flag.trigger);
+            if (scene != null && !failed.Contains(scene)) return scene;
+        }
+        return null;
     }
 
     // Drive each track once per frame. A failed event or destroyed actor must never strand input.
@@ -172,7 +191,15 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         }
         if (save != null && save == Save)
         {
-            save.CompleteCutscene(key);
+            if (key == CutscenesTriggerPoints.FirstSceneEntry)
+            {
+                entryMap.mapInfo_ToSave.firstEntryCutsceneCompleted = true;
+                entryMap.SaveMapInfo();
+            }
+            else
+            {
+                save.CompleteCutscene(key);
+            }
             DataPersistanceManager.instance.SaveGame();
             CutsceneCompleted?.Invoke(key);
         }
@@ -270,7 +297,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         }
         foreach (var actor in runtimeEntities)
             if (actor && !actor.activeSelf) actor.SetActive(true);
-        if (openingOrbit && first != null && first.waitTime_Camera <= 0f)
+        if (openingOrbit)
         {
             var subject = openingOrbit.TargetObject(root.GetComponent<PlayerManager>()?.playerBody);
             if (subject)
@@ -587,15 +614,13 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
 
     private IEnumerator CameraTrack(CutSceneCameraMovement c, CutSceneCamera target, float start)
     {
+        bool hasCamera = HasCamera(c);
+        if (hasCamera && !c.startCameraPosRotFromLast) SetPose(c.cutsceneCameraStart);
         while (Time.time < start + c.waitTime_Camera) yield return null;
-        if (HasCamera(c))
+        if (hasCamera && c.cameraSpeed > 0f)
         {
-            if (!c.startCameraPosRotFromLast) SetPose(c.cutsceneCameraStart);
-            if (c.cameraSpeed > 0f)
-            {
-                var motion = MoveCamera(c, target);
-                while (motion.MoveNext()) yield return null;
-            }
+            var motion = MoveCamera(c, target);
+            while (motion.MoveNext()) yield return null;
         }
         float releaseAt = Time.time + c.endDelay;
         while (Time.time < releaseAt) yield return null;
@@ -874,7 +899,8 @@ public class CutSceneSegment
     [Header("Sound")]
     public CutsceneSound sound = new();
 
-    [Header("Script")]
+    [Header("Functions")]
+    [Tooltip("Add one entry per timing. Each entry has its own delay and dialogue wait.")]
     public List<FunctionCall> functionCall_List = new List<FunctionCall>();
 }
 
@@ -892,6 +918,7 @@ public class CutsceneSound
 [Serializable]
 public class CutSceneCameraMovement
 {
+    [Tooltip("Hold this segment's starting camera pose before movement begins.")]
     public float waitTime_Camera;
     [Min(0f), Tooltip("Hold the final camera pose before the camera track completes. Other segment tracks keep running.")]
     public float endDelay;
@@ -996,6 +1023,7 @@ public class FunctionCall
 {
     public enum RehearsalEffect { Automatic, ShowObject, HideObject, EnableLight, DisableLight, PlayAnimation }
 
+    [Min(0f), Tooltip("Delay in seconds for this action. It starts with the segment unless Wait For Dialogue is enabled.")]
     public float waitTime_Script;
     [Tooltip("Start this call's delay after the player closes this segment's dialogue.")]
     public bool waitForDialogue;

@@ -27,6 +27,7 @@ public class Map_SaveInfo
     
     [Header("Map is Completed")]
     public bool isCompleted;
+    [HideInInspector] public bool firstEntryCutsceneCompleted;
 
     [Header("Collectables")]
     public List<PickupSaveInfo> essenceList = new List<PickupSaveInfo>();
