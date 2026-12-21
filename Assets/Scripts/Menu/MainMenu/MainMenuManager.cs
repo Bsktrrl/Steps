@@ -436,8 +436,7 @@ public class MainMenuManager : Singleton<MainMenuManager>, ISceneSingleton
             overworldMenu_Parent.SetActive(false);
         if (skinsMenu_Parent)
             skinsMenu_Parent.SetActive(false);
-        if (optionsMenu_Parent)
-            optionsMenu_Parent.SetActive(false);
+        MenuManager.CloseOptionsMenu(optionsMenu_Parent);
         if (infoMenu_Parent && infoMenu_Parent.activeSelf)
         {
             infoMenu_Parent.SetActive(false);

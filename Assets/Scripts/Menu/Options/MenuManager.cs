@@ -113,6 +113,30 @@ public class MenuManager : Singleton<MenuManager>
             infoManager.ShowPanel(MenuCategories.None);
     }
 
+    internal static void CloseOptionsMenu(GameObject optionsRoot)
+    {
+        if (!optionsRoot || !optionsRoot.activeSelf)
+            return;
+
+        var remembered = RememberCurrentlySelectedUIElement.ExistingInstance;
+        if (remembered && remembered.currentSelectedUIElement &&
+            remembered.currentSelectedUIElement.transform.IsChildOf(optionsRoot.transform))
+            remembered.currentSelectedUIElement = null;
+
+        var eventSystem = EventSystem.current;
+        var selected = eventSystem ? eventSystem.currentSelectedGameObject : null;
+        if (selected && selected.transform.IsChildOf(optionsRoot.transform))
+            eventSystem.SetSelectedGameObject(null);
+
+        // Reset the visuals before disabling the menu. Inactive tabs cannot
+        // run their normal deselection animation update.
+        foreach (var row in optionsRoot.GetComponentsInChildren<MenuCategorySelected>(true))
+            if (row.TryGetComponent(out UI_PulsatingMotion_WhenSelected pulse))
+                pulse.ResetSelectionVisual();
+
+        optionsRoot.SetActive(false);
+    }
+
     internal bool TryGetSelectedOptionRow(GameObject selected, out MenuCategorySelected row)
     {
         row = null;

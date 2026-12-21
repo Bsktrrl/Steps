@@ -185,7 +185,10 @@ public class PauseMenuManager : Singleton<PauseMenuManager>
         menuState = state;
         pauseMenu_MainMenu_Parent.SetActive(state == MenuState.Pause_Menu_Main);
         pauseMenu_Skins_Parent.SetActive(state == MenuState.Pause_Menu_Skins);
-        pauseMenu_Options_Parent.SetActive(state == MenuState.Pause_Menu_Options);
+        if (state == MenuState.Pause_Menu_Options)
+            pauseMenu_Options_Parent.SetActive(true);
+        else
+            MenuManager.CloseOptionsMenu(pauseMenu_Options_Parent);
 
         if (pauseMenu_Info_Parent)
         {

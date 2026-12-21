@@ -24,7 +24,7 @@ public struct GraphicsLevels
         VideoSettings.Quality.Medium => new GraphicsLevels(6, 1, 2),
         VideoSettings.Quality.Ultra  => new GraphicsLevels(10, 4, 9),
         VideoSettings.Quality.Max    => new GraphicsLevels(10, LastAATick, Resolutions.Length - 1),
-        _                            => new GraphicsLevels(8, 3, 8)
+        _                            => new GraphicsLevels(10, 3, 8)
     };
 
     internal GraphicsLevels Validated(VideoSettings.Quality quality)

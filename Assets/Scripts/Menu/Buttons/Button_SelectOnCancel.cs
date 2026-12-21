@@ -139,7 +139,12 @@ public class CancelPauseMenuByButtonPress : MonoBehaviour
 
         if (menuToClose)
         {
-            menuToClose.SetActive(false);
+            var mainOptions = MainMenuManager.ExistingInstance;
+            if ((mainOptions && menuToClose == mainOptions.optionsMenu_Parent) ||
+                (pauseMenuManager && menuToClose == pauseMenuManager.pauseMenu_Options_Parent))
+                MenuManager.CloseOptionsMenu(menuToClose);
+            else
+                menuToClose.SetActive(false);
 
             for (int i = 0; i < gameObjectsToHideWithThis.Count; i++)
             {

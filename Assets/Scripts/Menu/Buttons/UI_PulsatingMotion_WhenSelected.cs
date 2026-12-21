@@ -99,6 +99,15 @@ public class UI_PulsatingMotion_WhenSelected : MonoBehaviour, ISelectHandler, ID
         //print("6. OnDeselect - false: " + gameObject.name);
     }
 
+    internal void ResetSelectionVisual()
+    {
+        isActive = false;
+        if (rt.Count == 0)
+            return;
+
+        SetPassive();
+        performed_SetPassive = true;
+    }
 
     //--------------------
 
