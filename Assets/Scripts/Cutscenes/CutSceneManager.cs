@@ -360,7 +360,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         abilityDisplay = root.GetComponentInChildren<Player_AbilityButtonDisplay>(true);
         if (stepsDisplay) stepsDisplay.SetCutsceneHidden(true);
         if (abilityDisplay) abilityDisplay.SetCutsceneHidden(true);
-        if (entryMap) PrepareEntryStands();
+        PrepareCutsceneStands();
         if (speaker)
         {
             dialogueRoot = DialogueManager.Instance.dialogueCanvas.GetComponent<RectTransform>();
@@ -576,8 +576,8 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         cameraBlockHider = null;
     }
 
-    // Recovery has already saved the reward. Keep its visual reveal on the authored cue.
-    private void PrepareEntryStands()
+    // A reward may already be saved. The authored cue controls when its model appears.
+    private void PrepareCutsceneStands()
     {
         foreach (var segment in current.cutsceneSegmentList)
         foreach (var call in segment.functionCall_List)
@@ -589,7 +589,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
                 if (evt.GetPersistentTarget(i) is AbilityStand stand && stand &&
                     evt.GetPersistentMethodName(i) == nameof(AbilityStand.RevealAbility) &&
                     evt.GetPersistentListenerState(i) != UnityEventCallState.Off && entryStands.Add(stand))
-                    stand.PrepareEntryReveal();
+                    stand.PrepareCutsceneReveal();
             }
         }
     }
@@ -617,7 +617,7 @@ public class CutSceneManager : Singleton<CutSceneManager>, ISceneSingleton
         }
         dialogueRoot = null;
         foreach (var stand in entryStands)
-            if (stand) stand.SetAbilityVisibility();
+            if (stand) stand.FinishCutsceneReveal();
         entryStands.Clear();
         if (stepsDisplay) stepsDisplay.SetCutsceneHidden(false);
         if (abilityDisplay) abilityDisplay.SetCutsceneHidden(false);

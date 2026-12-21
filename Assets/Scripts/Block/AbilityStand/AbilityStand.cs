@@ -13,6 +13,7 @@ public class AbilityStand : MonoBehaviour
     [SerializeField] float overshootMultiplier = 1.2f;
 
     private Coroutine showRoutine;
+    private bool waitingForReveal;
     private Vector3 initialScale;
 
     private void Awake()
@@ -38,6 +39,11 @@ public class AbilityStand : MonoBehaviour
     public void SetAbilityVisibility()
     {
         if (!Ability || showRoutine != null) return;
+        if (waitingForReveal)
+        {
+            Ability.SetActive(false);
+            return;
+        }
 
         var owned = DataManager.ExistingInstance?.playerStats_Store?.abilitiesGot_Permanent;
         bool hasReward = false;
@@ -55,17 +61,23 @@ public class AbilityStand : MonoBehaviour
         Ability.SetActive(hasReward);
     }
 
-    internal void PrepareEntryReveal()
+    internal void PrepareCutsceneReveal()
     {
-        var data = DataManager.ExistingInstance;
-        if (Ability && data && data.recoveredAbilities.Overlaps(abilities))
-            Ability.SetActive(false);
+        waitingForReveal = true;
+        SetAbilityVisibility();
+    }
+
+    internal void FinishCutsceneReveal()
+    {
+        waitingForReveal = false;
+        SetAbilityVisibility();
     }
 
     public void RevealAbility()
     {
         if (!isActiveAndEnabled || !Ability) return;
 
+        waitingForReveal = false;
         if (showRoutine == null) showRoutine = StartCoroutine(RevealRoutine());
         var cutscene = CutSceneManager.ExistingInstance;
         if (cutscene && cutscene.IsInvokingFunctionCall)
